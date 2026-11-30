@@ -1,0 +1,9 @@
+{
+  "kind": "quotation_assessment_request",
+  "schemaVersion": "1.0",
+  "expectedRevision": 2,
+  "scenario": {
+    "startDate": "2026-12-01",
+    "endDateExclusive": "2027-01-30"
+  }
+}

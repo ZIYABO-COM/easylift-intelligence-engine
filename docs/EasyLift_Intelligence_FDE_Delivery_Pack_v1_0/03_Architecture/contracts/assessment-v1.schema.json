@@ -1,0 +1,1360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EasyLift first-release rental assessment message contract",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/quotation_assessment_request"
+    },
+    {
+      "$ref": "#/$defs/assessment_result"
+    },
+    {
+      "$ref": "#/$defs/evaluation_input"
+    },
+    {
+      "$ref": "#/$defs/evaluation_result"
+    },
+    {
+      "$ref": "#/$defs/problem"
+    }
+  ],
+  "$defs": {
+    "dateWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "endDateExclusive": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "startDate",
+        "endDateExclusive"
+      ]
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "endUtcExclusive": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "startUtc",
+        "endUtcExclusive"
+      ]
+    },
+    "publicWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dates": {
+          "$ref": "#/$defs/dateWindow"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "verified_requirement",
+            "scenario"
+          ]
+        }
+      },
+      "required": [
+        "dates",
+        "timezone",
+        "basis"
+      ]
+    },
+    "reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "equipment_conflict",
+            "requirement_unresolved",
+            "dates_unverified",
+            "incomplete_coverage",
+            "return_unconfirmed",
+            "supplier_unconfirmed",
+            "equipment_fit_unconfirmed",
+            "maintenance_unconfirmed",
+            "driver_readiness_unconfirmed",
+            "site_clearance_unconfirmed",
+            "commercial_basis_unconfirmed",
+            "material_cost_missing",
+            "data_stale",
+            "source_unavailable",
+            "unsupported_supply_class"
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "evidenceIds"
+      ]
+    },
+    "publicReason": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "equipment_conflict",
+            "requirement_unresolved",
+            "dates_unverified",
+            "incomplete_coverage",
+            "return_unconfirmed",
+            "supplier_unconfirmed",
+            "equipment_fit_unconfirmed",
+            "maintenance_unconfirmed",
+            "driver_readiness_unconfirmed",
+            "site_clearance_unconfirmed",
+            "commercial_basis_unconfirmed",
+            "material_cost_missing",
+            "data_stale",
+            "source_unavailable",
+            "unsupported_supply_class"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "text",
+        "evidenceIds"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirementKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "interval": {
+          "$ref": "#/$defs/interval"
+        },
+        "requiredUnits": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "verifiedUnits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "conditionalUnits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "requirementKey",
+        "interval",
+        "requiredUnits",
+        "verifiedUnits",
+        "conditionalUnits",
+        "evidenceIds"
+      ]
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "taxBasis": {
+          "type": "string",
+          "enum": [
+            "exclusive",
+            "inclusive"
+          ]
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "taxBasis"
+      ]
+    },
+    "planCost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "knownCost": {
+          "$ref": "#/$defs/money"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "planKey",
+        "knownCost",
+        "evidenceIds"
+      ]
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "asOfUtc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "currentOutstanding": {
+          "$ref": "#/$defs/money"
+        },
+        "overdueOutstanding": {
+          "$ref": "#/$defs/money"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "asOfUtc",
+        "currentOutstanding",
+        "overdueOutstanding",
+        "evidenceIds"
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "review_supported_plan",
+            "confirm_requirements",
+            "confirm_supplier",
+            "confirm_return",
+            "verify_operations",
+            "verify_commercial_terms",
+            "review_alternatives"
+          ]
+        },
+        "planKey": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "planKey",
+        "evidenceIds"
+      ]
+    },
+    "publicAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "review_supported_plan",
+            "confirm_requirements",
+            "confirm_supplier",
+            "confirm_return",
+            "verify_operations",
+            "verify_commercial_terms",
+            "review_alternatives"
+          ]
+        },
+        "planKey": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "planKey",
+        "text",
+        "evidenceIds"
+      ]
+    },
+    "internalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "derived",
+            "scenario_assumption",
+            "missing",
+            "stale",
+            "unavailable"
+          ]
+        },
+        "observedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "evidenceId",
+        "kind",
+        "observedAt"
+      ]
+    },
+    "publicEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "derived",
+            "scenario_assumption",
+            "missing",
+            "stale",
+            "unavailable"
+          ]
+        },
+        "observedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effectiveWindow": {
+          "$ref": "#/$defs/interval"
+        },
+        "href": {
+          "type": "string",
+          "pattern": "^/(quotations|rental-orders|equipment|sub-rental-orders|invoices|customers)/[0-9a-fA-F-]{36}$"
+        }
+      },
+      "required": [
+        "evidenceId",
+        "kind",
+        "observedAt",
+        "label"
+      ]
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirementKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "requiredUnits": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "requirementKey",
+        "requiredUnits",
+        "evidenceIds"
+      ]
+    },
+    "publicRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirementKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requiredUnits": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "requirementKey",
+        "label",
+        "requiredUnits",
+        "evidenceIds"
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "equipment_fit",
+            "maintenance",
+            "driver",
+            "site",
+            "supplier_commitment",
+            "return_readiness"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "blocked",
+            "pending",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "state",
+        "evidenceIds"
+      ]
+    },
+    "blockedWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "interval": {
+          "$ref": "#/$defs/interval"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "interval",
+        "evidenceIds"
+      ]
+    },
+    "coverageClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirementKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "supplyKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "supplyType": {
+          "type": "string",
+          "enum": [
+            "owned",
+            "investor_owned",
+            "supplier_sub_rental"
+          ]
+        },
+        "capacityUnits": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "candidateWindow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/interval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blockedWindows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/blockedWindow"
+          }
+        },
+        "gates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gate"
+          }
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "requirementKey",
+        "supplyKey",
+        "supplyType",
+        "capacityUnits",
+        "candidateWindow",
+        "blockedWindows",
+        "gates",
+        "evidenceIds"
+      ]
+    },
+    "costComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "costKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "obligationKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "assumed",
+            "missing"
+          ]
+        },
+        "serviceWindow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/interval"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "costKey",
+        "obligationKey",
+        "state",
+        "serviceWindow",
+        "amount",
+        "evidenceIds"
+      ]
+    },
+    "candidatePlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "planType": {
+          "type": "string",
+          "enum": [
+            "owned",
+            "investor_owned",
+            "supplier_sub_rental",
+            "mixed"
+          ]
+        },
+        "coverageClaims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverageClaim"
+          }
+        },
+        "costComponents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/costComponent"
+          }
+        }
+      },
+      "required": [
+        "planKey",
+        "planType",
+        "coverageClaims",
+        "costComponents"
+      ]
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "requirements",
+            "fleet",
+            "driver_site",
+            "supplier",
+            "commercial"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "missing",
+            "stale",
+            "unavailable",
+            "not_applicable"
+          ]
+        },
+        "observedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "code",
+        "state",
+        "observedAt",
+        "evidenceIds"
+      ]
+    },
+    "evaluationWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "interval": {
+          "$ref": "#/$defs/interval"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "verified_requirement",
+            "scenario"
+          ]
+        }
+      },
+      "required": [
+        "interval",
+        "basis"
+      ]
+    },
+    "evaluationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ruleVersion": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$"
+        },
+        "economicPolicyVersion": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ruleVersion",
+        "economicPolicyVersion"
+      ]
+    },
+    "internalPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "planType": {
+          "type": "string",
+          "enum": [
+            "owned",
+            "investor_owned",
+            "supplier_sub_rental",
+            "mixed"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "feasible",
+            "conditional",
+            "insufficient_evidence",
+            "infeasible"
+          ]
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reason"
+          }
+        }
+      },
+      "required": [
+        "planKey",
+        "planType",
+        "state",
+        "coverage",
+        "reasons"
+      ]
+    },
+    "internalEconomics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "comparable",
+            "insufficient_evidence",
+            "unavailable"
+          ]
+        },
+        "knownCosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/planCost"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reason"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "knownCosts",
+        "limitations"
+      ]
+    },
+    "publicPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "planKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "planType": {
+          "type": "string",
+          "enum": [
+            "owned",
+            "investor_owned",
+            "supplier_sub_rental",
+            "mixed"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "feasible",
+            "conditional",
+            "insufficient_evidence",
+            "infeasible"
+          ]
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicReason"
+          }
+        }
+      },
+      "required": [
+        "planKey",
+        "planType",
+        "state",
+        "coverage",
+        "reasons"
+      ]
+    },
+    "publicEconomics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "comparable",
+            "insufficient_evidence",
+            "unavailable"
+          ]
+        },
+        "knownCosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/planCost"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicReason"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "knownCosts",
+        "limitations"
+      ]
+    },
+    "quotation_assessment_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "quotation_assessment_request"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scenario": {
+          "$ref": "#/$defs/dateWindow"
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "expectedRevision"
+      ]
+    },
+    "assessment_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "assessment_result"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assessedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "ruleVersion": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$"
+        },
+        "quotationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "quotationRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessmentState": {
+          "type": "string",
+          "enum": [
+            "assessed",
+            "insufficient_evidence"
+          ]
+        },
+        "serviceWindow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/publicWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicRequirement"
+          }
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicPlan"
+          }
+        },
+        "economics": {
+          "$ref": "#/$defs/publicEconomics"
+        },
+        "customerExposure": {
+          "$ref": "#/$defs/exposure"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicReason"
+          }
+        },
+        "nextAction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/publicAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/publicEvidence"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "correlationId",
+        "assessedAt",
+        "ruleVersion",
+        "quotationId",
+        "quotationRevision",
+        "assessmentState",
+        "serviceWindow",
+        "requirements",
+        "plans",
+        "economics",
+        "limitations",
+        "nextAction",
+        "evidence"
+      ]
+    },
+    "evaluation_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "evaluation_input"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assessmentKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "assessedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "policy": {
+          "$ref": "#/$defs/evaluationPolicy"
+        },
+        "serviceWindow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evaluationWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        },
+        "candidatePlans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidatePlan"
+          }
+        },
+        "projections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/projection"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/internalEvidence"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "correlationId",
+        "assessmentKey",
+        "assessedAt",
+        "policy",
+        "serviceWindow",
+        "requirements",
+        "candidatePlans",
+        "projections",
+        "evidence"
+      ]
+    },
+    "evaluation_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "evaluation_result"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assessmentKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+        },
+        "ruleVersion": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$"
+        },
+        "assessmentState": {
+          "type": "string",
+          "enum": [
+            "assessed",
+            "insufficient_evidence"
+          ]
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/internalPlan"
+          }
+        },
+        "economics": {
+          "$ref": "#/$defs/internalEconomics"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reason"
+          }
+        },
+        "nextAction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/action"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "correlationId",
+        "assessmentKey",
+        "ruleVersion",
+        "assessmentState",
+        "plans",
+        "economics",
+        "limitations",
+        "nextAction"
+      ]
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "problem"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthenticated",
+            "forbidden",
+            "not_found",
+            "revision_conflict",
+            "throttled",
+            "temporarily_unavailable"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "correlationId",
+        "code",
+        "message"
+      ]
+    }
+  }
+}

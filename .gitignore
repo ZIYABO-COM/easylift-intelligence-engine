@@ -1,0 +1,19 @@
+﻿# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# Node / .NET
+node_modules/
+bin/
+obj/
+dist/
+# Secrets and local config
+.env
+*.env
+appsettings.*.json
+*.pfx
+*.key
+# Local exports
+*repomix*.md

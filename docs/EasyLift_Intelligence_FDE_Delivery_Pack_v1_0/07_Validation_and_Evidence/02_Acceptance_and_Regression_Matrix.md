@@ -1,0 +1,46 @@
+# Acceptance and regression matrix
+
+The rows below specify expected behavior and required evidence. The [scenario feeder](../02_Feeder_Documents/06_Business_Scenarios_and_Oracles.md) defines the business cases. The [API contract](../03_Architecture/02_API_and_Engine_Contracts.md) governs the interface. The [execution workbook](../05_Execution/EasyLift_Detailed_Execution_Workbook.xlsx) assigns one primary phase per check and records actual results.
+
+## 1. First release — EL-C01
+
+| Test | Gate and trace | Scenario | Expected outcome and minimum evidence |
+| --- | --- | --- | --- |
+| EL-T01 | EL-G01, EL-A01 | Reconcile supplied Repomix with current paired commits and target DB provider | Source anchors and supported joins match or carry approved deltas. Attach mapping and environment record. |
+| EL-T02 | EL-G09, EL-G12 | Build and start EasyLift backend, frontend and private evaluator | Record toolchain, commands and output. Feature disabled and enabled cases match the approved configuration. |
+| EL-T03 | EL-G05, EL-A01 | Validate both schema boundaries with the bundled contract examples | All four example messages validate. Unknown fields, incompatible versions, malformed dates and arbitrary URLs are rejected. Attach fixtures and test output. |
+| EL-T04 | EL-G05, EL-A07 | Evaluator sends a shape-valid but unsafe response | Wrong correlation or policy version, unknown plan or evidence key, out-of-window segment, overlapping or inflated coverage or incompatible totals are rejected. When no valid result remains, return safe 503. |
+| EL-T05 | EL-G06, EL-A01, EL-S03 | Select an exact historical quote revision. Separately request a stale expected revision for an authorized anchor. | Exact selection remains pinned and visibly historic. Mismatched expected revision returns 409. |
+| EL-T06 | EL-G06, EL-G07, EL-A01, EL-S02 | Quote validity exists but service dates or a structured equipment match are missing | Show insufficient evidence without promoting ValidUntil or a description to a verified fact. Labeled dates scenario, if applicable, leaves the quote unchanged. |
+| EL-T07 | EL-G06, EL-A02, EL-S01 | Two units needed concurrently. One owned unit has a confirmed conflict. Supplier can provide the second unit only if confirmed. | Owned plan is infeasible for the requested start. Mixed plan is conditional with one verified and one conditional unit. Coverage, intervals and evidence match independent calculation. |
+| EL-T08 | EL-G06, EL-A02, EL-S04 | Quantity two with one equipment ID. Repeat the same unit in concurrent claims and link the same sub-rental to two anchors. | Count the serialized unit and supplier capacity once for the assessed scope. Uncovered quantity remains visible. |
+| EL-T09 | EL-G06, EL-G07, EL-A02 | Approved date policy with adjacent boundaries, open end, same-day turnaround and relevant maintenance, driver or site conditions | Exact boundary outcomes follow the approved calendar. Unknown release or readiness cannot become verified coverage. |
+| EL-T10 | EL-G08, EL-A03, EL-S05 | Compare 18,000 known costs plus unknown transport against comparable 20,000 | Show authorized known costs and missing transport. Withhold cheapest-option ranking. Repeat with conflicting tax or currency basis and with a true zero. |
+| EL-T11 | EL-G08, EL-A03, EL-S06 | Confirmed 10,000, linked payments 3,000, confirmed applied credits 1,000, unallocated receipt 500 | Independently reproduce 6,000 current and overdue for the sample. Show unallocated receipt separately where permitted. A missing approval blocks credit advice. |
+| EL-T12 | EL-G07, EL-A03, EL-S08 | Separate stale, truncated, missing, failed and complete source reads | Preserve each state, and permit a zero or complete result only from verified coverage. A successful read with missing business facts can yield 200 insufficient evidence. |
+| EL-T13 | EL-G03, EL-A07 | Unauthenticated request, user without feature access, authorized user with missing or out-of-scope quote, permitted quote | Observe 401, 403, 404 under the approved non-disclosing policy, and authorized 200 as applicable. Compare out-of-scope and nonexistent responses for disclosure. |
+| EL-T14 | EL-G03, EL-A07, EL-S07 | Compare two fixtures that differ only in a restricted rate or customer exposure. Run the broad role before and after the narrow role. | Narrow-role outputs reveal no restricted values or dependent differences in plan order, rank, totals, counts, reason or links. Normalize only explicitly approved volatile metadata. |
+| EL-T15 | EL-G03, EL-G05, EL-A07 | Try guessed evidence IDs, unauthorized source links and evaluator-supplied URLs | Public evidence remains bound to the same allowed evaluation and server-approved EasyLift links. Unauthorized data and arbitrary URLs are rejected. |
+| EL-T16 | EL-G02, EL-A07 | Inspect reader grants and test allowed read and denied write against a disposable representative DB | Record effective provider identity, grants and failed representative write attempts. Prove no migration or indirect write privilege. |
+| EL-T17 | EL-G02, EL-A07 | Repeat and run concurrent previews, invalid requests and dependency failure against fixed fixtures | Compare business records and capture read-path evidence. No assessment or scenario record is persisted. |
+| EL-T18 | EL-G04, EL-A07 | Call private evaluator as approved .NET identity, wrong identity or audience, unauthenticated caller and public network caller | Only approved service and network path succeeds. Payload and service have no ERP credentials or user bearer tokens. |
+| EL-T19 | EL-G05, EL-G10 | Send malformed payload, out-of-bounds dates, unsupported version and throttled workload | Return approved 400 or 429 with safe guidance. Record that invalid or rejected requests do not trigger avoidable downstream evaluation. |
+| EL-T20 | EL-G07, EL-G10, EL-A07 | Disable evaluator, fail source read, introduce deadline and restore dependencies | Safe 503 when no defensible result exists. An approved isolated partial result carries explicit limitations. After recovery a fresh request works. |
+| EL-T21 | EL-G10, EL-G12 | Exercise approved normal and upper-bound workload, timeout and cancellation budgets | Show approved limits and measured p95, resource or candidate limits, bounded single private call, and cancellation. Report against signed thresholds. |
+| EL-T22 | EL-G09, EL-A01 | Native quote view compares both plans, shows dates and revision, and opens evidence | Reviewer can locate the affected line and window, distinguish verified versus conditional coverage, and open an allowed source. Record UI and network evidence. |
+| EL-T23 | EL-G09, EL-G10, EL-A07 | Exercise loading, errors, revision conflict, narrow viewport, keyboard and request race | Preserve quote usability and accessible status. Ignore superseded results and offer appropriate recovery. |
+| EL-T24 | EL-G09, EL-G12, EL-A07 | Compare existing quote detail, review or approval, quote conversion, and order detail before and after the change | Established actions and role checks match the baseline with intelligence off, on, and evaluator unavailable. Perform mutations only on isolated authorized fixtures. |
+| EL-T25 | EL-G11, EL-A07 | Inspect evidence and logs for success, denial and downstream failure | Correlation and useful operational metadata are present. Logs and shared artifacts omit sensitive request payloads, secrets, financial facts and PII. |
+| EL-T26 | EL-G12 | Enable for an approved limited scope, disable and test rollback compatibility | UI and API gates agree. Existing routes remain usable. Private evaluator and adapter versions are compatible or gated off. Attach drill results. |
+| EL-T27 | EL-A01 | Run an approved real quotation after EL-C01 implementation | Independent reproduction plus a business reviewer’s reasoned next decision or confirmation. Product owner records accepted outcome and limits. |
+
+## 2. Later capability validation
+
+These rows follow their respective later releases. Preserve the first-release regression suite wherever a shared component changes.
+
+| Test | Gate and trace | Scenario | Expected outcome and minimum evidence |
+| --- | --- | --- | --- |
+| EL-T28 | EL-C02, EL-A04, EL-S09 | Missing direct timesheet invoice with a verified alternate confirmed rental-order invoice | Confirm matching obligation, customer, scope and period. Clear the false gap. With incomplete linkage, return reconciliation required. |
+| EL-T29 | EL-C02, EL-A03, EL-A04, EL-S10 | Draft-only invoice, verified zero confirmed coverage, and incomplete supplier cost attribution | Distinguish pending and verified gap. Quantify only with approved obligation, comparable basis and complete coverage. Missing cost remains visible. |
+| EL-T30 | EL-C03, EL-A03, EL-A05, EL-S11 | Proposed extension overlaps an independent confirmed booking | Show the conflicting interval and separately supported actual performance. Offer changed dates or eligible replacement only with evidence. |
+| EL-T31 | EL-C04, EL-A06, EL-A07, EL-S12 | One quote with multiple actionable findings, a separate non-actionable order and a narrower role | Group by authorized decision, link correct evidence, exclude non-actionable item and prevent leakage through counts, priority or reasons. |

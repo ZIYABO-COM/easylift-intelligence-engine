@@ -1,0 +1,198 @@
+{
+  "product": "EasyLift Intelligence Engine",
+  "baseline": "Rental Contract Decision & Performance",
+  "version": "1.0",
+  "date": "2026-11-07",
+  "status": "Designed",
+  "entry": "00_START_HERE.md",
+  "firstPhase": "P00",
+  "method": "RealRails Forward Deployed ProductFactory v1.1",
+  "sourceStatus": "Supplied Phase 6. Target commits and runtime require P00 verification.",
+  "files": [
+    {
+      "path": "00_START_HERE.md",
+      "sha256": "f774b779b14d3aff590537aca972f2c8569e89327edab1afe4f47e9ee604af14",
+      "bytes": 4805
+    },
+    {
+      "path": "01_Product_Bible/01_Product_Bible.md",
+      "sha256": "15b2bd3dddc486f0e710c54ebb5a0d030346bfb3f58eac463df65d6729656278",
+      "bytes": 8163
+    },
+    {
+      "path": "01_Product_Bible/02_Requirements_and_Acceptance.md",
+      "sha256": "418df120e5844e733f21a1271388502e32bf4bb1d93a7db5a5b04ddff3ead7e9",
+      "bytes": 3016
+    },
+    {
+      "path": "02_Feeder_Documents/01_Business_Process_Guide.md",
+      "sha256": "04cebdf3534233b6426c042e629fc9b96e524d48e14f4e3f908640bd4a391185",
+      "bytes": 5120
+    },
+    {
+      "path": "02_Feeder_Documents/02_UI_and_Business_Reference_Pack.md",
+      "sha256": "7b9f5e6199ffafea8323bceac9d1b5d4a0c5094ac89a35c182772ff512cc65d9",
+      "bytes": 5036
+    },
+    {
+      "path": "02_Feeder_Documents/03_Domain_and_Data_Guide.md",
+      "sha256": "f2838deb0063816f128f4414b861bd6b5837476941a7d6a64bf0b08ee9b4bc25",
+      "bytes": 12404
+    },
+    {
+      "path": "02_Feeder_Documents/04_Decision_Rulebook.md",
+      "sha256": "c54dbe4cdc279072bc6d46d755c81e802d6156f612c0c4dbb8afaef9c3d0531d",
+      "bytes": 10153
+    },
+    {
+      "path": "02_Feeder_Documents/05_Identity_Permissions_and_Field_Scope.md",
+      "sha256": "5b30dad5ac1215eeb1061532cc43108fcf09479b2f38fa834430fe79abb6275c",
+      "bytes": 4871
+    },
+    {
+      "path": "02_Feeder_Documents/06_Business_Scenarios_and_Oracles.md",
+      "sha256": "404f7c0b2d3766208fe89048fad6acc5fdff694f1b00df632e3539cdc6091557",
+      "bytes": 6452
+    },
+    {
+      "path": "03_Architecture/01_Architecture_Guide.md",
+      "sha256": "4eeb1ab34579ec54773081ba04fb58c207acc71bcd91c0e7a50d88ff5ae3fc61",
+      "bytes": 6757
+    },
+    {
+      "path": "03_Architecture/02_API_and_Engine_Contracts.md",
+      "sha256": "8c8a892ac254b5962d79e628d762ce3bad0ddd3fef3240520ad53bf3ec4b6aad",
+      "bytes": 8347
+    },
+    {
+      "path": "03_Architecture/03_Read_Projections_and_Evidence.md",
+      "sha256": "a9aba044d0a13b9bebb5b6ca5676ce310402b2af7502a73ce65002eb7c17d763",
+      "bytes": 5796
+    },
+    {
+      "path": "03_Architecture/04_Deployment_and_Operations.md",
+      "sha256": "6e20efe7ec1ff2feade8232e6fa10f25ca5ec9622c63c69c3aa6e773dee6c999",
+      "bytes": 4445
+    },
+    {
+      "path": "03_Architecture/contracts/assessment-v1.schema.json",
+      "sha256": "d488c867344317adaca353b953921a5567f52f83452d0d02094cf9eb3afd72f5",
+      "bytes": 30607
+    },
+    {
+      "path": "03_Architecture/examples/01_quotation_request.json",
+      "sha256": "fa01e1e6e071c50e8e6ea9cb4df7fdea9fe584b9c07662c59f0d800f503060bc",
+      "bytes": 185
+    },
+    {
+      "path": "03_Architecture/examples/02_quotation_response.json",
+      "sha256": "bfc3c4e0cb30343aa40735a471c34f4228d7ad451f85c79ac36bfc8351de2a69",
+      "bytes": 4742
+    },
+    {
+      "path": "03_Architecture/examples/03_internal_input.json",
+      "sha256": "db1d2ecc9a92d0de23049500b6ecbac7ba8382644e5642960b2c3200721433f3",
+      "bytes": 8980
+    },
+    {
+      "path": "03_Architecture/examples/04_internal_result.json",
+      "sha256": "84675c12ac3370a75c0a3844ada49c0fd7cec8644af8d9a2a6ce782d3105fa0d",
+      "bytes": 2308
+    },
+    {
+      "path": "04_Engineering_Guardrails/01_Engineering_and_Security_Guardrails.md",
+      "sha256": "9d974cffe7b07ea3269a07497ffcb07b771b790e61136675b38521da762248b0",
+      "bytes": 4745
+    },
+    {
+      "path": "05_Execution/01_Execution_Protocol.md",
+      "sha256": "2c099f689ffb47074ba07717066738c2b3b919f902b922e11d0e5ede91fdbfa4",
+      "bytes": 4843
+    },
+    {
+      "path": "05_Execution/02_Phase_Delivery_Map.md",
+      "sha256": "e37364d0dde1894988c2f8c742067d7959febb8d0ca432431d02c89ef4a35882",
+      "bytes": 9106
+    },
+    {
+      "path": "05_Execution/03_Discovery_and_Decision_Register.md",
+      "sha256": "f81b0e4f29af2d7b3114c5ff7810e9d10137647b6c049a83abaadb4bd190531f",
+      "bytes": 5778
+    },
+    {
+      "path": "05_Execution/EasyLift_Detailed_Execution_Workbook.xlsx",
+      "sha256": "2ed8b21ed432fb0cef736cf607a6b55cb3fcae186d0c09e330fa93ae4695cc0f",
+      "bytes": 28441
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P00_Baseline_and_Source_Readiness.md",
+      "sha256": "4008fc50f9ca04dcf2af3f7cf9c1fe3b8436afdbb0c0d61a063d2e6c982a0b0a",
+      "bytes": 13232
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P01_Native_Owned_Fleet_Quotation_Preview.md",
+      "sha256": "610da737521a1352520738ee1fad599614a6038837df1c49e0d63942727fba8e",
+      "bytes": 15305
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P02_Complete_Quotation_Decision.md",
+      "sha256": "a0de19a37be4f10bac6d03c2676eb40f8b12a2fda3800bc98eb5497729ca196e",
+      "bytes": 15407
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P03_Quotation_Acceptance_and_Controlled_Release.md",
+      "sha256": "6093d5490f2699ed47dfbc96fd93cff363b01b2d238893fb3849941ca3314c43",
+      "bytes": 14344
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P04_Active_Rental_Performance.md",
+      "sha256": "09358b7a184f797047d79615eabcdee388df04822ef060a9e95cf1607d80d477",
+      "bytes": 13041
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P05_Extension_and_Renewal.md",
+      "sha256": "426a10ba98eb5ff061e2a79137cdcc91a9da7ba5c89d60dc7f2adf33be1d592c",
+      "bytes": 12092
+    },
+    {
+      "path": "06_GitHub_Phase_Posts/P06_Portfolio_Review_Queue.md",
+      "sha256": "472285daadf85504d2fc4bd007a2115679e3160f0dd3038fe786be52b0b36d06",
+      "bytes": 12257
+    },
+    {
+      "path": "07_Validation_and_Evidence/01_Validation_and_Evidence_Standard.md",
+      "sha256": "522aa6cb604fab8eefd0fb02a4ec091763f0d4656f2bf162e12d42babd4f2705",
+      "bytes": 9270
+    },
+    {
+      "path": "07_Validation_and_Evidence/02_Acceptance_and_Regression_Matrix.md",
+      "sha256": "c8cf6a933682f7178f8529f5e36bbd0dc5b5893a4238d636e3d424500d126470",
+      "bytes": 9271
+    },
+    {
+      "path": "07_Validation_and_Evidence/03_Release_and_Rollback_Gates.md",
+      "sha256": "36891d80be8fc5c0433421a14f13437c95968f4a3f54b9cb72ef24c894a9917b",
+      "bytes": 5436
+    },
+    {
+      "path": "07_Validation_and_Evidence/04_Evidence_and_Closure_Templates.md",
+      "sha256": "8daf342d448e8413ac933b6139ddb53e7997892859c5c825e053a5cfb9067120",
+      "bytes": 3776
+    },
+    {
+      "path": "08_Reference_Baseline/00_Source_and_Method_Register.md",
+      "sha256": "0aa9a2a1c985e89fe103268554d13a6256b501c5635d1d6fadb1e233eedd2c1a",
+      "bytes": 4895
+    },
+    {
+      "path": "08_Reference_Baseline/EasyLift_Client_Phase6_Repomix.md",
+      "sha256": "cf06d2065135953e428256242369cfc1b3bcb7076e2fc957ea7e42d5adad6355",
+      "bytes": 2048624
+    },
+    {
+      "path": "08_Reference_Baseline/EasyLift_Server_Phase6_Repomix_Config_Redacted.md",
+      "sha256": "8ba794d2410295b5390437afb709760f7c714d8ef597ace271ca833210f075ca",
+      "bytes": 16242489
+    }
+  ]
+}

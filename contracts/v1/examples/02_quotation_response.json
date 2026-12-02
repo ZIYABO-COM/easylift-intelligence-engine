@@ -1,0 +1,175 @@
+{
+  "kind": "assessment_result",
+  "schemaVersion": "1.0",
+  "correlationId": "722e0043-931b-435c-82a2-debad6420141",
+  "assessedAt": "2026-11-07T10:00:00Z",
+  "ruleVersion": "EL-QUOTE-1.0",
+  "quotationId": "3e3fdf60-01df-45a3-856a-71e6d9f230b5",
+  "quotationRevision": 2,
+  "assessmentState": "assessed",
+  "serviceWindow": {
+    "dates": {
+      "startDate": "2026-12-01",
+      "endDateExclusive": "2027-01-30"
+    },
+    "timezone": "UTC",
+    "basis": "scenario"
+  },
+  "requirements": [
+    {
+      "requirementKey": "line-1",
+      "label": "Quotation line 1 · Lifting units",
+      "requiredUnits": 2,
+      "evidenceIds": [
+        "e-req"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "planKey": "plan-owned",
+      "planType": "owned",
+      "state": "infeasible",
+      "coverage": [
+        {
+          "requirementKey": "line-1",
+          "interval": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2026-12-08T00:00:00Z"
+          },
+          "requiredUnits": 2,
+          "verifiedUnits": 1,
+          "conditionalUnits": 0,
+          "evidenceIds": [
+            "e-fleet-a",
+            "e-conflict"
+          ]
+        },
+        {
+          "requirementKey": "line-1",
+          "interval": {
+            "startUtc": "2026-12-08T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "requiredUnits": 2,
+          "verifiedUnits": 2,
+          "conditionalUnits": 0,
+          "evidenceIds": [
+            "e-fleet-a",
+            "e-fleet-b"
+          ]
+        }
+      ],
+      "reasons": [
+        {
+          "code": "equipment_conflict",
+          "evidenceIds": [
+            "e-conflict"
+          ],
+          "text": "The second owned unit is committed elsewhere until 8 December."
+        }
+      ]
+    },
+    {
+      "planKey": "plan-mixed",
+      "planType": "mixed",
+      "state": "conditional",
+      "coverage": [
+        {
+          "requirementKey": "line-1",
+          "interval": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "requiredUnits": 2,
+          "verifiedUnits": 1,
+          "conditionalUnits": 1,
+          "evidenceIds": [
+            "e-fleet-a",
+            "e-supplier"
+          ]
+        }
+      ],
+      "reasons": [
+        {
+          "code": "supplier_unconfirmed",
+          "evidenceIds": [
+            "e-supplier"
+          ],
+          "text": "Confirm the second unit's supplier commitment before promising the requested start."
+        }
+      ]
+    }
+  ],
+  "economics": {
+    "state": "insufficient_evidence",
+    "knownCosts": [],
+    "limitations": [
+      {
+        "code": "material_cost_missing",
+        "evidenceIds": [
+          "e-cost"
+        ],
+        "text": "Comparable costs are incomplete. The plans cannot be ranked by cost."
+      }
+    ]
+  },
+  "limitations": [],
+  "nextAction": {
+    "code": "confirm_supplier",
+    "planKey": "plan-mixed",
+    "evidenceIds": [
+      "e-supplier"
+    ],
+    "text": "Ask Procurement to confirm the supplier's second unit."
+  },
+  "evidence": [
+    {
+      "evidenceId": "e-req",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "label": "Selected quotation revision and two-unit requirement",
+      "href": "/quotations/3e3fdf60-01df-45a3-856a-71e6d9f230b5"
+    },
+    {
+      "evidenceId": "e-dates",
+      "kind": "scenario_assumption",
+      "observedAt": null,
+      "label": "Proposed rental service window for comparison"
+    },
+    {
+      "evidenceId": "e-fleet-a",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "label": "First owned unit satisfies all applicable gates in the requested window"
+    },
+    {
+      "evidenceId": "e-fleet-b",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "label": "Second owned unit meets the remaining-window gates after the evidenced release"
+    },
+    {
+      "evidenceId": "e-conflict",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "label": "Second owned unit has a verified booking conflict through the start of 8 December",
+      "effectiveWindow": {
+        "startUtc": "2026-12-01T00:00:00Z",
+        "endUtcExclusive": "2026-12-08T00:00:00Z"
+      }
+    },
+    {
+      "evidenceId": "e-supplier",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "label": "Supplier indicated equipment and operator coverage that meets the recorded requirements. Commitment and rate are pending."
+    },
+    {
+      "evidenceId": "e-cost",
+      "kind": "missing",
+      "observedAt": null,
+      "label": "No approved comparable cost basis for both plans in this assessment"
+    }
+  ]
+}

@@ -17,3 +17,4 @@ appsettings.*.json
 *.key
 # Local exports
 *repomix*.md
+*.egg-info/

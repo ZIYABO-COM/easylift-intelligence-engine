@@ -1,0 +1,102 @@
+{
+  "kind": "evaluation_result",
+  "schemaVersion": "1.0",
+  "correlationId": "722e0043-931b-435c-82a2-debad6420141",
+  "assessmentKey": "assessment-1",
+  "ruleVersion": "EL-QUOTE-1.0",
+  "assessmentState": "assessed",
+  "plans": [
+    {
+      "planKey": "plan-owned",
+      "planType": "owned",
+      "state": "infeasible",
+      "coverage": [
+        {
+          "requirementKey": "line-1",
+          "interval": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2026-12-08T00:00:00Z"
+          },
+          "requiredUnits": 2,
+          "verifiedUnits": 1,
+          "conditionalUnits": 0,
+          "evidenceIds": [
+            "e-fleet-a",
+            "e-conflict"
+          ]
+        },
+        {
+          "requirementKey": "line-1",
+          "interval": {
+            "startUtc": "2026-12-08T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "requiredUnits": 2,
+          "verifiedUnits": 2,
+          "conditionalUnits": 0,
+          "evidenceIds": [
+            "e-fleet-a",
+            "e-fleet-b"
+          ]
+        }
+      ],
+      "reasons": [
+        {
+          "code": "equipment_conflict",
+          "evidenceIds": [
+            "e-conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "planKey": "plan-mixed",
+      "planType": "mixed",
+      "state": "conditional",
+      "coverage": [
+        {
+          "requirementKey": "line-1",
+          "interval": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "requiredUnits": 2,
+          "verifiedUnits": 1,
+          "conditionalUnits": 1,
+          "evidenceIds": [
+            "e-fleet-a",
+            "e-supplier"
+          ]
+        }
+      ],
+      "reasons": [
+        {
+          "code": "supplier_unconfirmed",
+          "evidenceIds": [
+            "e-supplier"
+          ]
+        }
+      ]
+    }
+  ],
+  "economics": {
+    "state": "insufficient_evidence",
+    "knownCosts": [],
+    "limitations": [
+      {
+        "code": "material_cost_missing",
+        "evidenceIds": [
+          "e-cost"
+        ]
+      }
+    ]
+  },
+  "limitations": [],
+  "nextAction": {
+    "code": "confirm_supplier",
+    "planKey": "plan-mixed",
+    "evidenceIds": [
+      "e-supplier"
+    ]
+  }
+}

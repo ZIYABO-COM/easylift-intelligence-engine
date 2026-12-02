@@ -1,0 +1,373 @@
+{
+  "kind": "evaluation_input",
+  "schemaVersion": "1.0",
+  "correlationId": "722e0043-931b-435c-82a2-debad6420141",
+  "assessmentKey": "assessment-1",
+  "assessedAt": "2026-11-07T10:00:00Z",
+  "policy": {
+    "ruleVersion": "EL-QUOTE-1.0",
+    "economicPolicyVersion": null
+  },
+  "serviceWindow": {
+    "interval": {
+      "startUtc": "2026-12-01T00:00:00Z",
+      "endUtcExclusive": "2027-01-30T00:00:00Z"
+    },
+    "basis": "scenario"
+  },
+  "requirements": [
+    {
+      "requirementKey": "line-1",
+      "requiredUnits": 2,
+      "evidenceIds": [
+        "e-req",
+        "e-dates"
+      ]
+    }
+  ],
+  "candidatePlans": [
+    {
+      "planKey": "plan-owned",
+      "planType": "owned",
+      "coverageClaims": [
+        {
+          "requirementKey": "line-1",
+          "supplyKey": "unit-a",
+          "supplyType": "owned",
+          "capacityUnits": 1,
+          "candidateWindow": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "blockedWindows": [],
+          "evidenceIds": [
+            "e-fleet-a"
+          ],
+          "gates": [
+            {
+              "code": "equipment_fit",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "maintenance",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "driver",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "site",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "return_readiness",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "supplier_commitment",
+              "state": "not_applicable",
+              "evidenceIds": []
+            }
+          ]
+        },
+        {
+          "requirementKey": "line-1",
+          "supplyKey": "unit-b",
+          "supplyType": "owned",
+          "capacityUnits": 1,
+          "candidateWindow": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "blockedWindows": [
+            {
+              "interval": {
+                "startUtc": "2026-12-01T00:00:00Z",
+                "endUtcExclusive": "2026-12-08T00:00:00Z"
+              },
+              "evidenceIds": [
+                "e-conflict"
+              ]
+            }
+          ],
+          "evidenceIds": [
+            "e-fleet-b"
+          ],
+          "gates": [
+            {
+              "code": "equipment_fit",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-b"
+              ]
+            },
+            {
+              "code": "maintenance",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-b"
+              ]
+            },
+            {
+              "code": "driver",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-b"
+              ]
+            },
+            {
+              "code": "site",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-b"
+              ]
+            },
+            {
+              "code": "return_readiness",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-b"
+              ]
+            },
+            {
+              "code": "supplier_commitment",
+              "state": "not_applicable",
+              "evidenceIds": []
+            }
+          ]
+        }
+      ],
+      "costComponents": []
+    },
+    {
+      "planKey": "plan-mixed",
+      "planType": "mixed",
+      "coverageClaims": [
+        {
+          "requirementKey": "line-1",
+          "supplyKey": "unit-a",
+          "supplyType": "owned",
+          "capacityUnits": 1,
+          "candidateWindow": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "blockedWindows": [],
+          "evidenceIds": [
+            "e-fleet-a"
+          ],
+          "gates": [
+            {
+              "code": "equipment_fit",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "maintenance",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "driver",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "site",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "return_readiness",
+              "state": "passed",
+              "evidenceIds": [
+                "e-fleet-a"
+              ]
+            },
+            {
+              "code": "supplier_commitment",
+              "state": "not_applicable",
+              "evidenceIds": []
+            }
+          ]
+        },
+        {
+          "requirementKey": "line-1",
+          "supplyKey": "supplier-a",
+          "supplyType": "supplier_sub_rental",
+          "capacityUnits": 1,
+          "candidateWindow": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "blockedWindows": [],
+          "evidenceIds": [
+            "e-supplier"
+          ],
+          "gates": [
+            {
+              "code": "equipment_fit",
+              "state": "passed",
+              "evidenceIds": [
+                "e-supplier"
+              ]
+            },
+            {
+              "code": "maintenance",
+              "state": "passed",
+              "evidenceIds": [
+                "e-supplier"
+              ]
+            },
+            {
+              "code": "driver",
+              "state": "passed",
+              "evidenceIds": [
+                "e-supplier"
+              ]
+            },
+            {
+              "code": "site",
+              "state": "passed",
+              "evidenceIds": [
+                "e-supplier"
+              ]
+            },
+            {
+              "code": "return_readiness",
+              "state": "passed",
+              "evidenceIds": [
+                "e-supplier"
+              ]
+            },
+            {
+              "code": "supplier_commitment",
+              "state": "pending",
+              "evidenceIds": [
+                "e-supplier"
+              ]
+            }
+          ]
+        }
+      ],
+      "costComponents": [
+        {
+          "costKey": "supplier-rate",
+          "obligationKey": "second-unit",
+          "state": "missing",
+          "serviceWindow": {
+            "startUtc": "2026-12-01T00:00:00Z",
+            "endUtcExclusive": "2027-01-30T00:00:00Z"
+          },
+          "amount": null,
+          "evidenceIds": [
+            "e-cost"
+          ]
+        }
+      ]
+    }
+  ],
+  "projections": [
+    {
+      "code": "requirements",
+      "state": "complete",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "evidenceIds": [
+        "e-req"
+      ]
+    },
+    {
+      "code": "fleet",
+      "state": "complete",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "evidenceIds": [
+        "e-conflict"
+      ]
+    },
+    {
+      "code": "driver_site",
+      "state": "complete",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "evidenceIds": [
+        "e-fleet-a"
+      ]
+    },
+    {
+      "code": "supplier",
+      "state": "partial",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "evidenceIds": [
+        "e-supplier"
+      ]
+    },
+    {
+      "code": "commercial",
+      "state": "partial",
+      "observedAt": "2026-11-07T10:00:00Z",
+      "evidenceIds": [
+        "e-cost"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "e-req",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z"
+    },
+    {
+      "evidenceId": "e-dates",
+      "kind": "scenario_assumption",
+      "observedAt": null
+    },
+    {
+      "evidenceId": "e-fleet-a",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z"
+    },
+    {
+      "evidenceId": "e-fleet-b",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z"
+    },
+    {
+      "evidenceId": "e-conflict",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z"
+    },
+    {
+      "evidenceId": "e-supplier",
+      "kind": "observed",
+      "observedAt": "2026-11-07T10:00:00Z"
+    },
+    {
+      "evidenceId": "e-cost",
+      "kind": "missing",
+      "observedAt": null
+    }
+  ]
+}

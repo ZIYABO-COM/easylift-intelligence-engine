@@ -1,0 +1,68 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\nabee\Downloads\IE-Project\easylift-intelligence-engine\evaluator\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\nabee\Downloads\IE-Project\easylift-intelligence-engine\evaluator
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 51 items
+
+tests/test_contract.py::test_packaged_schema_is_identical_to_repository_contract PASSED [  1%]
+tests/test_contract.py::test_repository_contract_is_identical_to_fde_pack_copy PASSED [  3%]
+tests/test_contract.py::test_all_four_examples_validate[01_quotation_request.json-quotation_assessment_request] PASSED [  5%]
+tests/test_contract.py::test_all_four_examples_validate[02_quotation_response.json-assessment_result] PASSED [  7%]
+tests/test_contract.py::test_all_four_examples_validate[03_internal_input.json-evaluation_input] PASSED [  9%]
+tests/test_contract.py::test_all_four_examples_validate[04_internal_result.json-evaluation_result] PASSED [ 11%]
+tests/test_contract.py::test_example_input_passes_semantic_checks PASSED [ 13%]
+tests/test_contract.py::test_rejects_unknown_field PASSED                [ 15%]
+tests/test_contract.py::test_rejects_incompatible_schema_version PASSED  [ 17%]
+tests/test_contract.py::test_rejects_unsupported_rule_version PASSED     [ 19%]
+tests/test_contract.py::test_rejects_malformed_dates[2026-13-01T00:00:00Z] PASSED [ 21%]
+tests/test_contract.py::test_rejects_malformed_dates[2026-12-01T25:00:00Z] PASSED [ 23%]
+tests/test_contract.py::test_rejects_malformed_dates[not-a-dateZ] PASSED [ 25%]
+tests/test_contract.py::test_rejects_malformed_dates[2026-12-01T00:00:00+04:00] PASSED [ 27%]
+tests/test_contract.py::test_rejects_arbitrary_url_in_result PASSED      [ 29%]
+tests/test_contract.py::test_rejects_free_text_in_internal_result PASSED [ 31%]
+tests/test_contract.py::test_rejects_unknown_evidence_reference PASSED   [ 33%]
+tests/test_contract.py::test_rejects_start_not_before_end PASSED         [ 35%]
+tests/test_contract.py::test_rejects_duplicate_plan_key PASSED           [ 37%]
+tests/test_contract.py::test_rejects_claim_for_unknown_requirement PASSED [ 39%]
+tests/test_contract.py::test_rejects_same_unit_with_different_capacity PASSED [ 41%]
+tests/test_contract.py::test_examples_folder_has_exactly_the_four_contract_examples PASSED [ 43%]
+tests/test_engine.py::test_golden_example_03_gives_exactly_example_04 PASSED [ 45%]
+tests/test_engine.py::test_deterministic_same_input_same_output PASSED   [ 47%]
+tests/test_engine.py::test_engine_does_not_modify_its_input PASSED       [ 49%]
+tests/test_engine.py::test_two_free_owned_units_cover_two_required_is_feasible PASSED [ 50%]
+tests/test_engine.py::test_quantity_three_with_one_unit_is_one_identified_two_still_required PASSED [ 52%]
+tests/test_engine.py::test_booking_conflict_splits_the_window_and_blocks_only_the_overlap PASSED [ 54%]
+tests/test_engine.py::test_same_day_handover_is_not_an_overlap_and_needs_no_one_day_buffer PASSED [ 56%]
+tests/test_engine.py::test_return_readiness_pending_makes_plan_conditional PASSED [ 58%]
+tests/test_engine.py::test_unknown_gate_gives_insufficient_evidence_not_available PASSED [ 60%]
+tests/test_engine.py::test_unknown_release_window_is_never_verified PASSED [ 62%]
+tests/test_engine.py::test_blocked_gate_is_a_verified_constraint PASSED  [ 64%]
+tests/test_engine.py::test_missing_service_dates_give_insufficient_evidence PASSED [ 66%]
+tests/test_engine.py::test_unresolved_quantity_gives_insufficient_evidence PASSED [ 68%]
+tests/test_engine.py::test_one_unit_is_never_counted_twice_across_concurrent_requirements PASSED [ 70%]
+tests/test_engine.py::test_supplier_unit_in_owned_plan_is_rejected PASSED [ 72%]
+tests/test_engine.py::test_owned_only_preview_has_no_economics PASSED    [ 74%]
+tests/test_engine.py::test_stale_source_is_reported_as_limitation PASSED [ 76%]
+tests/test_independence.py::test_no_database_or_outbound_network_imports PASSED [ 78%]
+tests/test_independence.py::test_no_database_driver_in_declared_dependencies PASSED [ 80%]
+tests/test_independence.py::test_no_connection_strings_or_credentials_in_source PASSED [ 82%]
+tests/test_service.py::test_health_is_available PASSED                   [ 84%]
+tests/test_service.py::test_missing_token_is_rejected PASSED             [ 86%]
+tests/test_service.py::test_wrong_token_is_rejected PASSED               [ 88%]
+tests/test_service.py::test_service_refuses_everything_when_no_token_is_configured PASSED [ 90%]
+tests/test_service.py::test_valid_call_returns_example_result PASSED     [ 92%]
+tests/test_service.py::test_invalid_input_returns_problem_400 PASSED     [ 94%]
+tests/test_service.py::test_non_json_body_returns_400 PASSED             [ 96%]
+tests/test_service.py::test_oversized_body_returns_400 PASSED            [ 98%]
+tests/test_service.py::test_no_public_api_docs_are_exposed PASSED        [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\nabee\Downloads\IE-Project\easylift-intelligence-engine\evaluator\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 51 passed, 1 warning in 0.67s ========================

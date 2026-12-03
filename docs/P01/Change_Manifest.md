@@ -28,21 +28,31 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | `integration/dotnet/EasyLift.Infrastructure/Intelligence/IntelligenceReadStore.cs` | adapter/query | Read queries (soft-delete aware, UTC dates) | ✅ Step 2 |
 | `integration/dotnet/EasyLift.Infrastructure/Intelligence/IntelligenceServiceCollectionExtensions.cs` | new host integration | Registration; refuses to start without the reader connection or with the main ERP connection | ✅ Step 2 |
 | `integration/dotnet/EasyLift.Intelligence.Tests/*` | test | Read store + start-up safety tests (11); run directly, not added to `EasyLift.sln` | ✅ Step 2 |
-| `integration/dotnet/…` (query, controller, validator) | new host integration | Preview query, endpoint, response validator | ⏳ Steps 3–4 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Contracts/AssessmentContracts.cs` | contract | C# shapes of the v1 messages + intelligence-only JSON settings | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/OwnedFleetProjectionBuilder.cs` | adapter/query | P00 business rules: EasyLift facts -> evaluator input; evidence labels and permitted links | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/QuotationPreviewService.cs` | new host integration | Request checks, 404/409/400/503, read, evaluate, echo check | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/AssessmentResultMapper.cs` | new host integration | Public answer; fixed .NET text templates | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/IIntelligenceEvaluatorClient.cs` | adapter/query | Evaluator call interface | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Infrastructure/Intelligence/EvaluatorHttpClient.cs` | adapter/query | Private evaluator call: service token, timeout, size limit | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Infrastructure/Intelligence/IntelligenceServiceCollectionExtensions.cs` | new host integration | `AddIntelligence(...)`: read access + evaluator client + preview service; fail closed without URL or token | ✅ Step 3 (updated) |
+| `integration/dotnet/EasyLift.API/Controllers/Intelligence/IntelligenceQuotationsController.cs` | new host integration | `POST /api/intelligence/v1/quotations/{id}/assessments:preview`; feature flag; 4 KB body limit; no-store | ✅ Step 3 |
+| `integration/dotnet/EasyLift.Intelligence.Tests/ProjectionBuilderTests.cs`, `PreviewServiceTests.cs` | test | 19 builder + 21 preview tests | ✅ Step 3 |
+| `scripts/sync_to_clone.ps1` | docs/tooling | Copies `integration/dotnet` into the clone | ✅ Step 3 |
+| `integration/dotnet/…` (full answer validator) | new host integration | EL-T04/EL-T15 semantic validation | ⏳ Step 4 |
 | `integration/react/…` (planned) | isolated UI | Rental Decision panel | ⏳ Step 5 |
 
 ## B. Existing EasyLift files to touch (private clone only; minimal, additive)
 
 | Existing file | Planned change | Change class | Status |
 |---|---|---|---|
-| `EasyLift.API/Program.cs` | One block before `// ── MediatR`: call `AddIntelligenceReadAccess(...)` only when `Intelligence:Enabled` is true (off by default) | config/flag | ✅ Step 2 (read access only) |
-| `EasyLift.Application/Common/Permissions/PermissionCatalog.cs` | Add `Intelligence.QuotationPreview.View` | config/flag | ⏳ Step 3 |
-| `EasyLift.Application/Common/Permissions/EndpointPermissionMap.cs` | Map the new endpoint to that key (never `"*"`) | config/flag | ⏳ Step 3 |
+| `EasyLift.API/Program.cs` | One block before `// ── MediatR`: call `AddIntelligence(...)` only when `Intelligence:Enabled` is true (off by default) | config/flag | ✅ Step 2, updated Step 3 |
+| `EasyLift.Application/Common/Permissions/PermissionCatalog.cs` | New module "Intelligence" > screen "Rental Decision (quotation preview)" (view-only, no route) > `Intelligence.QuotationPreview.View` (8 lines) | config/flag | ✅ Step 3 |
+| `EasyLift.Application/Common/Permissions/EndpointPermissionMap.cs` | `IntelligenceQuotations.Preview` -> `Intelligence.QuotationPreview.View` (1 line, never `"*"`) | config/flag | ✅ Step 3 |
 | `src/pages/quotations/QuotationDetailPage.tsx` | Render the panel when feature + permission allow | isolated UI | ⏳ Step 5 |
-| `appsettings.json` | `Intelligence` section, empty secrets | config/flag | ⏳ Step 3 |
+| `appsettings.json` | Not changed: configuration by environment variables only (`Intelligence__Enabled`, `Intelligence__EvaluatorBaseUrl`, `Intelligence__EvaluatorToken`, `ConnectionStrings__IntelligenceReader`) | config/flag | ✅ Not needed |
 
 **Sync rule:** the files in `integration/dotnet/` are the source of truth. They are copied into the private clone (`EasyLift-Server/…`, same relative paths); they are never edited only in the clone.
 
-**Configuration (not committed):** `Intelligence:Enabled` (default off) and `ConnectionStrings:IntelligenceReader` (reader login), set by environment variables only.
+**Configuration (not committed):** `Intelligence:Enabled` (default off), `Intelligence:EvaluatorBaseUrl`, `Intelligence:EvaluatorToken`, `Intelligence:EvaluatorTimeoutSeconds` (default 5) and `ConnectionStrings:IntelligenceReader` (reader login), set by environment variables only.
 
 **Protected ERP changes:** none. No quotation, order, allocation, mobilization, invoice or payroll handler is modified.

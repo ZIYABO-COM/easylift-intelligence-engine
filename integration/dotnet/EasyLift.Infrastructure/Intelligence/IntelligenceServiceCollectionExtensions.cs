@@ -1,16 +1,45 @@
 using EasyLift.Application.Features.Intelligence.Common;
+using EasyLift.Application.Features.Intelligence.Quotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace EasyLift.Infrastructure.Intelligence;
 
 /// <summary>
-/// Registers the Intelligence read-only data access (P01).
-/// Called from Program.cs ONLY when Intelligence:Enabled = true.
+/// Registers the Intelligence services (P01).
+/// Program.cs calls AddIntelligence(...) ONLY when Intelligence:Enabled = true.
+/// When the feature is off, none of these services exist.
 /// </summary>
 public static class IntelligenceServiceCollectionExtensions
 {
+    /// <summary>Everything the quotation preview needs: read-only data access, the private evaluator client
+    /// and the preview service.</summary>
+    public static IServiceCollection AddIntelligence(
+        this IServiceCollection services, IConfiguration configuration, string provider)
+    {
+        services.AddIntelligenceReadAccess(configuration, provider);
+
+        if (!Uri.TryCreate(configuration["Intelligence:EvaluatorBaseUrl"], UriKind.Absolute, out var baseUri)
+            || (baseUri.Scheme != Uri.UriSchemeHttp && baseUri.Scheme != Uri.UriSchemeHttps))
+            throw new InvalidOperationException(
+                "Intelligence is enabled but Intelligence:EvaluatorBaseUrl is not a valid http(s) address of the private evaluator.");
+
+        var token = configuration["Intelligence:EvaluatorToken"];
+        if (string.IsNullOrWhiteSpace(token))
+            throw new InvalidOperationException(
+                "Intelligence is enabled but Intelligence:EvaluatorToken is not set (fail closed). Set it as an environment variable, never in a committed file.");
+
+        var timeoutSeconds = int.TryParse(configuration["Intelligence:EvaluatorTimeoutSeconds"], out var t) && t is > 0 and <= 30 ? t : 5;
+
+        services.AddSingleton<IIntelligenceEvaluatorClient>(_ => new EvaluatorHttpClient(
+            new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IQuotationPreviewService, QuotationPreviewService>();
+        return services;
+    }
+
     public static IServiceCollection AddIntelligenceReadAccess(
         this IServiceCollection services, IConfiguration configuration, string provider)
     {

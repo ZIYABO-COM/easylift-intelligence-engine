@@ -1,0 +1,69 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+  EasyLift.Domain -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Domain\bin\Debug\net10.0\EasyLift.Domain.dll
+  EasyLift.Application -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Application\bin\Debug\net10.0\EasyLift.Application.dll
+  EasyLift.Infrastructure -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Infrastructure\bin\Debug\net10.0\EasyLift.Infrastructure.dll
+  EasyLift.Intelligence.Tests -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Intelligence.Tests\bin\Debug\net10.0\EasyLift.Intelligence.Tests.dll
+Test run for C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Intelligence.Tests\bin\Debug\net10.0\EasyLift.Intelligence.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.1+bf6400fd51 (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.20]   Discovering: EasyLift.Intelligence.Tests
+[xUnit.net 00:00:00.26]   Discovered:  EasyLift.Intelligence.Tests
+[xUnit.net 00:00:00.30]   Starting:    EasyLift.Intelligence.Tests
+  Passed EasyLift.Intelligence.Tests.RegistrationSafetyTests.Main_erp_connection_is_refused_as_reader [7 ms]
+  Passed EasyLift.Intelligence.Tests.RegistrationSafetyTests.Missing_reader_connection_stops_startup [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Scenario_dates_become_uae_day_boundaries [29 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Allocated_unit_without_clash_is_conditional_after_release [1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Returned_order_releases_only_an_available_unit [2 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Non_rental_quotation_is_unresolved [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.One_unit_keeps_one_supply_key_across_lines [4 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Same_day_handover_does_not_block [1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Charge_lines_are_not_requirements [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Line_without_selected_unit_is_unresolved_and_gets_the_earlier_revision_hint [5 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Without_dates_there_is_no_window_and_valid_until_is_not_used [2 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Selected_unit_is_a_fit_and_same_category_units_need_confirmation [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Selected_supplier_unit_is_not_claimed_as_owned [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Without_rental_order_access_labels_hide_the_order [1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Unit_under_maintenance_is_unknown [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Overdue_order_without_return_still_blocks [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Open_ended_rental_blocks_until_the_window_end [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Non_whole_quantity_is_unresolved [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Open_mobilization_blocks_the_unit [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Draft_order_is_a_provisional_block_clipped_to_the_window [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ProjectionBuilderTests.Every_referenced_evidence_id_exists [2 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [512 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [62 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "") [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [1 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [1 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "not json") [1 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Invalid_request_returns_400(body: "{\"kind\":\"quotation_assessment_request\",\"schem"┬╖┬╖┬╖) [< 1 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Open_mobilization_is_read [1 s]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Revision_points_to_its_earlier_revision [15 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Order_commitments_are_read_with_utc_dates [59 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Saving_is_blocked_in_code [1 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Unknown_quotation_returns_null [3 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Quotation_is_read_with_its_lines_in_order [13 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Database_refuses_a_raw_write_from_the_reader_login [26 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Owned_candidates_exclude_the_supplier_unit [4 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Supplier_unit_is_read_but_not_owned [2 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Evaluator_down_returns_503 [2 s]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Revision_that_lost_its_unit_shows_a_hint_only [69 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Preview_changes_nothing [243 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Quote_without_selected_equipment_is_insufficient_evidence [28 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Unknown_quote_returns_404 [10 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Permitted_quote_returns_200_with_a_conditional_owned_plan [63 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Stale_expected_revision_returns_409 [11 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Out_of_scope_quote_gets_the_same_404_as_a_missing_one [11 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Wrong_service_token_returns_503 [29 ms]
+[xUnit.net 00:00:04.13]   Finished:    EasyLift.Intelligence.Tests
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Without_dates_valid_until_is_not_used_as_the_rental_period [29 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Historical_revision_stays_pinned [41 ms]
+  Passed EasyLift.Intelligence.Tests.PreviewServiceTests.Public_answer_is_valid_json_with_required_nulls_and_safe_links [83 ms]
+
+Test Run Successful.
+Total tests: 51
+     Passed: 51
+ Total time: 4.7103 Seconds

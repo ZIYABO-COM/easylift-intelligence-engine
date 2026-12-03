@@ -1,0 +1,205 @@
+using System.Globalization;
+using System.Text.Json;
+using EasyLift.Application.Features.Intelligence.Common;
+using EasyLift.Application.Features.Intelligence.Contracts;
+using Microsoft.Extensions.Logging;
+
+namespace EasyLift.Application.Features.Intelligence.Quotations;
+
+/// <summary>HTTP status + JSON body for the controller to send.</summary>
+public sealed record PreviewOutcome(int StatusCode, object Body);
+
+public interface IQuotationPreviewService
+{
+    Task<PreviewOutcome> PreviewAsync(Guid quotationId, string requestBody, PreviewAccess access, CancellationToken ct);
+}
+
+/// <summary>
+/// P01 owned-fleet quotation preview: check the request, read scoped facts with the read-only store,
+/// build the evaluator input, call the private evaluator, check the echo, and build the public answer.
+/// Transient: nothing is saved and no EasyLift record is changed.
+/// </summary>
+public sealed class QuotationPreviewService : IQuotationPreviewService
+{
+    public const int MaxScenarioDays = 366;
+
+    private readonly IIntelligenceReadStore _store;
+    private readonly IIntelligenceEvaluatorClient _evaluator;
+    private readonly TimeProvider _clock;
+    private readonly ILogger<QuotationPreviewService> _logger;
+
+    public QuotationPreviewService(
+        IIntelligenceReadStore store, IIntelligenceEvaluatorClient evaluator,
+        TimeProvider clock, ILogger<QuotationPreviewService> logger)
+    {
+        _store = store;
+        _evaluator = evaluator;
+        _clock = clock;
+        _logger = logger;
+    }
+
+    public async Task<PreviewOutcome> PreviewAsync(Guid quotationId, string requestBody, PreviewAccess access, CancellationToken ct)
+    {
+        var correlationId = Guid.NewGuid();
+
+        // 1. Request shape and limits -> 400
+        if (!TryParseRequest(requestBody, out var request, out var start, out var end, out var error))
+            return Problem(400, correlationId, "invalid_request", error);
+
+        // 2. Scope -> 404 (same answer for "does not exist" and "not yours to see")
+        if (!access.CanViewQuotations)
+            return NotFound(correlationId);
+
+        try
+        {
+            var quote = await _store.GetQuotationAsync(quotationId, ct);
+            if (quote is null)
+                return NotFound(correlationId);
+
+            // 3. Exact revision -> 409 (never switch revisions silently)
+            if (quote.RevisionNumber != request!.ExpectedRevision)
+                return Problem(409, correlationId, "revision_conflict",
+                    "This quotation revision has changed. Reload the quotation and review it again.");
+
+            // 4. Scoped facts (read-only)
+            var earlier = quote.OriginalQuotationId is Guid earlierId
+                ? await _store.GetQuotationAsync(earlierId, ct)
+                : null;
+            var facts = await ReadFactsAsync(quote, earlier, ct);
+
+            // 5. Evaluator input
+            var assessedAt = _clock.GetUtcNow().UtcDateTime;
+            assessedAt = new DateTime(assessedAt.Ticks - assessedAt.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc);
+            var built = OwnedFleetProjectionBuilder.Build(facts, start, end, assessedAt, correlationId, access);
+
+            // 6. Private evaluator
+            var result = await _evaluator.EvaluateAsync(built.Input, ct);
+
+            // 7. The answer must belong to this request (full semantic checks: step 4)
+            if (result.Kind != "evaluation_result"
+                || result.SchemaVersion != ContractVersions.Schema
+                || result.CorrelationId != built.Input.CorrelationId
+                || result.AssessmentKey != built.Input.AssessmentKey
+                || result.RuleVersion != built.Input.Policy.RuleVersion)
+            {
+                _logger.LogWarning("Intelligence preview {CorrelationId}: evaluator answer does not match the request.", correlationId);
+                return Unavailable(correlationId);
+            }
+
+            return new PreviewOutcome(200, AssessmentResultMapper.Map(built, result, quote.Id, quote.RevisionNumber));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // Evaluator down, timeout, unreadable answer, or a failed read: no defensible result.
+            _logger.LogWarning("Intelligence preview {CorrelationId} unavailable: {ErrorType}", correlationId, ex.GetType().Name);
+            return Unavailable(correlationId);
+        }
+    }
+
+    private async Task<PreviewFacts> ReadFactsAsync(QuotationSnapshot quote, QuotationSnapshot? earlier, CancellationToken ct)
+    {
+        var lineUnitIds = quote.Lines.Concat(earlier?.Lines ?? Array.Empty<QuotationLineSnapshot>())
+            .Where(l => !l.IsChargeLine && l.EquipmentId is not null)
+            .Select(l => l.EquipmentId!.Value)
+            .Distinct()
+            .ToList();
+
+        var selected = await _store.GetEquipmentAsync(lineUnitIds, ct);
+
+        var currentIds = quote.Lines.Where(l => l.EquipmentId is not null).Select(l => l.EquipmentId!.Value).ToHashSet();
+        var categories = selected
+            .Where(u => currentIds.Contains(u.Id) && u.CategoryId is not null)
+            .Select(u => u.CategoryId!.Value)
+            .Distinct()
+            .ToList();
+        var sameCategory = await _store.GetOwnedUnitsInCategoriesAsync(categories, ct);
+
+        var units = selected.Concat(sameCategory).GroupBy(u => u.Id).Select(g => g.First()).ToList();
+        var unitIds = units.Select(u => u.Id).ToList();
+
+        var commitments = await _store.GetOrderCommitmentsAsync(unitIds, ct);
+        var mobilizations = await _store.GetOpenMobilizationsAsync(unitIds, ct);
+        return new PreviewFacts(quote, earlier, units, commitments, mobilizations);
+    }
+
+    private static bool TryParseRequest(
+        string body, out QuotationAssessmentRequest? request, out DateOnly? start, out DateOnly? end, out string error)
+    {
+        request = null;
+        start = null;
+        end = null;
+        error = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            error = "The request body is empty.";
+            return false;
+        }
+        try
+        {
+            request = JsonSerializer.Deserialize<QuotationAssessmentRequest>(body, IntelligenceJson.Options);
+        }
+        catch (JsonException)
+        {
+            error = "The request is not a valid quotation_assessment_request (check field names and types).";
+            return false;
+        }
+        if (request is null || request.Kind != "quotation_assessment_request")
+        {
+            error = "kind must be quotation_assessment_request.";
+            return false;
+        }
+        if (request.SchemaVersion != ContractVersions.Schema)
+        {
+            error = $"schemaVersion {ContractVersions.Schema} is required.";
+            return false;
+        }
+        if (request.ExpectedRevision < 0)
+        {
+            error = "expectedRevision must be 0 or more.";
+            return false;
+        }
+        if (request.Scenario is null) return true;
+
+        if (!TryDate(request.Scenario.StartDate, out var s) || !TryDate(request.Scenario.EndDateExclusive, out var e))
+        {
+            error = "Scenario dates must use the format YYYY-MM-DD.";
+            return false;
+        }
+        if (e <= s)
+        {
+            error = "The scenario end date must be after the start date.";
+            return false;
+        }
+        if (e.DayNumber - s.DayNumber > MaxScenarioDays)
+        {
+            error = $"The scenario can be at most {MaxScenarioDays} days long.";
+            return false;
+        }
+        if (s.Year < 2000 || e.Year > 2100)
+        {
+            error = "The scenario dates are outside the supported range.";
+            return false;
+        }
+        start = s;
+        end = e;
+        return true;
+    }
+
+    private static bool TryDate(string value, out DateOnly date)
+        => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    private static PreviewOutcome NotFound(Guid correlationId)
+        => Problem(404, correlationId, "not_found", "The quotation was not found.");
+
+    private static PreviewOutcome Unavailable(Guid correlationId)
+        => Problem(503, correlationId, "temporarily_unavailable",
+            "The rental decision preview is temporarily unavailable. The quotation itself is not affected.");
+
+    private static PreviewOutcome Problem(int status, Guid correlationId, string code, string message)
+        => new(status, new ProblemDto { CorrelationId = correlationId, Code = code, Message = message });
+}

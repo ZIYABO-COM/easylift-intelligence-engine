@@ -8,6 +8,13 @@ namespace EasyLift.Application.Features.Intelligence.Common;
 /// </summary>
 public interface IIntelligenceReadStore
 {
+    /// <summary>
+    /// Runs all reads of one preview inside ONE read-only snapshot transaction, so every fact comes from the
+    /// same moment in time (review item R2-F). PostgreSQL: REPEATABLE READ. SQL Server: SNAPSHOT (needs
+    /// ALLOW_SNAPSHOT_ISOLATION ON; see the SQL Server scripts).
+    /// </summary>
+    Task<T> InSnapshotAsync<T>(Func<CancellationToken, Task<T>> reads, CancellationToken ct);
+
     /// <summary>The quotation with this Id and its lines, or null if it does not exist or is deleted.</summary>
     Task<QuotationSnapshot?> GetQuotationAsync(Guid quotationId, CancellationToken ct);
 

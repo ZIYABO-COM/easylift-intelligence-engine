@@ -1,3 +1,4 @@
+using System.Data;
 using EasyLift.Application.Features.Intelligence.Common;
 using EasyLift.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,15 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore
     private readonly IntelligenceReadDbContext _db;
 
     public IntelligenceReadStore(IntelligenceReadDbContext db) => _db = db;
+
+    public async Task<T> InSnapshotAsync<T>(Func<CancellationToken, Task<T>> reads, CancellationToken ct)
+    {
+        var isolation = _db.Database.IsNpgsql() ? IsolationLevel.RepeatableRead : IsolationLevel.Snapshot;
+        await using var transaction = await _db.Database.BeginTransactionAsync(isolation, ct);
+        var result = await reads(ct);
+        await transaction.RollbackAsync(ct);   // read-only: nothing to commit
+        return result;
+    }
 
     public async Task<QuotationSnapshot?> GetQuotationAsync(Guid quotationId, CancellationToken ct)
     {

@@ -8,9 +8,9 @@ Open items from the independent reviews, with the planned resolution. Every item
 
 | ID | Item | Planned resolution | Step | Status |
 |---|---|---|---|---|
-| R1-A | Shared equipment allocation must not depend on requirement or claim order | Add tests: one unit fits either of two requirements, another fits only one; reordered inputs must give the same feasibility. Fix the assignment logic if it fails. | 4 | Open |
-| R1-B | Critical stale or unavailable evidence must never produce a verified result | Add tests: a stale or unavailable critical projection keeps the result conditional or insufficient evidence, never feasible. Fix if needed. | 4 | Open |
-| R1-C | A verified blockage must not be shown as an unconfirmed condition (v1 maps a `blocked` gate to an `*_unconfirmed` reason code) | P01 mitigation: .NET never sends `blocked` gates; verified conflicts are sent as blocked windows and reported as `equipment_conflict`. Proposal for a later contract version (for example dedicated `*_blocked` reason codes), only through the phase decision process. No v1 contract change. | 4 (record), later version | Open |
+| R1-A | Shared equipment allocation must not depend on requirement or claim order | Min-cost max-flow allocation per segment on key-sorted inputs; tests over every input order | 4 | **Done**: `docs/P01/evidence/step4_validation_evidence.md` §1 (7 failed before, 62 passed after) |
+| R1-B | Critical stale or unavailable evidence must never produce a verified result | Stale/missing/unavailable `requirements`, `fleet`, `driver_site` (and `supplier` for supplier plans) keep the plan `insufficient_evidence` with `data_stale`/`source_unavailable` | 4 | **Done**: `docs/P01/evidence/step4_validation_evidence.md` §1 |
+| R1-C | A verified blockage must not be shown as an unconfirmed condition (v1 maps a `blocked` gate to an `*_unconfirmed` reason code) | P01 mitigation in place: .NET never sends `blocked` gates; verified conflicts are blocked windows reported as `equipment_conflict`. Proposal for a later contract version: dedicated `*_blocked` codes, through the phase decision process. No v1 contract change. | 4 (recorded) | **Dispositioned for P01; proposal recorded**: `docs/P01/evidence/step4_validation_evidence.md` §5 |
 
 ## From the Step 2 review (database access)
 
@@ -21,13 +21,13 @@ Open items from the independent reviews, with the planned resolution. Every item
 | R2-C | SQL Server not validated | Prepare SQL Server scripts for the environment owner: restricted reader user, explicit SELECT grants, denied write and DDL proof, effective-permission check, date/time mapping cases, safe execution instructions. No access to the lead's database or credentials is needed. | 4–6 | Open |
 | R2-D | Different connection strings do not prove different rights | Add an effective-privilege check script (and record its result) for every target environment; the database grants remain the primary boundary. | 4–6 | Open |
 | R2-E | User permission and record scope before restricted data is read or returned; no `"*"` | New permission `Intelligence.QuotationPreview.View` (never `"*"`); quotation scope (`Sales.Quotations.View`) checked before any read; rental-order and equipment detail and links only with their own view permissions. HTTP tests F, G, H. | 3 | **Done**: `docs/P01/evidence/step3_preview_endpoint_evidence.md` §2 |
-| R2-F | One evaluation must use a consistent set of source facts | Read all facts for one preview inside one read-only snapshot transaction; add a test. | 4 | Open |
+| R2-F | One evaluation must use a consistent set of source facts | All reads of one preview in one read-only REPEATABLE READ (SQL Server: SNAPSHOT) transaction | 4 | **Done**: `docs/P01/evidence/step4_validation_evidence.md` §3 |
 
 ## From Step 3 (own findings)
 
 | ID | Item | Planned resolution | Step | Status |
 |---|---|---|---|---|
-| G3-1 | Full semantic validation of the evaluator answer (EL-T04) and evidence links (EL-T15) | Response validator in .NET; unsafe-answer tests | 4 | Open |
+| G3-1 | Full semantic validation of the evaluator answer (EL-T04) and evidence links (EL-T15) | `EvaluationResultValidator` + 17 tampering tests | 4 | **Done**: `docs/P01/evidence/step4_validation_evidence.md` §2 |
 | G3-2 | No rate limit (429) on the preview endpoint | Propose a per-user limit; needs a small host change (Program.cs) | 6 | Open |
 | G3-3 | 403/401 and feature-off 404 bodies are EasyLift/ASP.NET defaults, not the contract `problem` shape | Keep the existing EasyLift authorization behavior (no change to the shared permission filter); UI handles these statuses | 5 | Open (propose disposition) |
 | G3-4 | Driver and site readiness are not assessed in P01 | UI states "equipment coverage only" | 5 | Open |

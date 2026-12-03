@@ -52,20 +52,29 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
 
         try
         {
-            var quote = await _store.GetQuotationAsync(quotationId, ct);
+            // 3 + 4. All reads in ONE read-only snapshot (consistent facts, review item R2-F).
+            var expectedRevision = request!.ExpectedRevision;
+            var snapshot = await _store.InSnapshotAsync<(QuotationSnapshot? Quote, PreviewFacts? Facts)>(async inner =>
+            {
+                var q = await _store.GetQuotationAsync(quotationId, inner);
+                if (q is null || q.RevisionNumber != expectedRevision)
+                    return (q, null);
+                var earlier = q.OriginalQuotationId is Guid earlierId
+                    ? await _store.GetQuotationAsync(earlierId, inner)
+                    : null;
+                return (q, await ReadFactsAsync(q, earlier, inner));
+            }, ct);
+
+            var quote = snapshot.Quote;
             if (quote is null)
                 return NotFound(correlationId);
 
-            // 3. Exact revision -> 409 (never switch revisions silently)
-            if (quote.RevisionNumber != request!.ExpectedRevision)
+            // Exact revision -> 409 (never switch revisions silently)
+            if (quote.RevisionNumber != expectedRevision)
                 return Problem(409, correlationId, "revision_conflict",
                     "This quotation revision has changed. Reload the quotation and review it again.");
 
-            // 4. Scoped facts (read-only)
-            var earlier = quote.OriginalQuotationId is Guid earlierId
-                ? await _store.GetQuotationAsync(earlierId, ct)
-                : null;
-            var facts = await ReadFactsAsync(quote, earlier, ct);
+            var facts = snapshot.Facts!;
 
             // 5. Evaluator input
             var assessedAt = _clock.GetUtcNow().UtcDateTime;
@@ -75,14 +84,12 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
             // 6. Private evaluator
             var result = await _evaluator.EvaluateAsync(built.Input, ct);
 
-            // 7. The answer must belong to this request (full semantic checks: step 4)
-            if (result.Kind != "evaluation_result"
-                || result.SchemaVersion != ContractVersions.Schema
-                || result.CorrelationId != built.Input.CorrelationId
-                || result.AssessmentKey != built.Input.AssessmentKey
-                || result.RuleVersion != built.Input.Policy.RuleVersion)
+            // 7. The answer must be safe to show (EL-T04, EL-T15). Otherwise it is not used.
+            var problems = EvaluationResultValidator.Validate(built.Input, result);
+            if (problems.Count > 0)
             {
-                _logger.LogWarning("Intelligence preview {CorrelationId}: evaluator answer does not match the request.", correlationId);
+                _logger.LogWarning("Intelligence preview {CorrelationId}: evaluator answer rejected ({Count} problems, first: {First}).",
+                    correlationId, problems.Count, problems[0]);
                 return Unavailable(correlationId);
             }
 

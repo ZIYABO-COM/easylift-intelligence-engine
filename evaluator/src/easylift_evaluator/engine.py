@@ -7,10 +7,13 @@ How it works, in short:
 1. Cut the service window into time segments at every date where something changes
    (a unit becomes free, a booking starts or ends).
 2. In each segment, decide for every claimed unit: verified, conditional, unknown or unavailable.
-3. Fill each requirement with verified units first, then conditional ones. One physical unit
-   (supplyKey) is used at most once per segment, even across different requirements.
+3. In each segment, find the best assignment of units to requirements AS A WHOLE (min-cost max-flow):
+   cover as many required units as possible, preferring verified over conditional units. One physical
+   unit (supplyKey) is used at most once per segment, even across different requirements. Inputs are
+   sorted by key first, so the order of requirements or claims never changes the result (review R1-A).
 4. Join neighbouring segments that look the same, then pick the plan state, reasons,
-   economics and the next action.
+   economics and the next action. A stale, missing or unavailable critical source (requirements, fleet,
+   driver/site; supplier for supplier plans) keeps the plan "insufficient evidence" (review R1-B).
 """
 
 from __future__ import annotations
@@ -42,6 +45,8 @@ REASON_ACTION = {
     "site_clearance_unconfirmed": "verify_operations",
     "requirement_unresolved": "confirm_requirements",
     "dates_unverified": "confirm_requirements",
+    "data_stale": "verify_operations",
+    "source_unavailable": "verify_operations",
 }
 
 VERIFIED, CONDITIONAL, UNKNOWN, UNAVAILABLE = "verified", "conditional", "unknown", "unavailable"
@@ -116,6 +121,87 @@ def _claim_in_segment(claim: dict, plan_type: str, s: datetime, e: datetime) -> 
     return _ClaimView(VERIFIED, list(claim["evidenceIds"]))
 
 
+class _MinCostFlow:
+    """Small min-cost max-flow (successive shortest paths, Bellman-Ford). Deterministic for a fixed edge order."""
+
+    def __init__(self, nodes: int) -> None:
+        self.graph: list[list[list[int]]] = [[] for _ in range(nodes)]
+
+    def add(self, u: int, v: int, capacity: int, cost: int) -> tuple[int, int, int]:
+        self.graph[u].append([v, capacity, cost, len(self.graph[v])])
+        self.graph[v].append([u, 0, -cost, len(self.graph[u]) - 1])
+        return u, len(self.graph[u]) - 1, capacity
+
+    def flow_on(self, edge: tuple[int, int, int]) -> int:
+        u, i, capacity = edge
+        return capacity - self.graph[u][i][1]
+
+    def run(self, source: int, sink: int) -> int:
+        total = 0
+        n = len(self.graph)
+        while True:
+            dist: list[float] = [float("inf")] * n
+            prev: list[tuple[int, int] | None] = [None] * n
+            dist[source] = 0
+            changed = True
+            while changed:
+                changed = False
+                for u in range(n):
+                    if dist[u] == float("inf"):
+                        continue
+                    for i, (v, cap, cost, _) in enumerate(self.graph[u]):
+                        if cap > 0 and dist[u] + cost < dist[v]:
+                            dist[v] = dist[u] + cost
+                            prev[v] = (u, i)
+                            changed = True
+            if dist[sink] == float("inf"):
+                return total
+            push, v = float("inf"), sink
+            while v != source:
+                u, i = prev[v]  # type: ignore[misc]
+                push = min(push, self.graph[u][i][1])
+                v = u
+            v = sink
+            while v != source:
+                u, i = prev[v]  # type: ignore[misc]
+                edge = self.graph[u][i]
+                edge[1] -= push
+                self.graph[v][edge[3]][1] += push
+                v = u
+            total += int(push)
+
+
+def _flow(requirements: list[dict], claims: list[tuple[dict, "_ClaimView"]], cost_by_status: dict[str, int]):
+    """Best assignment for one segment. Returns (units used per (requirementKey, supplyKey), total covered)."""
+    reqs = sorted(requirements, key=lambda r: r["requirementKey"])
+    edges = sorted(((c, v) for c, v in claims if v.status in cost_by_status),
+                   key=lambda cv: (cv[0]["requirementKey"], cv[0]["supplyKey"]))
+    supplies = sorted({c["supplyKey"]: c["capacityUnits"] for c, _ in edges}.items())
+    req_node = {r["requirementKey"]: 2 + i for i, r in enumerate(reqs)}
+    sup_node = {k: 2 + len(reqs) + i for i, (k, _) in enumerate(supplies)}
+    net = _MinCostFlow(2 + len(reqs) + len(supplies))
+    for r in reqs:
+        net.add(0, req_node[r["requirementKey"]], r["requiredUnits"], 0)
+    claim_edges = []
+    for c, v in edges:
+        if c["requirementKey"] in req_node:
+            edge = net.add(req_node[c["requirementKey"]], sup_node[c["supplyKey"]], c["capacityUnits"], cost_by_status[v.status])
+            claim_edges.append(((c["requirementKey"], c["supplyKey"]), edge))
+    for k, capacity in supplies:
+        net.add(sup_node[k], 1, capacity, 0)
+    total = net.run(0, 1)
+    used = {key: net.flow_on(edge) for key, edge in claim_edges if net.flow_on(edge) > 0}
+    return used, total
+
+
+def _allocate(requirements: list[dict], claims: list[tuple[dict, "_ClaimView"]]):
+    """Cover as many required units as possible with verified and conditional units, preferring verified ones.
+    Also tells whether every requirement could be covered if all unknown units turned out to be usable."""
+    used, _ = _flow(requirements, claims, {VERIFIED: 0, CONDITIONAL: 1})
+    _, potential = _flow(requirements, claims, {VERIFIED: 0, CONDITIONAL: 0, UNKNOWN: 0})
+    return used, potential >= sum(r["requiredUnits"] for r in requirements)
+
+
 def _boundaries(window_s: datetime, window_e: datetime, claims: list[dict]) -> list[datetime]:
     points = {window_s, window_e}
     for c in claims:
@@ -130,7 +216,8 @@ def _boundaries(window_s: datetime, window_e: datetime, claims: list[dict]) -> l
     return sorted(points)
 
 
-def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None) -> dict[str, Any]:
+def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
+                   projections: list[dict] | None = None) -> dict[str, Any]:
     reasons = _Reasons()
     base = {"planKey": plan["planKey"], "planType": plan["planType"]}
 
@@ -154,25 +241,24 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None) ->
 
     for s, e in zip(points, points[1:]):
         views = [(c, _claim_in_segment(c, plan["planType"], s, e)) for c in claims]
-        remaining = {}  # supplyKey -> capacity still free in this segment
-        for c, _ in views:
-            remaining.setdefault(c["supplyKey"], c["capacityUnits"])
+
+        # Order-independent allocation (review item R1-A): the best assignment of units to requirements
+        # is found as a whole, not requirement by requirement, and inputs are sorted by their keys first.
+        used, coverable_all = _allocate(known_reqs, views)
 
         for r in known_reqs:
             need = r["requiredUnits"]
-            mine = [(c, v) for c, v in views if c["requirementKey"] == r["requirementKey"]]
-            verified = conditional = unknown_cap = 0
+            mine = sorted(((c, v) for c, v in views if c["requirementKey"] == r["requirementKey"]),
+                          key=lambda cv: cv[0]["supplyKey"])
+            verified = conditional = 0
             evidence: list[str] = []
             seg_reasons: list[tuple[str, list[str]]] = []
 
             for wanted in (VERIFIED, CONDITIONAL):
                 for c, v in mine:
-                    if v.status != wanted:
+                    taken = used.get((c["requirementKey"], c["supplyKey"]), 0)
+                    if v.status != wanted or taken <= 0:
                         continue
-                    taken = min(remaining[c["supplyKey"]], need - verified - conditional)
-                    if taken <= 0:
-                        continue
-                    remaining[c["supplyKey"]] -= taken
                     evidence += v.evidence
                     if wanted == VERIFIED:
                         verified += taken
@@ -185,8 +271,6 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None) ->
                     if v.status in (UNAVAILABLE, UNKNOWN):
                         evidence += v.evidence
                         seg_reasons += v.reasons
-                    if v.status == UNKNOWN:
-                        unknown_cap += min(remaining[c["supplyKey"]], c["capacityUnits"])
                 if not mine:
                     seg_reasons.append(("incomplete_coverage", r["evidenceIds"]))
 
@@ -198,7 +282,8 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None) ->
                 reasons.add(code, ev)
 
             if shortfall > 0:
-                seg_states.append("insufficient_evidence" if unknown_cap >= shortfall else "infeasible")
+                # Infeasible only when the gap remains even if every unknown unit turned out to be usable.
+                seg_states.append("insufficient_evidence" if coverable_all else "infeasible")
             elif conditional > 0:
                 seg_states.append("conditional")
             else:
@@ -234,7 +319,31 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None) ->
             break
     else:
         state = "feasible"
+
+    # Review item R1-B: a stale, missing or unavailable critical source can never support a verified
+    # (or a verified-infeasible) conclusion. The plan stays "insufficient evidence" and says why.
+    gaps = _critical_source_gaps(projections or [], plan["planType"])
+    if gaps:
+        for code, ev in gaps:
+            reasons.add(code, ev)
+        state = "insufficient_evidence"
     return {**base, "state": state, "coverage": coverage, "reasons": reasons.to_list()}
+
+
+CRITICAL_SOURCES = ("requirements", "fleet", "driver_site")
+
+
+def _critical_source_gaps(projections: list[dict], plan_type: str) -> list[tuple[str, list[str]]]:
+    critical = set(CRITICAL_SOURCES)
+    if plan_type in ("supplier_sub_rental", "mixed"):
+        critical.add("supplier")
+    gaps = []
+    for p in projections:
+        if p["code"] in critical and p["state"] == "stale":
+            gaps.append(("data_stale", list(p["evidenceIds"])))
+        elif p["code"] in critical and p["state"] in ("missing", "unavailable"):
+            gaps.append(("source_unavailable", list(p["evidenceIds"])))
+    return gaps
 
 
 def _economics(msg: dict) -> dict[str, Any]:
@@ -307,7 +416,7 @@ def _next_action(plans: list[dict]) -> dict[str, Any] | None:
 def evaluate(msg: dict[str, Any]) -> dict[str, Any]:
     """Evaluate a validated evaluation_input and return an evaluation_result."""
     window = msg["serviceWindow"]
-    plans = [_evaluate_plan(p, msg["requirements"], window) for p in msg["candidatePlans"]]
+    plans = [_evaluate_plan(p, msg["requirements"], window, msg["projections"]) for p in msg["candidatePlans"]]
     known_requirements = [r for r in msg["requirements"] if r["requiredUnits"] is not None]
     state = "assessed" if window is not None and known_requirements else "insufficient_evidence"
     return {

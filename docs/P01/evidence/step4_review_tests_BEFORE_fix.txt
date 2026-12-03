@@ -1,0 +1,107 @@
+﻿FFF...FFFF.                                                              [100%]
+================================== FAILURES ===================================
+________ test_unit_that_fits_both_requirements_goes_where_it_is_needed ________
+
+    def test_unit_that_fits_both_requirements_goes_where_it_is_needed():
+        # X fits line-1 or line-2; Y fits only line-1. Valid plan: Y -> line-1, X -> line-2.
+        msg = _two_requirements([owned_claim("x"), owned_claim("x", requirement_key="line-2"), owned_claim("y")])
+        for m in _all_orders(msg):
+            state, rows = _summary(_run(m))
+>           assert state == "feasible", "a valid assignment exists, so the plan must not be infeasible"
+E           AssertionError: a valid assignment exists, so the plan must not be infeasible
+E           assert 'infeasible' == 'feasible'
+E             
+E             - feasible
+E             + infeasible
+E             ? ++
+
+tests\test_review_fixes.py:50: AssertionError
+________________ test_order_never_changes_the_business_outcome ________________
+
+    def test_order_never_changes_the_business_outcome():
+        msg = _two_requirements([
+            owned_claim("x"),
+            owned_claim("x", requirement_key="line-2"),
+            owned_claim("y", requirement_key="line-2", gates={"return_readiness": "pending"}),
+            owned_claim("z", blocked=[("2026-12-01T00:00:00Z", "2026-12-10T00:00:00Z")]),
+        ])
+        outcomes = {(_summary(r := _run(m))[0], tuple(_summary(r)[1])) for m in _all_orders(msg)}
+>       assert len(outcomes) == 1
+E       AssertionError: assert 3 == 1
+E        +  where 3 = len({('conditional', (('line-1', '2026-12-01T00:00:00Z', 1, 0), ('line-1', '2026-12-10T00:00:00Z', 1, 0), ('line-2', '2026...', '2026-12-01T00:00:00Z', 0, 0), ('line-1', '2026-12-10T00:00:00Z', 1, 0), ('line-2', '2026-12-01T00:00:00Z', 1, 0)))})
+
+tests\test_review_fixes.py:62: AssertionError
+________ test_full_coverage_is_preferred_over_one_extra_verified_unit _________
+
+    def test_full_coverage_is_preferred_over_one_extra_verified_unit():
+        # X is verified for line-1 but only conditional (fit to confirm) for line-2; Y is conditional for line-1.
+        # Using X for line-1 would leave line-2 uncovered (infeasible). Y -> line-1 and X -> line-2 covers both.
+        msg = _two_requirements([
+            owned_claim("x"),
+            owned_claim("x", requirement_key="line-2", gates={"equipment_fit": "pending"}),
+            owned_claim("y", gates={"equipment_fit": "pending"}),
+        ])
+        for m in _all_orders(msg):
+            state, rows = _summary(_run(m))
+>           assert state == "conditional"
+E           AssertionError: assert 'infeasible' == 'conditional'
+E             
+E             - conditional
+E             + infeasible
+
+tests\test_review_fixes.py:75: AssertionError
+______________ test_stale_fleet_data_never_gives_a_verified_plan ______________
+
+    def test_stale_fleet_data_never_gives_a_verified_plan():
+        r = _run(_with_projection(owned_input(1, [owned_claim("a")]), "fleet", "stale"))
+        plan = r["plans"][0]
+>       assert plan["state"] == "insufficient_evidence"
+E       AssertionError: assert 'feasible' == 'insufficient_evidence'
+E         
+E         - insufficient_evidence
+E         + feasible
+
+tests\test_review_fixes.py:109: AssertionError
+______ test_unavailable_requirements_source_never_gives_a_verified_plan _______
+
+    def test_unavailable_requirements_source_never_gives_a_verified_plan():
+        plan = _run(_with_projection(owned_input(1, [owned_claim("a")]), "requirements", "unavailable"))["plans"][0]
+>       assert plan["state"] == "insufficient_evidence"
+E       AssertionError: assert 'feasible' == 'insufficient_evidence'
+E         
+E         - insufficient_evidence
+E         + feasible
+
+tests\test_review_fixes.py:116: AssertionError
+_________ test_missing_driver_site_source_never_gives_a_verified_plan _________
+
+    def test_missing_driver_site_source_never_gives_a_verified_plan():
+        plan = _run(_with_projection(owned_input(1, [owned_claim("a")]), "driver_site", "missing"))["plans"][0]
+>       assert plan["state"] == "insufficient_evidence"
+E       AssertionError: assert 'feasible' == 'insufficient_evidence'
+E         
+E         - insufficient_evidence
+E         + feasible
+
+tests\test_review_fixes.py:122: AssertionError
+______________ test_stale_data_cannot_prove_infeasibility_either ______________
+
+    def test_stale_data_cannot_prove_infeasibility_either():
+        claim = owned_claim("a", blocked=[("2026-12-01T00:00:00Z", "2027-01-30T00:00:00Z")])
+        plan = _run(_with_projection(owned_input(1, [claim]), "fleet", "stale"))["plans"][0]
+>       assert plan["state"] == "insufficient_evidence"
+E       AssertionError: assert 'infeasible' == 'insufficient_evidence'
+E         
+E         - insufficient_evidence
+E         + infeasible
+
+tests\test_review_fixes.py:128: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_review_fixes.py::test_unit_that_fits_both_requirements_goes_where_it_is_needed
+FAILED tests/test_review_fixes.py::test_order_never_changes_the_business_outcome
+FAILED tests/test_review_fixes.py::test_full_coverage_is_preferred_over_one_extra_verified_unit
+FAILED tests/test_review_fixes.py::test_stale_fleet_data_never_gives_a_verified_plan
+FAILED tests/test_review_fixes.py::test_unavailable_requirements_source_never_gives_a_verified_plan
+FAILED tests/test_review_fixes.py::test_missing_driver_site_source_never_gives_a_verified_plan
+FAILED tests/test_review_fixes.py::test_stale_data_cannot_prove_infeasibility_either
+7 failed, 4 passed in 0.46s

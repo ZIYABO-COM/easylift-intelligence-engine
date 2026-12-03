@@ -38,7 +38,12 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | `integration/dotnet/EasyLift.API/Controllers/Intelligence/IntelligenceQuotationsController.cs` | new host integration | `POST /api/intelligence/v1/quotations/{id}/assessments:preview`; feature flag; 4 KB body limit; no-store | ✅ Step 3 |
 | `integration/dotnet/EasyLift.Intelligence.Tests/ProjectionBuilderTests.cs`, `PreviewServiceTests.cs` | test | 19 builder + 21 preview tests | ✅ Step 3 |
 | `scripts/sync_to_clone.ps1` | docs/tooling | Copies `integration/dotnet` into the clone | ✅ Step 3 |
-| `integration/dotnet/…` (full answer validator) | new host integration | EL-T04/EL-T15 semantic validation | ⏳ Step 4 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/EvaluationResultValidator.cs` | new host integration | EL-T04/EL-T15 answer validation | ✅ Step 4 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Common/IIntelligenceReadStore.cs`, `EasyLift.Infrastructure/Intelligence/IntelligenceReadStore.cs` | adapter/query | `InSnapshotAsync`: one read-only REPEATABLE READ / SNAPSHOT transaction per preview (R2-F) | ✅ Step 4 (updated) |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/QuotationPreviewService.cs` | new host integration | Uses the answer validator and the snapshot | ✅ Step 4 (updated) |
+| `integration/dotnet/EasyLift.Intelligence.Tests/AnswerValidationTests.cs`, `SnapshotTests.cs` | test | 17 tampering + 2 snapshot tests | ✅ Step 4 |
+| `evaluator/src/easylift_evaluator/engine.py` | evaluator | Order-independent allocation (R1-A); stale/unavailable critical sources never verified (R1-B); no contract change | ✅ Step 4 (updated) |
+| `evaluator/tests/test_review_fixes.py` | test | 11 tests for R1-A and R1-B | ✅ Step 4 |
 | `integration/react/…` (planned) | isolated UI | Rental Decision panel | ⏳ Step 5 |
 
 ## B. Existing EasyLift files to touch (private clone only; minimal, additive)

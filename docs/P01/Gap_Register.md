@@ -1,0 +1,33 @@
+# P01 — Gap and follow-up register
+
+Open items from the independent reviews, with the planned resolution. Every item must be **resolved** or **explicitly dispositioned** before the P01 completion submission.
+
+**Status key:** Open · In progress · Done (evidence linked) · Dispositioned (decision recorded)
+
+## From the Step 1 review (evaluator)
+
+| ID | Item | Planned resolution | Step | Status |
+|---|---|---|---|---|
+| R1-A | Shared equipment allocation must not depend on requirement or claim order | Add tests: one unit fits either of two requirements, another fits only one; reordered inputs must give the same feasibility. Fix the assignment logic if it fails. | 4 | Open |
+| R1-B | Critical stale or unavailable evidence must never produce a verified result | Add tests: a stale or unavailable critical projection keeps the result conditional or insufficient evidence, never feasible. Fix if needed. | 4 | Open |
+| R1-C | A verified blockage must not be shown as an unconfirmed condition (v1 maps a `blocked` gate to an `*_unconfirmed` reason code) | P01 mitigation: .NET never sends `blocked` gates; verified conflicts are sent as blocked windows and reported as `equipment_conflict`. Proposal for a later contract version (for example dedicated `*_blocked` reason codes), only through the phase decision process. No v1 contract change. | 4 (record), later version | Open |
+
+## From the Step 2 review (database access)
+
+| ID | Item | Planned resolution | Step | Status |
+|---|---|---|---|---|
+| R2-A | PUBLIC keeps the default CONNECT right on other databases | Verified on a throwaway database: the reader can connect but cannot read ungranted tables; `REVOKE CONNECT ... FROM PUBLIC` blocks the connection. Shared/production setup is the environment owner's decision; no existing database was changed. | 3f | **Done (documented)**: `docs/P01/evidence/step3_r2_privilege_followup.md`; production setting with the environment owner | 
+| R2-B | `EquipmentCategories` granted but not used | Grant revoked; script updated; effective grants = 6 tables; all 51 tests still pass | 3f | **Done**: `docs/P01/evidence/step3_r2_privilege_followup.md` |
+| R2-C | SQL Server not validated | Prepare SQL Server scripts for the environment owner: restricted reader user, explicit SELECT grants, denied write and DDL proof, effective-permission check, date/time mapping cases, safe execution instructions. No access to the lead's database or credentials is needed. | 4–6 | Open |
+| R2-D | Different connection strings do not prove different rights | Add an effective-privilege check script (and record its result) for every target environment; the database grants remain the primary boundary. | 4–6 | Open |
+| R2-E | User permission and record scope before restricted data is read or returned; no `"*"` | New permission `Intelligence.QuotationPreview.View` (never `"*"`); quotation scope (`Sales.Quotations.View`) checked before any read; rental-order and equipment detail and links only with their own view permissions. HTTP tests F, G, H. | 3 | **Done**: `docs/P01/evidence/step3_preview_endpoint_evidence.md` §2 |
+| R2-F | One evaluation must use a consistent set of source facts | Read all facts for one preview inside one read-only snapshot transaction; add a test. | 4 | Open |
+
+## From Step 3 (own findings)
+
+| ID | Item | Planned resolution | Step | Status |
+|---|---|---|---|---|
+| G3-1 | Full semantic validation of the evaluator answer (EL-T04) and evidence links (EL-T15) | Response validator in .NET; unsafe-answer tests | 4 | Open |
+| G3-2 | No rate limit (429) on the preview endpoint | Propose a per-user limit; needs a small host change (Program.cs) | 6 | Open |
+| G3-3 | 403/401 and feature-off 404 bodies are EasyLift/ASP.NET defaults, not the contract `problem` shape | Keep the existing EasyLift authorization behavior (no change to the shared permission filter); UI handles these statuses | 5 | Open (propose disposition) |
+| G3-4 | Driver and site readiness are not assessed in P01 | UI states "equipment coverage only" | 5 | Open |

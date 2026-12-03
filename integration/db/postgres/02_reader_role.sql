@@ -16,7 +16,7 @@ CREATE ROLE easylift_intel_reader LOGIN PASSWORD 'PUT_YOUR_OWN_PASSWORD_HERE'
 GRANT CONNECT ON DATABASE easylift_intel_test TO easylift_intel_reader;
 GRANT USAGE ON SCHEMA public TO easylift_intel_reader;
 
-GRANT SELECT ON "Quotations", "QuotationLines", "Equipment", "EquipmentCategories",
+GRANT SELECT ON "Quotations", "QuotationLines", "Equipment", 
                 "RentalOrders", "RentalOrderLines", "Mobilizations"
   TO easylift_intel_reader;
 

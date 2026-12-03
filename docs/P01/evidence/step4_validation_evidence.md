@@ -53,7 +53,7 @@ Links shown to users are built only by .NET from the approved routes (`/quotatio
 | Suite | Result | Evidence |
 |---|---|---|
 | Python evaluator | 62/62 | `step4_evaluator_pytest_AFTER_fix.txt` |
-| .NET (read store 11, builder 19, preview 21, answer validation 17, snapshot 2) | **70/70** | `step4_dotnet_tests_output.txt` |
+| .NET (read store 11, builder 19, preview 21, answer validation 17, snapshot 2, record scope and concurrency 5) | **75/75** | `step4_dotnet_tests_output.txt` (see also `step4_review_followup_evidence.md`) |
 
 ## 5. Review item R1-C — "blocked" gate reason code (recorded, no contract change)
 

@@ -21,7 +21,7 @@ Open items from the independent reviews, with the planned resolution. Every item
 | R2-C | SQL Server not validated | Prepare SQL Server scripts for the environment owner: restricted reader user, explicit SELECT grants, denied write and DDL proof, effective-permission check, date/time mapping cases, safe execution instructions. No access to the lead's database or credentials is needed. | 4–6 | Open |
 | R2-D | Different connection strings do not prove different rights | Add an effective-privilege check script (and record its result) for every target environment; the database grants remain the primary boundary. | 4–6 | Open |
 | R2-E | User permission and record scope before restricted data is read or returned; no `"*"` | New permission `Intelligence.QuotationPreview.View` (never `"*"`); quotation scope (`Sales.Quotations.View`) checked before any read; rental-order and equipment detail and links only with their own view permissions. HTTP tests F, G, H. | 3 | **Done**: `docs/P01/evidence/step3_preview_endpoint_evidence.md` §2 |
-| R2-F | One evaluation must use a consistent set of source facts | All reads of one preview in one read-only REPEATABLE READ (SQL Server: SNAPSHOT) transaction | 4 | **Done**: `docs/P01/evidence/step4_validation_evidence.md` §3 |
+| R2-F | One evaluation must use a consistent set of source facts | All reads of one preview in one read-only REPEATABLE READ (SQL Server: SNAPSHOT) transaction; concurrent-change tests at store and preview level | 4 | **Done (PostgreSQL)**: `step4_validation_evidence.md` §3, `step4_review_followup_evidence.md` §2; SQL Server under R2-C |
 
 ## From Step 3 (own findings)
 
@@ -31,3 +31,5 @@ Open items from the independent reviews, with the planned resolution. Every item
 | G3-2 | No rate limit (429) on the preview endpoint | Propose a per-user limit; needs a small host change (Program.cs) | 6 | Open |
 | G3-3 | 403/401 and feature-off 404 bodies are EasyLift/ASP.NET defaults, not the contract `problem` shape | Keep the existing EasyLift authorization behavior (no change to the shared permission filter); UI handles these statuses | 5 | Open (propose disposition) |
 | G3-4 | Driver and site readiness are not assessed in P01 | UI states "equipment coverage only" | 5 | Open |
+| R3-A | Step 3 review: quotation record scope must match EasyLift | Verified at `273a07b`: no record-level quotation scope (global, non-deleted). Preview applies the same record rule and additionally requires `Sales.Quotations.View`; positive and negative tests. Re-check if EasyLift adds record scope. | 4 | **Done**: `docs/P01/evidence/step4_review_followup_evidence.md` §1 |
+| R3-B | Step 3 review: plain application service instead of the planned MediatR query | Variation recorded with rationale and impact (no contract, boundary or test-requirement change) | 4 | **Open: awaiting lead decision**: `docs/P01/evidence/step4_review_followup_evidence.md` §3 |

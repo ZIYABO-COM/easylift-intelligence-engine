@@ -42,6 +42,7 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Common/IIntelligenceReadStore.cs`, `EasyLift.Infrastructure/Intelligence/IntelligenceReadStore.cs` | adapter/query | `InSnapshotAsync`: one read-only REPEATABLE READ / SNAPSHOT transaction per preview (R2-F) | ✅ Step 4 (updated) |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/QuotationPreviewService.cs` | new host integration | Uses the answer validator and the snapshot | ✅ Step 4 (updated) |
 | `integration/dotnet/EasyLift.Intelligence.Tests/AnswerValidationTests.cs`, `SnapshotTests.cs` | test | 17 tampering + 2 snapshot tests | ✅ Step 4 |
+| `integration/dotnet/EasyLift.Intelligence.Tests/RecordScopeAndConcurrencyTests.cs` | test | Record scope (1 positive, 2 negative) and concurrent-change snapshot tests; temporary TST rows on the disposable database only | ✅ Step 4 |
 | `evaluator/src/easylift_evaluator/engine.py` | evaluator | Order-independent allocation (R1-A); stale/unavailable critical sources never verified (R1-B); no contract change | ✅ Step 4 (updated) |
 | `evaluator/tests/test_review_fixes.py` | test | 11 tests for R1-A and R1-B | ✅ Step 4 |
 | `integration/react/…` (planned) | isolated UI | Rental Decision panel | ⏳ Step 5 |

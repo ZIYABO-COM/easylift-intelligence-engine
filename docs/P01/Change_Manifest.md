@@ -38,6 +38,11 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | `integration/dotnet/EasyLift.API/Controllers/Intelligence/IntelligenceQuotationsController.cs` | new host integration | `POST /api/intelligence/v1/quotations/{id}/assessments:preview`; feature flag; 4 KB body limit; no-store | ✅ Step 3 |
 | `integration/dotnet/EasyLift.Intelligence.Tests/ProjectionBuilderTests.cs`, `PreviewServiceTests.cs` | test | 19 builder + 21 preview tests | ✅ Step 3 |
 | `scripts/sync_to_clone.ps1` | docs/tooling | Copies `integration/dotnet` into the clone | ✅ Step 3 |
+| `evaluator/src/easylift_evaluator/engine.py` | evaluator | R4-A: a partial fleet list cannot prove `infeasible` (→ `insufficient_evidence` + `incomplete_coverage`); no contract change | ✅ Step 5 (updated) |
+| `evaluator/tests/test_partial_fleet.py` | test | 5 tests for R4-A | ✅ Step 5 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/EvaluationResultValidator.cs` | new host integration | R4-A: reject `infeasible` with a partial fleet list; R4-B: physical-unit max-flow check per time segment | ✅ Step 5 (updated) |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/OwnedFleetProjectionBuilder.cs` | new host integration | R4-A: evidence `e-fleet-partial` on the `fleet` projection when the candidate list is cut | ✅ Step 5 (updated) |
+| `integration/dotnet/EasyLift.Intelligence.Tests/ReviewR4Tests.cs` | test | 8 tests for R4-A and R4-B (no database) | ✅ Step 5 |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/EvaluationResultValidator.cs` | new host integration | EL-T04/EL-T15 answer validation | ✅ Step 4 |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Common/IIntelligenceReadStore.cs`, `EasyLift.Infrastructure/Intelligence/IntelligenceReadStore.cs` | adapter/query | `InSnapshotAsync`: one read-only REPEATABLE READ / SNAPSHOT transaction per preview (R2-F) | ✅ Step 4 (updated) |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/QuotationPreviewService.cs` | new host integration | Uses the answer validator and the snapshot | ✅ Step 4 (updated) |

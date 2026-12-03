@@ -14,6 +14,7 @@ How it works, in short:
 4. Join neighbouring segments that look the same, then pick the plan state, reasons,
    economics and the next action. A stale, missing or unavailable critical source (requirements, fleet,
    driver/site; supplier for supplier plans) keeps the plan "insufficient evidence" (review R1-B).
+   A partial (truncated) fleet list cannot prove "infeasible": such a plan is "insufficient evidence" (review R4-A).
 """
 
 from __future__ import annotations
@@ -319,6 +320,15 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
             break
     else:
         state = "feasible"
+
+    # Review item R4-A: a partial (truncated) fleet list can only UNDER-report capacity. A shortfall may be
+    # covered by a unit that was not listed, so "infeasible" cannot be proved: the plan stays "insufficient
+    # evidence" and says the candidate list is incomplete. Feasible and conditional results stay as they are,
+    # because extra units can only add coverage.
+    partial_fleet = [p for p in (projections or []) if p["code"] == "fleet" and p["state"] == "partial"]
+    if partial_fleet and state in ("infeasible", "insufficient_evidence"):
+        reasons.add("incomplete_coverage", _unique([x for p in partial_fleet for x in p["evidenceIds"]]))
+        state = "insufficient_evidence"
 
     # Review item R1-B: a stale, missing or unavailable critical source can never support a verified
     # (or a verified-infeasible) conclusion. The plan stays "insufficient evidence" and says why.

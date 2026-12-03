@@ -56,6 +56,9 @@ public static class EvaluationResultValidator
             windowEnd = ParseUtc(input.ServiceWindow.Interval.EndUtcExclusive);
         }
 
+        // A partial (truncated) fleet list can only under-report capacity, so it can never prove "infeasible" (R4-A).
+        var fleetPartial = input.Projections.Any(p => p.Code == "fleet" && p.State == "partial");
+
         // 2. Exactly the plans that were sent.
         var sentPlans = input.CandidatePlans.ToDictionary(p => p.PlanKey, StringComparer.Ordinal);
         var seenPlans = new HashSet<string>(StringComparer.Ordinal);
@@ -66,6 +69,8 @@ public static class EvaluationResultValidator
             if (!seenPlans.Add(plan.PlanKey)) errors.Add($"{where}: duplicate");
             if (plan.PlanType != sent.PlanType) errors.Add($"{where}: planType changed");
             if (!PlanStates.Contains(plan.State)) errors.Add($"{where}: state '{plan.State}'");
+
+            if (fleetPartial && plan.State == "infeasible") errors.Add($"{where}: 'infeasible' cannot be proved with a partial fleet list");
 
             CheckReasons(errors, where, plan.Reasons, evidence);
             CheckCoverage(errors, where, plan, sent, requirements, evidence, windowStart, windowEnd, unresolved);
@@ -161,6 +166,10 @@ public static class EvaluationResultValidator
             if (inUse > totalCapacity) errors.Add($"{where}: more units in use at {IntelligenceJson.Utc(mid)} than the plan has");
         }
 
+        // Review item R4-B: the claimed units must be achievable with the real, eligible physical units, not just
+        // fit an aggregate total. In every time segment one unit serves at most its capacity across all requirements.
+        CheckPhysicalUnits(errors, where, sent, rows, windowStart.Value, windowEnd.Value);
+
         // The plan state must match its own numbers.
         var knownRequirements = requirements.Values.Where(r => r.RequiredUnits is not null).Select(r => r.RequirementKey).ToHashSet(StringComparer.Ordinal);
         var everyRequirementHasRows = knownRequirements.All(k => rows.Any(r => r.Key == k));
@@ -172,6 +181,134 @@ public static class EvaluationResultValidator
             errors.Add($"{where}: 'conditional' does not match its coverage");
         if (plan.State == "infeasible" && rows.Count > 0 && allFull)
             errors.Add($"{where}: 'infeasible' although every requirement is covered");
+    }
+
+    private enum UnitUse { None, Conditional, Verified }
+
+    /// <summary>
+    /// What one claimed unit can give in one time segment, with the same rules as the evaluator: right supply type,
+    /// inside its free window, not blocked, no blocked or unknown gate; a pending gate makes it conditional.
+    /// </summary>
+    private static UnitUse UseInSegment(CoverageClaimDto claim, string planType, DateTime s, DateTime e)
+    {
+        if (planType != "mixed" && claim.SupplyType != planType) return UnitUse.None;
+        if (claim.CandidateWindow is null
+            || !TryParseUtc(claim.CandidateWindow.StartUtc, out var cs)
+            || !TryParseUtc(claim.CandidateWindow.EndUtcExclusive, out var ce)
+            || s < cs || e > ce) return UnitUse.None;
+        foreach (var b in claim.BlockedWindows)
+        {
+            if (!TryParseUtc(b.Interval.StartUtc, out var bs) || !TryParseUtc(b.Interval.EndUtcExclusive, out var be)) return UnitUse.None;
+            if (bs < e && s < be) return UnitUse.None;
+        }
+        if (claim.Gates.Any(g => g.State is "blocked" or "unknown")) return UnitUse.None;
+        return claim.Gates.Any(g => g.State == "pending") ? UnitUse.Conditional : UnitUse.Verified;
+    }
+
+    private static void CheckPhysicalUnits(
+        List<string> errors, string where, CandidatePlanDto sent,
+        List<(string Key, DateTime Start, DateTime End, int Covered, int Verified, int Required)> rows,
+        DateTime windowStart, DateTime windowEnd)
+    {
+        if (rows.Count == 0) return;
+
+        var points = new SortedSet<DateTime> { windowStart, windowEnd };
+        foreach (var r in rows) { points.Add(r.Start); points.Add(r.End); }
+        foreach (var c in sent.CoverageClaims)
+        {
+            var windows = c.BlockedWindows.Select(b => b.Interval).ToList();
+            if (c.CandidateWindow is not null) windows.Add(c.CandidateWindow);
+            foreach (var w in windows)
+                foreach (var v in new[] { w.StartUtc, w.EndUtcExclusive })
+                    if (TryParseUtc(v, out var t) && t > windowStart && t < windowEnd) points.Add(t);
+        }
+
+        var supplies = sent.CoverageClaims.GroupBy(c => c.SupplyKey, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (Key: g.Key, Capacity: g.First().CapacityUnits)).ToList();
+        var requirementKeys = rows.Select(r => r.Key).Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal).ToList();
+
+        var list = points.ToList();
+        for (var i = 0; i + 1 < list.Count; i++)
+        {
+            var (s, e) = (list[i], list[i + 1]);
+            var demand = requirementKeys.ToDictionary(k => k,
+                k => rows.FirstOrDefault(r => r.Key == k && r.Start <= s && s < r.End), StringComparer.Ordinal);
+            var needed = demand.Values.Sum(r => r.Covered);
+            if (needed == 0) continue;
+
+            // Network: source -> (requirement, verified) and (requirement, conditional) -> unit -> sink.
+            // Verified units can only be counted as verified, conditional units only as conditional (as in the evaluator).
+            var reqCount = requirementKeys.Count;
+            var source = 0; var sink = 1;
+            int VNode(int n) => 2 + n;
+            int CNode(int n) => 2 + reqCount + n;
+            int UNode(int n) => 2 + 2 * reqCount + n;
+            var net = new MaxFlow(2 + 2 * reqCount + supplies.Count);
+            for (var r = 0; r < reqCount; r++)
+            {
+                var row = demand[requirementKeys[r]];
+                net.Add(source, VNode(r), row.Verified);
+                net.Add(source, CNode(r), row.Covered - row.Verified);
+            }
+            for (var u = 0; u < supplies.Count; u++) net.Add(UNode(u), sink, supplies[u].Capacity);
+            foreach (var c in sent.CoverageClaims)
+            {
+                var r = requirementKeys.IndexOf(c.RequirementKey);
+                if (r < 0) continue;
+                var u = supplies.FindIndex(x => x.Key == c.SupplyKey);
+                var use = UseInSegment(c, sent.PlanType, s, e);
+                if (use == UnitUse.Verified) net.Add(VNode(r), UNode(u), c.CapacityUnits);
+                if (use == UnitUse.Conditional) net.Add(CNode(r), UNode(u), c.CapacityUnits);
+            }
+            if (net.Run(source, sink) < needed)
+                errors.Add($"{where}: coverage at {IntelligenceJson.Utc(s)} cannot be achieved with the eligible units");
+        }
+    }
+
+    /// <summary>Small max-flow (Edmonds-Karp) for the physical-unit check.</summary>
+    private sealed class MaxFlow(int nodes)
+    {
+        private readonly List<int[]>[] _graph = Enumerable.Range(0, nodes).Select(_ => new List<int[]>()).ToArray();
+
+        public void Add(int from, int to, int capacity)
+        {
+            if (capacity <= 0) return;
+            _graph[from].Add(new[] { to, capacity, _graph[to].Count });
+            _graph[to].Add(new[] { from, 0, _graph[from].Count - 1 });
+        }
+
+        public int Run(int source, int sink)
+        {
+            var total = 0;
+            while (true)
+            {
+                var prev = new (int Node, int Edge)?[_graph.Length];
+                var queue = new Queue<int>();
+                queue.Enqueue(source);
+                prev[source] = (source, -1);
+                while (queue.Count > 0 && prev[sink] is null)
+                {
+                    var u = queue.Dequeue();
+                    for (var i = 0; i < _graph[u].Count; i++)
+                    {
+                        var edge = _graph[u][i];
+                        if (edge[1] > 0 && prev[edge[0]] is null) { prev[edge[0]] = (u, i); queue.Enqueue(edge[0]); }
+                    }
+                }
+                if (prev[sink] is null) return total;
+                var push = int.MaxValue;
+                for (var v = sink; v != source; v = prev[v]!.Value.Node)
+                    push = Math.Min(push, _graph[prev[v]!.Value.Node][prev[v]!.Value.Edge][1]);
+                for (var v = sink; v != source; v = prev[v]!.Value.Node)
+                {
+                    var (u, i) = prev[v]!.Value;
+                    var edge = _graph[u][i];
+                    edge[1] -= push;
+                    _graph[v][edge[2]][1] += push;
+                }
+                total += push;
+            }
+        }
     }
 
     private static void CheckReasons(List<string> errors, string where, IEnumerable<ReasonDto> reasons, HashSet<string> evidence)

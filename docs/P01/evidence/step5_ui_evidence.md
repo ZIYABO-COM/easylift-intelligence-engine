@@ -59,7 +59,7 @@ T6 showed evidence text "provisional hold by a draft **another** rental order" w
 
 | Suite | Result | Evidence |
 |---|---|---|
-| .NET intelligence tests after the fix | **75/75** | `step5_dotnet_tests_output.txt` |
+| .NET intelligence tests after the fix and the R4-A/R4-B changes | **83/83** | `step5_dotnet_tests_output.txt`, `step5_review_r4_evidence.md` |
 
 ## Limitations
 

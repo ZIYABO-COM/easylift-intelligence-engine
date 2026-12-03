@@ -42,6 +42,7 @@ public static class OwnedFleetProjectionBuilder
 {
     public const string BusinessTimeZone = "Asia/Dubai";
     public const int MaxCandidatesPerCategory = 100;
+    public const string FleetPartialEvidenceId = "e-fleet-partial";
     public const string PlanKey = "plan-owned";
     private static readonly TimeSpan UaeOffset = TimeSpan.FromHours(4);   // the UAE has no daylight saving
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -154,7 +155,13 @@ public static class OwnedFleetProjectionBuilder
                         .Where(u => u.Id != named.Id && u.CategoryId == cat && u.IsOwned)
                         .OrderBy(u => u.EquipmentCode, StringComparer.Ordinal)
                         .ToList();
-                    if (sameCategory.Count > MaxCandidatesPerCategory) ctx.FleetTruncated = true;
+                    if (sameCategory.Count > MaxCandidatesPerCategory && !ctx.FleetTruncated)
+                    {
+                        // Review item R4-A: say so when the candidate list is cut, so a shortfall is never read as proof.
+                        ctx.FleetTruncated = true;
+                        ctx.Add(FleetPartialEvidenceId, "missing",
+                            $"More than {MaxCandidatesPerCategory} owned units in this category; only the first {MaxCandidatesPerCategory} (by unit code) were checked. Units not checked could change the result.");
+                    }
                     candidates.AddRange(sameCategory.Take(MaxCandidatesPerCategory).Select(u => (u, false)));
                 }
 
@@ -182,7 +189,8 @@ public static class OwnedFleetProjectionBuilder
             Projections = new List<ProjectionDto>
             {
                 new() { Code = "requirements", State = "complete", ObservedAt = observedAt, EvidenceIds = new() { "e-quote" } },
-                new() { Code = "fleet", State = ctx.FleetTruncated ? "partial" : "complete", ObservedAt = observedAt, EvidenceIds = new() },
+                new() { Code = "fleet", State = ctx.FleetTruncated ? "partial" : "complete", ObservedAt = observedAt,
+                        EvidenceIds = ctx.FleetTruncated ? new() { FleetPartialEvidenceId } : new() },
                 new() { Code = "driver_site", State = "not_applicable", ObservedAt = null, EvidenceIds = new() },
                 new() { Code = "supplier", State = "not_applicable", ObservedAt = null, EvidenceIds = new() },
                 new() { Code = "commercial", State = "not_applicable", ObservedAt = null, EvidenceIds = new() }

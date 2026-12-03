@@ -1,0 +1,120 @@
+using EasyLift.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace EasyLift.Infrastructure.Intelligence;
+
+/// <summary>
+/// A small, separate, READ-ONLY EF Core context for the Intelligence preview (P01).
+/// - Maps only the columns the preview needs, from 6 tables.
+/// - Uses its own connection string (ConnectionStrings:IntelligenceReader),
+///   which logs in as the read-only database user.
+/// - No change tracking, and saving is blocked in code.
+/// It shares nothing with EasyLiftDbContext and has no migrations.
+/// </summary>
+public sealed class IntelligenceReadDbContext : DbContext
+{
+    public IntelligenceReadDbContext(DbContextOptions<IntelligenceReadDbContext> options) : base(options)
+    {
+        ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+        ChangeTracker.AutoDetectChangesEnabled = false;
+    }
+
+    internal DbSet<QuotationRow> Quotations => Set<QuotationRow>();
+    internal DbSet<QuotationLineRow> QuotationLines => Set<QuotationLineRow>();
+    internal DbSet<EquipmentRow> Equipment => Set<EquipmentRow>();
+    internal DbSet<RentalOrderRow> RentalOrders => Set<RentalOrderRow>();
+    internal DbSet<RentalOrderLineRow> RentalOrderLines => Set<RentalOrderLineRow>();
+    internal DbSet<MobilizationRow> Mobilizations => Set<MobilizationRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<QuotationRow>(e => { e.ToTable("Quotations"); e.HasKey(x => x.Id); });
+        modelBuilder.Entity<QuotationLineRow>(e =>
+        {
+            e.ToTable("QuotationLines");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Quantity).HasPrecision(18, 2);
+        });
+        modelBuilder.Entity<EquipmentRow>(e => { e.ToTable("Equipment"); e.HasKey(x => x.Id); });
+        modelBuilder.Entity<RentalOrderRow>(e => { e.ToTable("RentalOrders"); e.HasKey(x => x.Id); });
+        modelBuilder.Entity<RentalOrderLineRow>(e => { e.ToTable("RentalOrderLines"); e.HasKey(x => x.Id); });
+        modelBuilder.Entity<MobilizationRow>(e => { e.ToTable("Mobilizations"); e.HasKey(x => x.Id); });
+    }
+
+    // Saving is never allowed in this context (the database user cannot write either).
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) => throw ReadOnly();
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        => throw ReadOnly();
+
+    private static InvalidOperationException ReadOnly()
+        => new("IntelligenceReadDbContext is read-only. Saving is not allowed.");
+}
+
+// ── Read rows: only the columns the preview needs. Not the ERP entities. ──
+
+internal sealed class QuotationRow
+{
+    public Guid Id { get; set; }
+    public string QuotationNumber { get; set; } = string.Empty;
+    public int RevisionNumber { get; set; }
+    public QuotationStatus Status { get; set; }
+    public QuotationType QuotationType { get; set; }
+    public Guid? OriginalQuotationId { get; set; }
+    public Guid CustomerId { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class QuotationLineRow
+{
+    public Guid Id { get; set; }
+    public Guid QuotationId { get; set; }
+    public int SortOrder { get; set; }
+    public Guid? EquipmentId { get; set; }
+    public decimal Quantity { get; set; }
+    public string? ChargeType { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class EquipmentRow
+{
+    public Guid Id { get; set; }
+    public string EquipmentCode { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public Guid? CategoryId { get; set; }
+    public VehicleSourceType SourceType { get; set; }
+    public EquipmentStatus Status { get; set; }
+    public bool IsActive { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class RentalOrderRow
+{
+    public Guid Id { get; set; }
+    public string OrderNumber { get; set; } = string.Empty;
+    public RentalOrderStatus Status { get; set; }
+    public DateTime? RentalStartDate { get; set; }
+    public DateTime? RentalEndDate { get; set; }
+    public DateTime? PlannedReturnDate { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class RentalOrderLineRow
+{
+    public Guid Id { get; set; }
+    public Guid RentalOrderId { get; set; }
+    public Guid? EquipmentId { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class MobilizationRow
+{
+    public Guid Id { get; set; }
+    public Guid EquipmentId { get; set; }
+    public Guid? RentalOrderId { get; set; }
+    public DateTime MobilizationDate { get; set; }
+    public DateTime? DemobilizationDate { get; set; }
+    public MobilizationStatus Status { get; set; }
+    public bool IsDeleted { get; set; }
+}

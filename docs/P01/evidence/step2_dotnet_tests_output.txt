@@ -1,0 +1,29 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+  EasyLift.Domain -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Domain\bin\Debug\net10.0\EasyLift.Domain.dll
+  EasyLift.Application -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Application\bin\Debug\net10.0\EasyLift.Application.dll
+  EasyLift.Infrastructure -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Infrastructure\bin\Debug\net10.0\EasyLift.Infrastructure.dll
+  EasyLift.Intelligence.Tests -> C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Intelligence.Tests\bin\Debug\net10.0\EasyLift.Intelligence.Tests.dll
+Test run for C:\Users\nabee\Downloads\IE-Project\easylift-intelligence\EasyLift-Server\EasyLift.Intelligence.Tests\bin\Debug\net10.0\EasyLift.Intelligence.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.1+bf6400fd51 (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.09]   Discovering: EasyLift.Intelligence.Tests
+[xUnit.net 00:00:00.14]   Discovered:  EasyLift.Intelligence.Tests
+[xUnit.net 00:00:00.18]   Starting:    EasyLift.Intelligence.Tests
+  Passed EasyLift.Intelligence.Tests.RegistrationSafetyTests.Main_erp_connection_is_refused_as_reader [10 ms]
+  Passed EasyLift.Intelligence.Tests.RegistrationSafetyTests.Missing_reader_connection_stops_startup [< 1 ms]
+[xUnit.net 00:00:02.02]   Finished:    EasyLift.Intelligence.Tests
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Open_mobilization_is_read [1 s]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Revision_points_to_its_earlier_revision [70 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Order_commitments_are_read_with_utc_dates [189 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Saving_is_blocked_in_code [1 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Unknown_quotation_returns_null [6 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Quotation_is_read_with_its_lines_in_order [21 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Database_refuses_a_raw_write_from_the_reader_login [38 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Owned_candidates_exclude_the_supplier_unit [31 ms]
+  Passed EasyLift.Intelligence.Tests.ReadStoreTests.Supplier_unit_is_read_but_not_owned [12 ms]
+
+Test Run Successful.
+Total tests: 11
+     Passed: 11
+ Total time: 2.6344 Seconds

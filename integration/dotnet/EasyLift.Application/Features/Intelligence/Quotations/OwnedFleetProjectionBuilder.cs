@@ -252,7 +252,7 @@ public static class OwnedFleetProjectionBuilder
             if (!(s < we && e > ws)) continue;                                // no overlap with the requested period
             var clipped = Iv(Max(s, ws), Min(e, we));
             var hold = c.OrderStatus == RentalOrderStatus.Draft
-                ? $"provisional hold by a draft {OrderName(ctx, c)}"
+                ? (ctx.Access.CanViewRentalOrders ? $"provisional hold by draft rental order {c.OrderNumber}" : "provisional hold by a draft rental order")
                 : $"committed to {OrderName(ctx, c)} (status {c.OrderStatus})";
             ctx.Add(evId, "observed",
                 $"Unit {unit.EquipmentCode}: {hold}, {Period(s, e, open)}.", OrderHref(ctx, c), clipped);

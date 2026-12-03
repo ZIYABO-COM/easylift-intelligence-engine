@@ -43,6 +43,9 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/QuotationPreviewService.cs` | new host integration | Uses the answer validator and the snapshot | ✅ Step 4 (updated) |
 | `integration/dotnet/EasyLift.Intelligence.Tests/AnswerValidationTests.cs`, `SnapshotTests.cs` | test | 17 tampering + 2 snapshot tests | ✅ Step 4 |
 | `integration/dotnet/EasyLift.Intelligence.Tests/RecordScopeAndConcurrencyTests.cs` | test | Record scope (1 positive, 2 negative) and concurrent-change snapshot tests; temporary TST rows on the disposable database only | ✅ Step 4 |
+| `integration/react/src/features/intelligence/intelligenceTypes.ts`, `intelligenceApi.ts`, `RentalDecisionPanel.tsx` | isolated UI | Rental Decision panel: v1 types, one preview POST via the existing apiClient, gated by `VITE_INTELLIGENCE_ENABLED` + `Intelligence.QuotationPreview.View` + `Sales.Quotations.View` | ✅ Step 5 |
+| `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/OwnedFleetProjectionBuilder.cs` | new host integration | Evidence wording for a draft hold when the order number is hidden (text only) | ✅ Step 5 (updated) |
+| `scripts/sync_to_clone.ps1` | tooling | Also syncs `integration/react` into `EasyLift-Client` | ✅ Step 5 (updated) |
 | `evaluator/src/easylift_evaluator/engine.py` | evaluator | Order-independent allocation (R1-A); stale/unavailable critical sources never verified (R1-B); no contract change | ✅ Step 4 (updated) |
 | `evaluator/tests/test_review_fixes.py` | test | 11 tests for R1-A and R1-B | ✅ Step 4 |
 | `integration/react/…` (planned) | isolated UI | Rental Decision panel | ⏳ Step 5 |
@@ -52,6 +55,7 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | Existing file | Planned change | Change class | Status |
 |---|---|---|---|
 | `EasyLift.API/Program.cs` | One block before `// ── MediatR`: call `AddIntelligence(...)` only when `Intelligence:Enabled` is true (off by default) | config/flag | ✅ Step 2, updated Step 3 |
+| `EasyLift-Client/src/pages/quotations/QuotationDetailPage.tsx` | +2 lines: `import { RentalDecisionPanel } ...` and `<RentalDecisionPanel quotationId={quotation.id} revisionNumber={quotation.revisionNumber ?? 0} />` above the sub-rental panel; renders nothing unless the UI switch and permissions allow | isolated UI | ✅ Step 5 |
 | `EasyLift.Application/Common/Permissions/PermissionCatalog.cs` | New module "Intelligence" > screen "Rental Decision (quotation preview)" (view-only, no route) > `Intelligence.QuotationPreview.View` (8 lines) | config/flag | ✅ Step 3 |
 | `EasyLift.Application/Common/Permissions/EndpointPermissionMap.cs` | `IntelligenceQuotations.Preview` -> `Intelligence.QuotationPreview.View` (1 line, never `"*"`) | config/flag | ✅ Step 3 |
 | `src/pages/quotations/QuotationDetailPage.tsx` | Render the panel when feature + permission allow | isolated UI | ⏳ Step 5 |
@@ -62,3 +66,7 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 **Configuration (not committed):** `Intelligence:Enabled` (default off), `Intelligence:EvaluatorBaseUrl`, `Intelligence:EvaluatorToken`, `Intelligence:EvaluatorTimeoutSeconds` (default 5) and `ConnectionStrings:IntelligenceReader` (reader login), set by environment variables only.
 
 **Protected ERP changes:** none. No quotation, order, allocation, mobilization, invoice or payroll handler is modified.
+
+## Decisions
+
+- **R3-B (2026-12-03, Product Lead, Step 4 review): APPROVED / CLOSED.** `IQuotationPreviewService` / `QuotationPreviewService` instead of a MediatR query is a non-material implementation variation for the Intelligence preview: EasyLift scans the Application assembly for MediatR handlers, and intelligence dependencies must not be required while the feature is off; the service is registered only when intelligence is enabled; API, evaluator, database and integration boundaries are unchanged; ERP handlers untouched. Naming and file-location differences accepted. Does not authorize broader changes to EasyLift's architecture.

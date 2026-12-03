@@ -39,10 +39,34 @@ function formatDubai(utc: string): string {
   return time === '00:00' ? date : `${date} ${time}`;
 }
 
+/** "2027-01-19" + 1 day = "2027-01-20" (date-only arithmetic, no time zone). */
+function addDay(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/** A period as UAE days: "10 Jan 2027 – 14 Jan 2027" when it runs from midnight to midnight (end = unit free again). */
+function formatPeriod(startUtc: string, endUtcExclusive: string): string {
+  const s = formatDubai(startUtc);
+  const e = formatDubai(endUtcExclusive);
+  const end = new Date(endUtcExclusive);
+  if (s.length === 11 && e.length === 11 && !Number.isNaN(end.getTime())) {
+    const lastDay = new Date(end.getTime() - 1).toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: 'short', year: 'numeric' });
+    return `${s} – ${lastDay}`;
+  }
+  return `${s} until ${e}`;
+}
+
 function formatDateOnly(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/** "2027-01-20" (exclusive end) - 1 day = "2027-01-19" (last included day). */
+function lastIncludedDay(isoExclusive: string): string {
+  const [y, m, d] = isoExclusive.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
 function problemText(r: Extract<PreviewResponse, { ok: false }>): string {
@@ -64,8 +88,8 @@ interface Props {
 }
 
 export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
-  const [startDate, setStartDate] = useState('');
-  const [returnDate, setReturnDate] = useState('');
+  const [firstDay, setFirstDay] = useState('');
+  const [lastDay, setLastDay] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AssessmentResult | null>(null);
@@ -81,6 +105,17 @@ export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // A result belongs to the dates it was checked with: editing a date clears it at once (review item A).
+  function changeDate(setter: (v: string) => void, value: string) {
+    setter(value);
+    setResult(null);
+    setFailure(null);
+    setInputError(null);
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+  }
+
   if (!canSeeRentalDecision()) return null;
 
   async function check() {
@@ -88,12 +123,12 @@ export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
     setFailure(null);
     setResult(null);
 
-    if ((startDate && !returnDate) || (!startDate && returnDate)) {
+    if ((firstDay && !lastDay) || (!firstDay && lastDay)) {
       setInputError('Enter both dates, or leave both empty.');
       return;
     }
-    if (startDate && returnDate && returnDate <= startDate) {
-      setInputError('The return date must be after the start date.');
+    if (firstDay && lastDay && lastDay < firstDay) {
+      setInputError('The last rental day cannot be before the first rental day.');
       return;
     }
 
@@ -102,12 +137,19 @@ export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
     abortRef.current = controller;
     setLoading(true);
     try {
-      const scenario = startDate ? { startDate, endDateExclusive: returnDate } : null;
+      // The contract uses an exclusive end: the day after the last rental day (unit free again).
+      const scenario = firstDay ? { startDate: firstDay, endDateExclusive: addDay(lastDay) } : null;
       const r = await previewQuotationAssessment(quotationId, revisionNumber, scenario, controller.signal);
       if (controller.signal.aborted) return;
       if (r.ok) {
+        const dates = r.result.serviceWindow?.dates ?? null;
+        const sameScenario = scenario === null
+          ? dates === null
+          : dates !== null && dates.startDate === scenario.startDate && dates.endDateExclusive === scenario.endDateExclusive;
         if (r.result.quotationId.toLowerCase() !== quotationId.toLowerCase() || r.result.quotationRevision !== revisionNumber) {
           setFailure({ text: 'The answer did not match this quotation revision, so it is not shown. Reload the page and try again.' });
+        } else if (!sameScenario) {
+          setFailure({ text: 'The answer did not match the dates that were checked, so it is not shown. Please try again.' });
         } else {
           setResult(r.result);
         }
@@ -125,25 +167,26 @@ export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
     <div className="el-card" style={{ marginBottom: 16 }} data-testid="rental-decision-panel">
       <h3 style={{ marginTop: 0, marginBottom: 4 }}>Rental Decision</h3>
       <div style={{ fontSize: 13, color: '#57606a', marginBottom: 12 }}>
-               Equipment coverage only — driver, site and commercial readiness are not assessed in P01.
+        Equipment coverage only — driver, site and commercial readiness are not assessed in P01.
         Owned fleet only. Advisory preview: the dates are used for this check and nothing is saved.
       </div>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 8 }}>
         <div className="el-field" style={{ marginBottom: 0 }}>
-          <label htmlFor="rd-start">Start date</label>
-          <input id="rd-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} disabled={loading} />
+          <label htmlFor="rd-first">First rental day</label>
+          <input id="rd-first" type="date" value={firstDay} onChange={(e) => changeDate(setFirstDay, e.target.value)} disabled={loading} />
         </div>
         <div className="el-field" style={{ marginBottom: 0 }}>
-          <label htmlFor="rd-return">Return date (unit free again on this day)</label>
-          <input id="rd-return" type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} disabled={loading} />
+          <label htmlFor="rd-last">Last rental day (included)</label>
+          <input id="rd-last" type="date" value={lastDay} onChange={(e) => changeDate(setLastDay, e.target.value)} disabled={loading} />
         </div>
         <button type="button" className="el-btn" onClick={check} disabled={loading}>
           {loading ? 'Checking…' : 'Check owned fleet'}
         </button>
       </div>
       <div style={{ fontSize: 12, color: '#6b7785', marginBottom: 12 }}>
-        Without dates the check cannot confirm availability; the quotation's "Valid Until" date is never used as a rental period.
+        Both days are included; the unit is free again the day after the last rental day. Without dates the check cannot
+        confirm availability; the quotation's "Valid Until" date is never used as a rental period.
       </div>
 
       {inputError && <div className="el-error">{inputError}</div>}
@@ -165,7 +208,7 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
       <sup key={id} style={{ marginLeft: 2, color: '#0969da' }}>[{refNo.get(id)}]</sup>
     ));
   const requirementLabel = new Map(result.requirements.map((r) => [r.requirementKey, r.label]));
-    // A limitation that repeats a plan reason word for word is shown once (under WHY).
+  // A limitation that repeats a plan reason word for word is shown once (under WHY).
   const shown = new Set(result.plans.flatMap((p) => p.reasons.map((r) => `${r.code}|${r.text}`)));
   const otherLimitations = result.limitations.filter((l) => !shown.has(`${l.code}|${l.text}`));
 
@@ -174,7 +217,7 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
       <div style={{ fontSize: 13, color: '#57606a', marginBottom: 8 }}>
         Quotation revision {result.quotationRevision}
         {result.serviceWindow
-          ? <> · {formatDateOnly(result.serviceWindow.dates.startDate)} until {formatDateOnly(result.serviceWindow.dates.endDateExclusive)} (UAE time)</>
+          ? <> · rental period {formatDateOnly(result.serviceWindow.dates.startDate)} – {formatDateOnly(lastIncludedDay(result.serviceWindow.dates.endDateExclusive))} (UAE days; unit free again {formatDateOnly(result.serviceWindow.dates.endDateExclusive)})</>
           : <> · no rental period entered</>}
         {' '}· checked {formatDubai(result.assessedAt)}
       </div>
@@ -207,7 +250,7 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
             {p.coverage.length > 0 && (
               <table className="el-table" style={{ marginTop: 8 }}>
                 <thead>
-                  <tr><th>Requirement</th><th>Period (UAE)</th><th style={{ textAlign: 'right' }}>Required</th>
+                  <tr><th>Requirement</th><th>Period (UAE days)</th><th style={{ textAlign: 'right' }}>Required</th>
                     <th style={{ textAlign: 'right' }}>Verified</th><th style={{ textAlign: 'right' }}>Conditional</th>
                     <th style={{ textAlign: 'right' }}>Not covered</th></tr>
                 </thead>
@@ -215,7 +258,7 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
                   {p.coverage.map((c: Coverage, i) => (
                     <tr key={`${c.requirementKey}-${i}`}>
                       <td>{requirementLabel.get(c.requirementKey) ?? c.requirementKey}</td>
-                      <td>{formatDubai(c.interval.startUtc)} until {formatDubai(c.interval.endUtcExclusive)}{refs(c.evidenceIds)}</td>
+                      <td>{formatPeriod(c.interval.startUtc, c.interval.endUtcExclusive)}{refs(c.evidenceIds)}</td>
                       <td style={{ textAlign: 'right' }}>{c.requiredUnits}</td>
                       <td style={{ textAlign: 'right' }}>{c.verifiedUnits}</td>
                       <td style={{ textAlign: 'right' }}>{c.conditionalUnits}</td>
@@ -231,6 +274,7 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
       })}
 
       <ReasonList title="LIMITATIONS" reasons={otherLimitations} refs={refs} />
+
       {result.nextAction && (
         <>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7785', margin: '12px 0 4px' }}>NEXT STEP</div>

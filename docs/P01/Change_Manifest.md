@@ -43,6 +43,12 @@ extracted and re-integrated into a newer EasyLift release without copying the cl
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/EvaluationResultValidator.cs` | new host integration | R4-A: reject `infeasible` with a partial fleet list; R4-B: physical-unit max-flow check per time segment | ✅ Step 5 (updated) |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/OwnedFleetProjectionBuilder.cs` | new host integration | R4-A: evidence `e-fleet-partial` on the `fleet` projection when the candidate list is cut | ✅ Step 5 (updated) |
 | `integration/dotnet/EasyLift.Intelligence.Tests/ReviewR4Tests.cs` | test | 8 tests for R4-A and R4-B (no database) | ✅ Step 5 |
+| `integration/react/src/features/intelligence/RentalDecisionPanel.tsx` | isolated UI | R5-A: result cleared when a date changes; answer must match the submitted dates; "First / Last rental day (included)" labels; periods shown as UAE days | ✅ Step 6 (updated) |
+| `integration/db/postgres/04_state_snapshot.sql` | test (read-only) | EL-T17 snapshot as the reader: row counts + MD5 of 6 tables + database-wide write counters | ✅ Step 6 |
+| `integration/db/postgres/05_effective_privileges.sql` | test (read-only) | R2-D effective privileges of the reader | ✅ Step 6 |
+| `scripts/p01_step6_regression.ps1` | tooling / test | EL-T02 / EL-T17 regression in modes on, evaluator-down, feature-off; secrets from environment variables only | ✅ Step 6 |
+| `integration/db/sqlserver/01_reader_user.sql`, `02_readonly_proof.sql`, `03_effective_permissions.sql`, `04_snapshot_isolation.sql`, `README.md` | environment scripts (not executed) | R2-C, for the authorized SQL Server environment owner | ✅ Step 6 (prepared) |
+| `docs/P01/G3-2_rate_limit_recommendation.md` | documentation | G3-2 disposition and recommendation | ✅ Step 6 |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/EvaluationResultValidator.cs` | new host integration | EL-T04/EL-T15 answer validation | ✅ Step 4 |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Common/IIntelligenceReadStore.cs`, `EasyLift.Infrastructure/Intelligence/IntelligenceReadStore.cs` | adapter/query | `InSnapshotAsync`: one read-only REPEATABLE READ / SNAPSHOT transaction per preview (R2-F) | ✅ Step 4 (updated) |
 | `integration/dotnet/EasyLift.Application/Features/Intelligence/Quotations/QuotationPreviewService.cs` | new host integration | Uses the answer validator and the snapshot | ✅ Step 4 (updated) |

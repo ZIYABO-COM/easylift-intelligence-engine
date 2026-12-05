@@ -76,7 +76,10 @@ public static class IntelligenceServiceCollectionExtensions
             options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
         });
 
-        services.AddScoped<IIntelligenceReadStore, IntelligenceReadStore>();
+        // One scoped instance serves both interfaces, so P02 supply reads share the P01 snapshot transaction.
+        services.AddScoped<IntelligenceReadStore>();
+        services.AddScoped<IIntelligenceReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
+        services.AddScoped<IIntelligenceSupplyReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
         return services;
     }
 }

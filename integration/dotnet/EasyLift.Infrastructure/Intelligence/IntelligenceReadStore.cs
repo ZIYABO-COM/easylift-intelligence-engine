@@ -9,7 +9,7 @@ namespace EasyLift.Infrastructure.Intelligence;
 /// Reads the data for the Intelligence preview, using ONLY the read-only
 /// IntelligenceReadDbContext. Never uses EasyLiftDbContext. Never saves.
 /// </summary>
-public sealed class IntelligenceReadStore : IIntelligenceReadStore
+public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore
 {
     private readonly IntelligenceReadDbContext _db;
 
@@ -120,8 +120,65 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore
             AsUtc(m.MobilizationDate), AsUtc(m.DemobilizationDate), m.Status)).ToList();
     }
 
+    // ── P02 (EL-W02-02) ──────────────────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<EquipmentSnapshot>> GetFleetUnitsInCategoriesAsync(
+        IReadOnlyCollection<Guid> categoryIds, CancellationToken ct)
+    {
+        if (categoryIds.Count == 0) return Array.Empty<EquipmentSnapshot>();
+        var ids = categoryIds.Distinct().ToList();
+
+        var rows = await _db.Equipment
+            .Where(e => e.CategoryId != null && ids.Contains(e.CategoryId.Value) && e.IsActive && !e.IsDeleted)
+            .OrderBy(e => e.EquipmentCode).ThenBy(e => e.Id)
+            .ToListAsync(ct);
+        return rows.Select(ToSnapshot).ToList();
+    }
+
+    public async Task<IReadOnlyList<SubRentalSnapshot>> GetSubRentalsForQuotationAsync(Guid quotationId, CancellationToken ct)
+    {
+        var orderIds = await _db.RentalOrders
+            .Where(o => o.QuotationId == quotationId && !o.IsDeleted)
+            .Select(o => o.Id)
+            .ToListAsync(ct);
+
+        var rows = await _db.SubRentalOrders
+            .Where(s => !s.IsDeleted
+                        && (s.LinkedQuotationId == quotationId
+                            || (s.LinkedRentalOrderId != null && orderIds.Contains(s.LinkedRentalOrderId.Value))))
+            .OrderBy(s => s.SubRentalOrderNumber).ThenBy(s => s.Id)
+            .ToListAsync(ct);
+
+        // One record, one entry — even if a future query path reaches it twice (EL-T08).
+        return rows
+            .GroupBy(s => s.Id).Select(g => g.First())
+            .Select(s => new SubRentalSnapshot(
+                s.Id, s.SubRentalOrderNumber, s.SupplierId, s.Status,
+                AsUtc(s.RentalStartDate), AsUtc(s.RentalEndDate), AsUtc(s.ExpectedReturnDate), AsUtc(s.ActualReturnDate),
+                s.LinkedQuotationId, s.LinkedSalesOrderId, s.LinkedRentalOrderId,
+                s.EquipmentCategoryId, s.PlateNumber, s.DriverIncluded, s.Quantity))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<OwnershipShareSnapshot>> GetOwnershipSharesAsync(
+        IReadOnlyCollection<Guid> equipmentIds, CancellationToken ct)
+    {
+        if (equipmentIds.Count == 0) return Array.Empty<OwnershipShareSnapshot>();
+        var ids = equipmentIds.Distinct().ToList();
+
+        var rows = await _db.OwnershipShares
+            .Where(s => ids.Contains(s.EquipmentId) && !s.IsDeleted)
+            .OrderBy(s => s.EquipmentId).ThenBy(s => s.PartyType).ThenBy(s => s.Id)
+            .ToListAsync(ct);
+        return rows.Select(s => new OwnershipShareSnapshot(s.EquipmentId, s.PartyType, s.SharePercentage)).ToList();
+    }
+
     private static EquipmentSnapshot ToSnapshot(EquipmentRow e) => new(
-        e.Id, e.EquipmentCode, e.Name, e.CategoryId, e.SourceType, e.Status, e.IsActive);
+        e.Id, e.EquipmentCode, e.Name, e.CategoryId, e.SourceType, e.Status, e.IsActive)
+    {
+        SourceSupplierId = e.SourceSupplierId,
+        PlateNumber = e.PlateNumber
+    };
 
     // PostgreSQL already returns UTC. SQL Server returns "Unspecified": EasyLift stores UTC, so mark it as UTC.
     private static DateTime AsUtc(DateTime d) => DateTime.SpecifyKind(d, DateTimeKind.Utc);

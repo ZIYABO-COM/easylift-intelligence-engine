@@ -14,6 +14,13 @@ SELECT current_database() AS database, current_user AS login, current_setting('d
 SELECT c.relname AS table_name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm') AND has_table_privilege(current_user, c.oid, 'SELECT')
 ORDER BY 1;
+\echo '--- 4b. Column-level read access (P02: only the granted columns of SubRentalOrders and EquipmentOwnershipShares)'
+SELECT table_name, string_agg(column_name, ', ' ORDER BY column_name) AS readable_columns
+FROM information_schema.column_privileges
+WHERE grantee = current_user AND privilege_type = 'SELECT'
+  AND table_name NOT IN (SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                         WHERE n.nspname = 'public' AND has_table_privilege(current_user, c.oid, 'SELECT'))
+GROUP BY table_name ORDER BY 1;
 \echo '--- 5. Tables with ANY write privilege (expected: none)'
 SELECT c.relname AS table_name,
        has_table_privilege(current_user, c.oid, 'INSERT') AS can_insert,

@@ -5,7 +5,7 @@ namespace EasyLift.Infrastructure.Intelligence;
 
 /// <summary>
 /// A small, separate, READ-ONLY EF Core context for the Intelligence preview (P01).
-/// - Maps only the columns the preview needs, from 6 tables.
+/// - Maps only the columns the preview needs, from 7 tables.
 /// - Uses its own connection string (ConnectionStrings:IntelligenceReader),
 ///   which logs in as the read-only database user.
 /// - No change tracking, and saving is blocked in code.
@@ -25,6 +25,8 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<RentalOrderRow> RentalOrders => Set<RentalOrderRow>();
     internal DbSet<RentalOrderLineRow> RentalOrderLines => Set<RentalOrderLineRow>();
     internal DbSet<MobilizationRow> Mobilizations => Set<MobilizationRow>();
+    internal DbSet<SubRentalOrderRow> SubRentalOrders => Set<SubRentalOrderRow>();
+    internal DbSet<OwnershipShareRow> OwnershipShares => Set<OwnershipShareRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +41,19 @@ public sealed class IntelligenceReadDbContext : DbContext
         modelBuilder.Entity<RentalOrderRow>(e => { e.ToTable("RentalOrders"); e.HasKey(x => x.Id); });
         modelBuilder.Entity<RentalOrderLineRow>(e => { e.ToTable("RentalOrderLines"); e.HasKey(x => x.Id); });
         modelBuilder.Entity<MobilizationRow>(e => { e.ToTable("Mobilizations"); e.HasKey(x => x.Id); });
+        // P02 (EL-W02-02): ONLY the granted columns are mapped, so EF never selects a column the reader may not read.
+        modelBuilder.Entity<SubRentalOrderRow>(e =>
+        {
+            e.ToTable("SubRentalOrders");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Quantity).HasPrecision(18, 2);
+        });
+        modelBuilder.Entity<OwnershipShareRow>(e =>
+        {
+            e.ToTable("EquipmentOwnershipShares");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.SharePercentage).HasPrecision(18, 4);
+        });
     }
 
     // Saving is never allowed in this context (the database user cannot write either).
@@ -87,6 +102,8 @@ internal sealed class EquipmentRow
     public EquipmentStatus Status { get; set; }
     public bool IsActive { get; set; }
     public bool IsDeleted { get; set; }
+    public Guid? SourceSupplierId { get; set; }   // P02
+    public string? PlateNumber { get; set; }      // P02
 }
 
 internal sealed class RentalOrderRow
@@ -98,6 +115,7 @@ internal sealed class RentalOrderRow
     public DateTime? RentalEndDate { get; set; }
     public DateTime? PlannedReturnDate { get; set; }
     public bool IsDeleted { get; set; }
+    public Guid? QuotationId { get; set; }        // P02: order created from a quotation
 }
 
 internal sealed class RentalOrderLineRow
@@ -116,5 +134,36 @@ internal sealed class MobilizationRow
     public DateTime MobilizationDate { get; set; }
     public DateTime? DemobilizationDate { get; set; }
     public MobilizationStatus Status { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+// ── P02 (EL-W02-02): granted columns only (no UnitRate, TaxPercent, GrandTotal, RateBasis, customer, notes) ──
+
+internal sealed class SubRentalOrderRow
+{
+    public Guid Id { get; set; }
+    public string SubRentalOrderNumber { get; set; } = string.Empty;
+    public Guid SupplierId { get; set; }
+    public SubRentalOrderStatus Status { get; set; }
+    public DateTime RentalStartDate { get; set; }
+    public DateTime? RentalEndDate { get; set; }
+    public DateTime? ExpectedReturnDate { get; set; }
+    public DateTime? ActualReturnDate { get; set; }
+    public Guid? LinkedQuotationId { get; set; }
+    public Guid? LinkedSalesOrderId { get; set; }
+    public Guid? LinkedRentalOrderId { get; set; }
+    public Guid? EquipmentCategoryId { get; set; }
+    public string? PlateNumber { get; set; }
+    public bool DriverIncluded { get; set; }
+    public decimal Quantity { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class OwnershipShareRow
+{
+    public Guid Id { get; set; }
+    public Guid EquipmentId { get; set; }
+    public OwnershipSharePartyType PartyType { get; set; }
+    public decimal SharePercentage { get; set; }
     public bool IsDeleted { get; set; }
 }

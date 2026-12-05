@@ -11,6 +11,7 @@ explicit authorization.
 | `02_readonly_proof.sql` | Denied-write proof as the reader (update, delete, insert, create table, unrelated table) inside always-rolled-back transactions; positive control on the 6 reads | No (all rolled back) |
 | `03_effective_permissions.sql` | Effective permissions (`fn_my_permissions`) and role memberships of the reader (R2-D) | No |
 | `04_snapshot_isolation.sql` | Shows, and (after authorization) enables, `ALLOW_SNAPSHOT_ISOLATION` needed by the one-snapshot read (R2-F) | Yes, only the commented step |
+| `05_reader_grants_p02_step2.sql` | P02 EL-W02-02: column-level `SELECT` on `SubRentalOrders` and `EquipmentOwnershipShares` (no money, customer, notes or party names); same columns as the PostgreSQL script 06 | Yes (grants only) |
 
 **Connection string (example, secrets via configuration only):**
 `ConnectionStrings:IntelligenceReader = Server=<server>;Database=<db>;User Id=easylift_intel_reader;Password=<from secret store>;Encrypt=True;TrustServerCertificate=False;ApplicationIntent=ReadOnly`

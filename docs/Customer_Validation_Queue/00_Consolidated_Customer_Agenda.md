@@ -18,6 +18,7 @@
 | P02-A3 | P02 | What proves supplier commitment | Procurement | Business acceptance | Open |
 | P02-A4 | P02 | Same vehicle: supplier equipment vs sub-rental | Procurement | Development (rule), Business acceptance | Open |
 | P02-A5 | P02 | Sponsor / C/O Sponsor / Muroor as supply | Procurement, Finance | Business acceptance | Open |
+| P02-A6 | P02 | Sub-rental end day meaning; unlinked sub-rentals as supply | Procurement | Development (rule), Business acceptance | Open |
 | P02-B1 | P02 | Driver readiness evidence | Operations | Business acceptance | Open |
 | P02-B2 | P02 | CICPA / site clearance evidence | Operations, site owner | Business acceptance | Open |
 | P02-B3 | P02 | Certificate / maintenance inside period | Operations | Business acceptance | Open |
@@ -49,7 +50,7 @@
 |---|---|
 | Product owner and access owner | P01-Q1, P01-Q2, P01-Q7, P02-F1–F6 |
 | Operations / site | P01-Q5, P01-Q6, P02-B1–B4, P02-C1, P02-C2 |
-| Procurement | P02-A1–A5 |
+| Procurement | P02-A1–A6 |
 | Finance | P02-D1–D6, P02-E1–E4, P02-G3 |
 | Release scope | P01-Q3, P01-Q4 |
 

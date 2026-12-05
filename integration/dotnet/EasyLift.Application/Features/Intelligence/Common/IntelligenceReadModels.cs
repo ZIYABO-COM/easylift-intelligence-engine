@@ -40,6 +40,17 @@ public sealed record EquipmentSnapshot(
     bool IsActive)
 {
     public bool IsOwned => SourceType == VehicleSourceType.Own;
+
+    // ── P02 (EL-W02-02) — optional, so the P01 constructor stays unchanged ──
+    /// <summary>Only for SourceType = Supplier: the supplier the vehicle belongs to.</summary>
+    public Guid? SourceSupplierId { get; init; }
+    /// <summary>Plate number, used only to recognise the same physical supplier vehicle.</summary>
+    public string? PlateNumber { get; init; }
+
+    public bool IsInvestor => SourceType == VehicleSourceType.Investor;
+    public bool IsSupplierRecord => SourceType == VehicleSourceType.Supplier;
+    /// <summary>Sponsor, C/O Sponsor, Muroor: no approved mapping yet (EL-D04) — visible, never counted.</summary>
+    public bool IsUnsupportedClass => SourceType is VehicleSourceType.Sponsor or VehicleSourceType.COSponsor or VehicleSourceType.Muroor;
 }
 
 /// <summary>One rental order line that holds a unit (not Cancelled, not Closed).</summary>
@@ -61,3 +72,29 @@ public sealed record MobilizationSnapshot(
     DateTime MobilizationDateUtc,
     DateTime? DemobilizationDateUtc,
     MobilizationStatus Status);
+
+// ── P02 (EL-W02-02) ─────────────────────────────────────────────────────────────────────────────
+
+/// <summary>One supplier sub-rental order (only the columns the reader may read: no money, no customer, no notes).</summary>
+public sealed record SubRentalSnapshot(
+    Guid Id,
+    string SubRentalOrderNumber,
+    Guid SupplierId,
+    SubRentalOrderStatus Status,
+    DateTime RentalStartDateUtc,
+    DateTime? RentalEndDateUtc,
+    DateTime? ExpectedReturnDateUtc,
+    DateTime? ActualReturnDateUtc,
+    Guid? LinkedQuotationId,
+    Guid? LinkedSalesOrderId,
+    Guid? LinkedRentalOrderId,
+    Guid? EquipmentCategoryId,
+    string? PlateNumber,
+    bool DriverIncluded,
+    decimal Quantity);
+
+/// <summary>One ownership share of an investor unit (the party NAME is not read: identity stays hidden).</summary>
+public sealed record OwnershipShareSnapshot(
+    Guid EquipmentId,
+    OwnershipSharePartyType PartyType,
+    decimal SharePercentage);

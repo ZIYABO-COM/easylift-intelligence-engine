@@ -75,6 +75,20 @@ Data-access approvals (former G1) are technical authorizations and are tracked i
 | Customer response | — |
 | Final disposition | — (pending customer discussion) |
 
+## P02-A6 (EL-D04)
+
+| Field | Value |
+|---|---|
+| Question ID / phase | P02-A6 / P02 |
+| Business question | (a) Is a sub-rental's `RentalEndDate` the last day the vehicle is available (included) or the day it goes back? (b) May a sub-rental that is NOT linked to this quotation or its order (for example a general sub-rental for the same category) be offered as supply for this quotation? |
+| ERP observation | `SubRentalOrder` has `RentalStartDate`, `RentalEndDate`, `ExpectedReturnDate`, `ActualReturnDate` with no documented meaning for the end day; the link to a quotation / sales order / rental order is optional. |
+| Responsible function | Procurement |
+| Current approved fallback | (a) For de-duplication, periods that touch are treated as the same supply (can only under-count); for coverage (Step 3), the shorter reading is used. (b) Only sub-rentals linked to the quotation or to a rental order created from it are used; unlinked sub-rentals are ignored. |
+| Impact | Supplier capacity may be under-stated; never double-counted. |
+| Affects | Development (rule), Business acceptance |
+| Customer response | — |
+| Final disposition | — (pending customer discussion) |
+
 ## P02-B1 (EL-D03)
 
 | Field | Value |

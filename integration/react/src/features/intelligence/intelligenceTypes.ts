@@ -62,6 +62,18 @@ export interface AssessmentResult {
   limitations: PublicReason[];
   nextAction: { code: string; planKey: string | null; text: string; evidenceIds: string[] } | null;
   evidence: PublicEvidence[];
+  /** P02 (EL-W02-04): present only for callers allowed to see it; absent is NOT zero. */
+  customerExposure?: CustomerExposure;
+}
+
+/** Contract v1 money: decimal string (never a JS number, so nothing is rounded). */
+export interface Money { amount: string; currency: string; taxBasis: 'exclusive' | 'inclusive'; }
+
+export interface CustomerExposure {
+  asOfUtc: string;
+  currentOutstanding: Money;
+  overdueOutstanding: Money;
+  evidenceIds: string[];
 }
 
 export interface Problem {

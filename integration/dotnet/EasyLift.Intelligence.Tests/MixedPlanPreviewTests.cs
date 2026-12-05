@@ -144,6 +144,35 @@ public sealed class MixedPlanPreviewTests : IDisposable
         Assert.Equal("conditional", r.Plans[1].State);    // CR-11 + CR-13 investor, both to confirm
     }
 
+    // ── P02 EL-W02-04: customer exposure on the finance fixtures (13_test_fixtures_p02_finance.sql) ──
+
+    [Fact]
+    public async Task EL_T11_exposure_on_fixtures_is_6000_current_and_6000_overdue()
+    {
+        var r = await Preview(Broad with { CanViewExposure = true });
+        var x = Assert.IsType<CustomerExposureDto>(r.CustomerExposure);
+        Assert.Equal(("6000.00", "6000.00", "inclusive"), (x.CurrentOutstanding.Amount, x.OverdueOutstanding.Amount, x.CurrentOutstanding.TaxBasis));
+        Assert.Matches("^[A-Z]{3}$", x.CurrentOutstanding.Currency);
+        var label = r.Evidence.Single(e => e.EvidenceId == "e-exposure").Label;
+        Assert.Contains("unallocated receipts", label);
+        Assert.Contains("500.00", label);
+        Assert.Contains("700.00", label);      // confirmed credit note not yet applied
+        Assert.DoesNotContain("TST-INV", label);
+    }
+
+    [Fact]
+    public async Task Exposure_is_absent_without_permission_and_does_not_change_the_plans()
+    {
+        var without = await Preview(Broad);                       // CanViewExposure = false (default)
+        var with = await Preview(Broad with { CanViewExposure = true });
+
+        Assert.Null(without.CustomerExposure);
+        Assert.DoesNotContain(without.Evidence, e => e.EvidenceId == "e-exposure");
+        Assert.DoesNotContain("customerExposure", JsonSerializer.Serialize(without, IntelligenceJson.Options));
+        Assert.Equal(JsonSerializer.Serialize(without.Plans, IntelligenceJson.Options),
+                     JsonSerializer.Serialize(with.Plans, IntelligenceJson.Options));
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

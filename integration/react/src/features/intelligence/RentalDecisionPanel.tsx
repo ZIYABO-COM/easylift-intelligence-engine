@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { can } from '../../utils/permissions';
 import { previewQuotationAssessment, PreviewResponse } from './intelligenceApi';
-import type { AssessmentResult, Coverage, PlanState, PublicEvidence, PublicReason } from './intelligenceTypes';
+import type { AssessmentResult, Coverage, Money, PlanState, PublicEvidence, PublicReason } from './intelligenceTypes';
 
 export const INTELLIGENCE_PERMISSION = 'Intelligence.QuotationPreview.View';
 const QUOTATION_VIEW = 'Sales.Quotations.View';
@@ -283,6 +283,18 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
 
       <ReasonList title="LIMITATIONS" reasons={otherLimitations} refs={refs} />
 
+      {result.customerExposure && (
+        <div data-testid="rental-decision-exposure">
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7785', margin: '12px 0 4px' }}>CUSTOMER EXPOSURE (FACTS ONLY)</div>
+          <div style={{ fontSize: 13 }}>
+            Outstanding {formatMoney(result.customerExposure.currentOutstanding)}
+            {' '}· overdue {formatMoney(result.customerExposure.overdueOutstanding)}
+            {' '}· as of {formatDubai(result.customerExposure.asOfUtc)}
+            {refs(result.customerExposure.evidenceIds)}
+          </div>
+        </div>
+      )}
+
       {result.nextAction && (
         <>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7785', margin: '12px 0 4px' }}>NEXT STEP</div>
@@ -296,6 +308,14 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
       </ol>
     </div>
   );
+}
+
+/** Shows a contract money value exactly as sent (string), with thousands separators; no floating-point maths. */
+function formatMoney(m: Money): string {
+  const [whole, fraction] = m.amount.replace(/^-/, '').split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const sign = m.amount.startsWith('-') ? '-' : '';
+  return `${m.currency} ${sign}${grouped}${fraction !== undefined ? '.' + fraction : ''} (${m.taxBasis === 'inclusive' ? 'incl. tax' : 'excl. tax'})`;
 }
 
 function ReasonList({ title, reasons, refs }: { title: string; reasons: PublicReason[]; refs: (ids: string[]) => JSX.Element[] }) {

@@ -80,6 +80,7 @@ public static class IntelligenceServiceCollectionExtensions
         services.AddScoped<IntelligenceReadStore>();
         services.AddScoped<IIntelligenceReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
         services.AddScoped<IIntelligenceSupplyReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
+        services.AddScoped<IIntelligenceFinanceReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
         return services;
     }
 }

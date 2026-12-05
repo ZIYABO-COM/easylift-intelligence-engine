@@ -215,6 +215,30 @@ public sealed class AssessmentResultDto
     public required List<PublicReasonDto> Limitations { get; init; }
     public required PublicActionDto? NextAction { get; init; }
     public required List<PublicEvidenceDto> Evidence { get; init; }
+
+    /// <summary>
+    /// P02 (EL-W02-04): customer exposure (contract v1 optional field "customerExposure"). Only for callers allowed to see
+    /// it; otherwise the field is ABSENT — never a zero.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CustomerExposureDto? CustomerExposure { get; init; }
+}
+
+/// <summary>Money in the contract format: decimal string, ISO currency, tax basis.</summary>
+public sealed class MoneyDto
+{
+    public required string Amount { get; init; }
+    public required string Currency { get; init; }
+    public required string TaxBasis { get; init; }
+}
+
+/// <summary>Contract v1 "exposure".</summary>
+public sealed class CustomerExposureDto
+{
+    public required string AsOfUtc { get; init; }
+    public required MoneyDto CurrentOutstanding { get; init; }
+    public required MoneyDto OverdueOutstanding { get; init; }
+    public required List<string> EvidenceIds { get; init; }
 }
 
 public sealed class PublicWindowDto

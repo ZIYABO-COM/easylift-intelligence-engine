@@ -17,6 +17,10 @@ public sealed record PreviewAccess(bool CanViewQuotations, bool CanViewRentalOrd
     /// <summary>P02: may investor-owned units be used (Purchase.Investors.View)? When false they are left out before the
     /// evaluator input is built. Default false (deny).</summary>
     public bool CanUseInvestorSupply { get; init; }
+
+    /// <summary>P02 (EL-W02-04): may customer exposure be read and shown? Default false. The controller sets it only when
+    /// the field-scope approval switch is on AND the caller has Finance.CustomerStatement.View (CVQ P02-F5).</summary>
+    public bool CanViewExposure { get; init; }
 }
 
 /// <summary>Everything read from EasyLift for one preview (read-only snapshots).</summary>
@@ -32,6 +36,9 @@ public sealed record PreviewFacts(
     /// Null = not read (P01 behaviour: owned plan only).
     /// </summary>
     public SupplySources? Supply { get; init; }
+
+    /// <summary>P02 (EL-W02-04): the customer's receivables. Null = not read (caller may not see exposure).</summary>
+    public CustomerReceivables? Receivables { get; init; }
 }
 
 /// <summary>The evaluator input plus what .NET keeps to build the public answer.</summary>
@@ -44,6 +51,9 @@ public sealed class BuiltAssessment
 
     /// <summary>P02: limitations that .NET itself knows (for example an unsupported supply class). Never from the evaluator.</summary>
     public List<ReasonDto> NetLimitations { get; init; } = new();
+
+    /// <summary>P02 (EL-W02-04): customer exposure computed by .NET (never by the evaluator). Null = not shown.</summary>
+    public CustomerExposureDto? Exposure { get; init; }
 }
 
 /// <summary>
@@ -282,9 +292,59 @@ public static class OwnedFleetProjectionBuilder
             Window = publicWindow,
             Requirements = publicRequirements,
             Evidence = ctx.Evidence,
-            NetLimitations = netLimitations
+            NetLimitations = netLimitations,
+            Exposure = facts.Receivables is null ? null : BuildExposure(ctx, facts.Receivables, assessedAtUtc)
         };
     }
+
+    public const string ExposureEvidenceId = "e-exposure";
+    private static readonly System.Text.RegularExpressions.Regex CurrencyCode = new("^[A-Z]{3}$");
+
+    /// <summary>
+    /// P02 EL-W02-04: customer exposure as facts (CVQ P02-E1..E4). Invoice GrandTotal includes tax, so the tax basis is
+    /// "inclusive". Currency: the company currency setting (P02-D1); none recorded -> AED, the ERP default, said in the
+    /// evidence; an invalid code -> no exposure (never guessed). Unallocated receipts and unapplied credit notes are
+    /// shown separately, never deducted. No credit advice.
+    /// </summary>
+    private static CustomerExposureDto? BuildExposure(BuildContext ctx, CustomerReceivables r, DateTime asOfUtc)
+    {
+        var setting = r.CompanyCurrency?.Trim().ToUpperInvariant();
+        string currency;
+        var currencyNote = string.Empty;
+        if (string.IsNullOrEmpty(setting)) { currency = "AED"; currencyNote = " No company currency is recorded; AED (the ERP default) is used."; }
+        else if (CurrencyCode.IsMatch(setting)) currency = setting;
+        else
+        {
+            ctx.Add(ExposureEvidenceId, "missing", "Customer exposure is not shown: the company currency setting is not a valid currency code.");
+            return null;
+        }
+
+        var f = ExposureCalculator.Compute(r, asOfUtc);
+        var parts = new List<string>
+        {
+            $"{f.InvoicesWithBalance} confirmed invoice(s) with a balance, {f.OverdueInvoices} of them past their due date"
+        };
+        if (f.InvoicesWithoutDueDate > 0) parts.Add($"{f.InvoicesWithoutDueDate} without a due date (not counted as overdue)");
+        ctx.Add(ExposureEvidenceId, "observed",
+            $"Customer receivables as of {Day(BusinessDate(asOfUtc))} (same rule as the Customer Statement): {string.Join("; ", parts)}. " +
+            $"Not deducted, shown separately: unallocated receipts {currency} {Amount(f.UnallocatedReceipts)}; " +
+            $"confirmed credit notes not yet applied {currency} {Amount(f.UnappliedConfirmedCredits)}. " +
+            $"Amounts include tax. Facts only — no credit advice.{currencyNote}");
+
+        return new CustomerExposureDto
+        {
+            AsOfUtc = IntelligenceJson.Utc(asOfUtc),
+            CurrentOutstanding = Money(f.CurrentOutstanding, currency),
+            OverdueOutstanding = Money(f.OverdueOutstanding, currency),
+            EvidenceIds = new() { ExposureEvidenceId }
+        };
+    }
+
+    private static MoneyDto Money(decimal amount, string currency)
+        => new() { Amount = Amount(amount), Currency = currency, TaxBasis = "inclusive" };
+
+    /// <summary>Contract money format: plain decimal, 2 places, invariant (for example 6000.00).</summary>
+    public static string Amount(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero).ToString("0.00", Inv);
 
     private static List<CandidatePlanDto> Plans(List<CoverageClaimDto> owned, List<CoverageClaimDto> other)
     {

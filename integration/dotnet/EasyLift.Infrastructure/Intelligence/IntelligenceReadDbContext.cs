@@ -27,6 +27,10 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<MobilizationRow> Mobilizations => Set<MobilizationRow>();
     internal DbSet<SubRentalOrderRow> SubRentalOrders => Set<SubRentalOrderRow>();
     internal DbSet<OwnershipShareRow> OwnershipShares => Set<OwnershipShareRow>();
+    internal DbSet<InvoiceRow> Invoices => Set<InvoiceRow>();
+    internal DbSet<PaymentReceivedRow> PaymentsReceived => Set<PaymentReceivedRow>();
+    internal DbSet<CreditNoteRow> CreditNotes => Set<CreditNoteRow>();
+    internal DbSet<CompanySettingsRow> CompanySettings => Set<CompanySettingsRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +58,26 @@ public sealed class IntelligenceReadDbContext : DbContext
             e.HasKey(x => x.Id);
             e.Property(x => x.SharePercentage).HasPrecision(18, 4);
         });
+        // P02 (EL-W02-04): finance, granted columns only (no numbers, names, notes, terms, bank data).
+        modelBuilder.Entity<InvoiceRow>(e =>
+        {
+            e.ToTable("Invoices");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.GrandTotal).HasPrecision(18, 2);
+        });
+        modelBuilder.Entity<PaymentReceivedRow>(e =>
+        {
+            e.ToTable("PaymentsReceived");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+        });
+        modelBuilder.Entity<CreditNoteRow>(e =>
+        {
+            e.ToTable("CreditNotes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+        });
+        modelBuilder.Entity<CompanySettingsRow>(e => { e.ToTable("CompanySettings"); e.HasKey(x => x.Id); });
     }
 
     // Saving is never allowed in this context (the database user cannot write either).
@@ -167,5 +191,45 @@ internal sealed class OwnershipShareRow
     public Guid EquipmentId { get; set; }
     public OwnershipSharePartyType PartyType { get; set; }
     public decimal SharePercentage { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+// ── P02 (EL-W02-04): finance rows, granted columns only ──
+
+internal sealed class InvoiceRow
+{
+    public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
+    public InvoiceStatus Status { get; set; }
+    public DateTime InvoiceDate { get; set; }
+    public DateTime? DueDate { get; set; }
+    public decimal GrandTotal { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class PaymentReceivedRow
+{
+    public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid? InvoiceId { get; set; }
+    public decimal Amount { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class CreditNoteRow
+{
+    public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid? InvoiceId { get; set; }
+    public decimal Amount { get; set; }
+    public CreditNoteStatus Status { get; set; }
+    public bool IsApplied { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class CompanySettingsRow
+{
+    public Guid Id { get; set; }
+    public string? Currency { get; set; }
     public bool IsDeleted { get; set; }
 }

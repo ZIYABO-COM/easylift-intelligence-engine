@@ -79,7 +79,8 @@ public static class AssessmentResultMapper
                 Text = ActionText.TryGetValue(result.NextAction.Code, out var t) ? t : "Review the evidence.",
                 EvidenceIds = result.NextAction.EvidenceIds
             },
-            Evidence = built.Evidence.ToList()
+            Evidence = built.Evidence.ToList(),
+            CustomerExposure = built.Exposure
         };
     }
 

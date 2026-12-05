@@ -58,6 +58,20 @@ public sealed class SupplyReadStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Receivables_of_the_fixture_customer_are_read_with_granted_columns_only()
+    {
+        var finance = _scope.ServiceProvider.GetRequiredService<IIntelligenceFinanceReadStore>();
+        Assert.Same(_supply, finance);   // same instance = same snapshot transaction
+
+        var r = await finance.GetCustomerReceivablesAsync(Guid.Parse("10000000-0000-4000-8000-000000000001"), CancellationToken.None);
+        Assert.Equal(2, r.Invoices.Count);                                   // INV-01, INV-02 confirmed; draft / cancelled not read
+        Assert.Equal(3, r.Payments.Count);                                   // 2 linked + 1 unallocated
+        Assert.Single(r.Payments, p => p.InvoiceId is null);
+        Assert.Equal(3, r.CreditNotes.Count);
+        Assert.All(r.Invoices, i => Assert.Equal(DateTimeKind.Utc, i.InvoiceDateUtc.Kind));
+    }
+
+    [Fact]
     public void Both_interfaces_are_the_same_instance_so_reads_share_one_snapshot()
     {
         var main = _scope.ServiceProvider.GetRequiredService<IIntelligenceReadStore>();

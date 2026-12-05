@@ -49,7 +49,11 @@ public sealed class IntelligenceQuotationsController : ControllerBase
         {
             // P02: supply sources follow the existing ERP view permissions (no new permission keys).
             CanUseSupplierSupply = HttpContext.HasPermission("Purchase.SubRentalOrders.View"),
-            CanUseInvestorSupply = HttpContext.HasPermission("Purchase.Investors.View")
+            CanUseInvestorSupply = HttpContext.HasPermission("Purchase.Investors.View"),
+            // P02 (EL-W02-04): exposure is withheld until the field scope is validated (CVQ P02-F5). The switch is
+            // off by default; even when on, Finance.CustomerStatement.View is required.
+            CanViewExposure = _configuration.GetValue<bool>("Intelligence:FieldScope:ExposureApproved")
+                              && HttpContext.HasPermission("Finance.CustomerStatement.View")
         };
 
         var outcome = await service.PreviewAsync(quotationId, body, access, cancellationToken);

@@ -104,3 +104,22 @@ public sealed record OwnershipShareSnapshot(
     Guid EquipmentId,
     OwnershipSharePartyType PartyType,
     decimal SharePercentage);
+
+// ── P02 (EL-W02-04): customer receivables for exposure (only the granted columns; no numbers, names or notes) ──
+
+public sealed record InvoiceSnapshot(Guid Id, InvoiceStatus Status, DateTime InvoiceDateUtc, DateTime? DueDateUtc, decimal GrandTotal);
+
+public sealed record PaymentSnapshot(Guid Id, Guid CustomerId, Guid? InvoiceId, decimal Amount);
+
+public sealed record CreditNoteSnapshot(Guid Id, Guid? InvoiceId, decimal Amount, CreditNoteStatus Status, bool IsApplied);
+
+/// <summary>
+/// The receivables of ONE customer, read in the preview snapshot: confirmed invoices, the receipts linked to them or
+/// to the customer, the credit notes of the customer, and the company currency (null = no setting found).
+/// </summary>
+public sealed record CustomerReceivables(
+    Guid CustomerId,
+    IReadOnlyList<InvoiceSnapshot> Invoices,
+    IReadOnlyList<PaymentSnapshot> Payments,
+    IReadOnlyList<CreditNoteSnapshot> CreditNotes,
+    string? CompanyCurrency);

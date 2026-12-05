@@ -25,16 +25,18 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
 
     private readonly IIntelligenceReadStore _store;
     private readonly IIntelligenceSupplyReadStore _supply;
+    private readonly IIntelligenceFinanceReadStore _finance;
     private readonly IIntelligenceEvaluatorClient _evaluator;
     private readonly TimeProvider _clock;
     private readonly ILogger<QuotationPreviewService> _logger;
 
     public QuotationPreviewService(
-        IIntelligenceReadStore store, IIntelligenceSupplyReadStore supply, IIntelligenceEvaluatorClient evaluator,
-        TimeProvider clock, ILogger<QuotationPreviewService> logger)
+        IIntelligenceReadStore store, IIntelligenceSupplyReadStore supply, IIntelligenceFinanceReadStore finance,
+        IIntelligenceEvaluatorClient evaluator, TimeProvider clock, ILogger<QuotationPreviewService> logger)
     {
         _store = store;
         _supply = supply;
+        _finance = finance;
         _evaluator = evaluator;
         _clock = clock;
         _logger = logger;
@@ -147,7 +149,12 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
 
         var commitments = await _store.GetOrderCommitmentsAsync(unitIds, ct);
         var mobilizations = await _store.GetOpenMobilizationsAsync(unitIds, ct);
-        return new PreviewFacts(quote, earlier, units, commitments, mobilizations) { Supply = supply };
+        // P02 (EL-W02-04): receivables only for a caller allowed to see exposure (not read otherwise).
+        var receivables = access.CanViewExposure
+            ? await _finance.GetCustomerReceivablesAsync(quote.CustomerId, ct)
+            : null;
+
+        return new PreviewFacts(quote, earlier, units, commitments, mobilizations) { Supply = supply, Receivables = receivables };
     }
 
     private static bool TryParseRequest(

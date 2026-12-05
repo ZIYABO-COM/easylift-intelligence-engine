@@ -9,7 +9,7 @@ namespace EasyLift.Infrastructure.Intelligence;
 /// Reads the data for the Intelligence preview, using ONLY the read-only
 /// IntelligenceReadDbContext. Never uses EasyLiftDbContext. Never saves.
 /// </summary>
-public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore
+public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore, IIntelligenceFinanceReadStore
 {
     private readonly IntelligenceReadDbContext _db;
 
@@ -175,6 +175,46 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
             .OrderBy(s => s.EquipmentId).ThenBy(s => s.PartyType).ThenBy(s => s.Id)
             .ToListAsync(ct);
         return rows.Select(s => new OwnershipShareSnapshot(s.EquipmentId, s.PartyType, s.SharePercentage)).ToList();
+    }
+
+    // ── P02 (EL-W02-04) ──────────────────────────────────────────────────────────────────────
+
+    /// <summary>Same selection as the ERP Customer Statement (GetCustomerOutstandingQuery), plus unallocated receipts.</summary>
+    public async Task<CustomerReceivables> GetCustomerReceivablesAsync(Guid customerId, CancellationToken ct)
+    {
+        var invoices = await _db.Invoices
+            .Where(i => i.CustomerId == customerId && !i.IsDeleted && i.Status == InvoiceStatus.Confirmed)
+            .OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id)
+            .ToListAsync(ct);
+        var invoiceIds = invoices.Select(i => i.Id).ToList();
+
+        // Receipts linked to these invoices (any payer, as the ERP query) + this customer's unallocated receipts.
+        var payments = await _db.PaymentsReceived
+            .Where(p => !p.IsDeleted
+                        && ((p.InvoiceId != null && invoiceIds.Contains(p.InvoiceId.Value))
+                            || (p.InvoiceId == null && p.CustomerId == customerId)))
+            .OrderBy(p => p.Id)
+            .ToListAsync(ct);
+
+        // Credit notes linked to these invoices, or of this customer (unapplied / unlinked are shown separately).
+        var credits = await _db.CreditNotes
+            .Where(c => !c.IsDeleted
+                        && ((c.InvoiceId != null && invoiceIds.Contains(c.InvoiceId.Value)) || c.CustomerId == customerId))
+            .OrderBy(c => c.Id)
+            .ToListAsync(ct);
+
+        var currency = await _db.CompanySettings
+            .Where(s => !s.IsDeleted)
+            .OrderBy(s => s.Id)
+            .Select(s => s.Currency)
+            .FirstOrDefaultAsync(ct);
+
+        return new CustomerReceivables(
+            customerId,
+            invoices.Select(i => new InvoiceSnapshot(i.Id, i.Status, AsUtc(i.InvoiceDate), AsUtc(i.DueDate), i.GrandTotal)).ToList(),
+            payments.Select(p => new PaymentSnapshot(p.Id, p.CustomerId, p.InvoiceId, p.Amount)).ToList(),
+            credits.Select(c => new CreditNoteSnapshot(c.Id, c.InvoiceId, c.Amount, c.Status, c.IsApplied)).ToList(),
+            currency);
     }
 
     private static EquipmentSnapshot ToSnapshot(EquipmentRow e) => new(

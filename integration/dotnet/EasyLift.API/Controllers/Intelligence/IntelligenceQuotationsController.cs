@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EasyLift.API.Controllers.Intelligence;
 
 /// <summary>
-/// P01 — Rental Decision preview for one quotation revision (owned fleet only).
+/// Rental Decision preview for one quotation revision (P01 owned fleet; P02 adds investor and supplier supply).
 /// Permission: Intelligence.QuotationPreview.View (EndpointPermissionMap). Feature flag: Intelligence:Enabled.
 /// Transient and read-only: nothing is saved and no EasyLift record changes.
 /// </summary>
@@ -45,7 +45,12 @@ public sealed class IntelligenceQuotationsController : ControllerBase
         var access = new PreviewAccess(
             CanViewQuotations: HttpContext.HasPermission("Sales.Quotations.View"),
             CanViewRentalOrders: HttpContext.HasPermission("Sales.RentalOrders.View"),
-            CanViewEquipment: HttpContext.HasPermission("Operations.Equipment.View"));
+            CanViewEquipment: HttpContext.HasPermission("Operations.Equipment.View"))
+        {
+            // P02: supply sources follow the existing ERP view permissions (no new permission keys).
+            CanUseSupplierSupply = HttpContext.HasPermission("Purchase.SubRentalOrders.View"),
+            CanUseInvestorSupply = HttpContext.HasPermission("Purchase.Investors.View")
+        };
 
         var outcome = await service.PreviewAsync(quotationId, body, access, cancellationToken);
         return Json(outcome.StatusCode, outcome.Body);

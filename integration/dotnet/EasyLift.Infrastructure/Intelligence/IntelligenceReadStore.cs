@@ -40,7 +40,11 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
             q.Id, q.QuotationNumber, q.RevisionNumber, q.Status, q.QuotationType,
             q.OriginalQuotationId, q.CustomerId,
             lines.Select(l => new QuotationLineSnapshot(
-                l.Id, l.SortOrder, l.EquipmentId, l.Quantity, l.ChargeType, l.Description)).ToList());
+                l.Id, l.SortOrder, l.EquipmentId, l.Quantity, l.ChargeType, l.Description)
+            {
+                WithDriver = l.WithDriver,
+                WithCicpa = l.WithCICPA
+            }).ToList());
     }
 
     public async Task<IReadOnlyList<EquipmentSnapshot>> GetEquipmentAsync(

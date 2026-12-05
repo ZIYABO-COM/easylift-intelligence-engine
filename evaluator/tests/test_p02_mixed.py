@@ -172,3 +172,70 @@ def test_mixed_plan_result_does_not_depend_on_claim_order():
     reversed_msg = copy.deepcopy(msg)
     reversed_msg["candidatePlans"][1]["coverageClaims"].reverse()
     assert _run(msg) == _run(reversed_msg)
+
+
+# ── Step 2 review §3: supplier capacity as time slices (one supply key per slice and tier) ──────────────────────
+
+DEC5, DEC10, DEC20 = "2026-12-05T00:00:00Z", "2026-12-10T00:00:00Z", "2026-12-20T00:00:00Z"
+
+
+def _slices_confirmed_1_overlapping_draft_2():
+    # Confirmed 1 unit 1-10 Dec, draft 2 units 5-20 Dec (same supplier, same category), as .NET sends them:
+    # 1-5 Dec: 1 committed | 5-10 Dec: 1 committed + 1 candidate | 10-20 Dec: 2 candidate.
+    return [
+        _supplier("supplier-1-p1c", window=(DEC1, DEC5)),
+        _supplier("supplier-1-p2c", window=(DEC5, DEC10)),
+        _supplier("supplier-1-p2d", commitment="unknown", window=(DEC5, DEC10)),
+        _supplier("supplier-1-p3d", commitment="unknown", capacity=2, window=(DEC10, DEC20)),
+    ]
+
+
+def test_review3_draft_quantity_never_becomes_a_confirmed_commitment():
+    msg = _two_plans(2, [], _slices_confirmed_1_overlapping_draft_2(), )
+    msg["serviceWindow"]["interval"]["endUtcExclusive"] = DEC20
+    plan = _run(msg)["plans"][1]
+    # Hand calculation: at most ONE conditional unit, and only 1-10 Dec; nothing counted 10-20 Dec.
+    assert _rows(plan) == [(DEC1, DEC5, 0, 1), (DEC5, DEC10, 0, 1), (DEC10, DEC20, 0, 0)]
+    assert max(c["conditionalUnits"] for c in plan["coverage"]) == 1
+    assert plan["state"] == "infeasible"     # even if every draft unit were confirmed, 1-5 Dec has only 1 unit
+
+
+def test_review3_capacity_is_offered_only_inside_its_own_slice():
+    # A committed slice 5-10 Dec cannot cover 1-5 Dec or 10-20 Dec.
+    msg = _two_plans(1, [], [_supplier("supplier-1-p1c", window=(DEC5, DEC10))])
+    msg["serviceWindow"]["interval"]["endUtcExclusive"] = DEC20
+    plan = _run(msg)["plans"][1]
+    assert _rows(plan) == [(DEC1, DEC5, 0, 0), (DEC5, DEC10, 0, 1), (DEC10, DEC20, 0, 0)]
+    assert [r["code"] for r in plan["reasons"]] == ["incomplete_coverage", "supplier_unconfirmed"]
+
+
+def test_review3_slices_never_count_the_same_capacity_twice_in_a_segment():
+    # Two requirements, both offered the same slice keys: in every segment at most the slice's capacity is used.
+    msg = _two_plans(1, [], _slices_confirmed_1_overlapping_draft_2())
+    msg["serviceWindow"]["interval"]["endUtcExclusive"] = DEC20
+    msg["requirements"].append({"requirementKey": "line-2", "requiredUnits": 1, "evidenceIds": ["e-req", "e-dates"]})
+    for c in _slices_confirmed_1_overlapping_draft_2():
+        c["requirementKey"] = "line-2"
+        msg["candidatePlans"][1]["coverageClaims"].append(c)
+    plan = _run(msg)["plans"][1]
+    for s, e in ((DEC1, DEC5), (DEC5, DEC10), (DEC10, DEC20)):
+        used = sum(c["verifiedUnits"] + c["conditionalUnits"] for c in plan["coverage"]
+                   if c["interval"]["startUtc"] <= s and e <= c["interval"]["endUtcExclusive"])
+        assert used <= 1
+
+
+def test_review3_partially_returned_capacity_is_unknown_not_available():
+    # .NET sends a partially returned sub-rental only as a candidate (unknown): never counted.
+    msg = _two_plans(1, [], [_supplier("supplier-1-p1d", commitment="unknown")])
+    plan = _run(msg)["plans"][1]
+    assert _rows(plan) == [(DEC1, JAN30, 0, 0)]
+    assert plan["state"] == "insufficient_evidence"
+
+
+def test_not_offered_slice_does_not_add_a_misleading_reason_when_the_period_is_covered():
+    # Owned u1 verified all period + supplier slice only 1-8 Dec, need 2: 8 Dec-30 Jan is short -> infeasible with
+    # incomplete_coverage; 1-8 Dec is conditional. The slice outside its window is not reported as "unavailable".
+    plan = _run(_two_plans(2, [owned_claim("u1")], [_supplier(window=(DEC1, DEC8))]))["plans"][1]
+    assert _rows(plan) == [(DEC1, DEC8, 1, 1), (DEC8, JAN30, 1, 0)]
+    assert plan["state"] == "infeasible"
+    assert [r["code"] for r in plan["reasons"]] == ["supplier_unconfirmed", "incomplete_coverage"]

@@ -12,10 +12,11 @@ namespace EasyLift.Intelligence.Tests;
 /// P02 EL-W02-03: full preview path on the P02 fixtures (08_test_fixtures_p02.sql) with the real evaluator.
 /// TST-QT-0006 needs 2 units of the 80T category, 1-19 Jan 2027 (UAE days, 20 Jan exclusive).
 /// Hand calculation (independent of the code):
-///   owned: CR-11 free and selected (verified); CR-12 rented 1-14 Jan (free from 15 Jan, return pending)
+///   The line asks for a driver (WithDriver), and driver readiness is not read -> every unit is at best CONDITIONAL.
+///   owned: CR-11 free and selected; CR-12 rented 1-14 Jan (free from 15 Jan, return pending)
 ///          -> 1-14 Jan only 1 of 2 units -> owned plan INFEASIBLE.
-///   mixed: + CR-13 investor (same category, fit to confirm) and 1 supplier unit from 8 Jan (confirmed sub-rental,
-///          still conditional) -> every day 1 verified + 1 conditional -> mixed plan CONDITIONAL.
+///   mixed: + CR-13 investor and 1 supplier unit 8-24 Jan (confirmed sub-rental; draft SR-0002 is the same vehicle)
+///          -> every day 2 conditional units -> mixed plan CONDITIONAL.
 ///   CR-14 (C/O Sponsor) is listed as unsupported, never counted. SR-0003 is cancelled.
 /// Needs EASYLIFT_INTEL_READER_CS, EASYLIFT_EVALUATOR_URL and EVALUATOR_SERVICE_TOKEN.
 /// </summary>
@@ -59,10 +60,12 @@ public sealed class MixedPlanPreviewTests : IDisposable
         _provider.Dispose();
     }
 
-    private async Task<AssessmentResultDto> Preview()
+    private static readonly PreviewAccess Broad = new(true, true, true) { CanUseSupplierSupply = true, CanUseInvestorSupply = true };
+
+    private async Task<AssessmentResultDto> Preview(PreviewAccess? access = null)
     {
         var o = await _scope.ServiceProvider.GetRequiredService<IQuotationPreviewService>()
-            .PreviewAsync(Qt0006, Body, new PreviewAccess(true, true, true), CancellationToken.None);
+            .PreviewAsync(Qt0006, Body, access ?? Broad, CancellationToken.None);
         Assert.Equal(200, o.StatusCode);
         return Assert.IsType<AssessmentResultDto>(o.Body);
     }
@@ -80,10 +83,11 @@ public sealed class MixedPlanPreviewTests : IDisposable
         var first = owned.Coverage.First();
         Assert.Equal("2026-12-31T20:00:00Z", first.Interval.StartUtc);      // 1 Jan 00:00 UAE
         Assert.Equal("2027-01-14T20:00:00Z", first.Interval.EndUtcExclusive); // CR-12 free from 15 Jan
-        Assert.Equal((1, 0), (first.VerifiedUnits, first.ConditionalUnits));
+        Assert.Equal((0, 1), (first.VerifiedUnits, first.ConditionalUnits));   // driver to confirm -> conditional
+        Assert.Contains(owned.Reasons, x => x.Code == "driver_readiness_unconfirmed");
 
         Assert.Equal("conditional", mixed.State);
-        Assert.All(mixed.Coverage, c => Assert.Equal((2, 1, 1), (c.RequiredUnits, c.VerifiedUnits, c.ConditionalUnits)));
+        Assert.All(mixed.Coverage, c => Assert.Equal((2, 0, 2), (c.RequiredUnits, c.VerifiedUnits, c.ConditionalUnits)));
         Assert.Equal("2026-12-31T20:00:00Z", mixed.Coverage.First().Interval.StartUtc);
         Assert.Equal("2027-01-19T20:00:00Z", mixed.Coverage.Last().Interval.EndUtcExclusive);
     }
@@ -95,7 +99,8 @@ public sealed class MixedPlanPreviewTests : IDisposable
         var supplierEvidence = r.Evidence.Where(e => e.EvidenceId.StartsWith("e-supplier-", StringComparison.Ordinal)
                                                      && !e.EvidenceId.EndsWith("-fit", StringComparison.Ordinal)).ToList();
         var single = Assert.Single(supplierEvidence);   // SR-0001 + SR-0002 + supplier record = ONE capacity
-        Assert.Contains("1 unit(s)", single.Label);
+        Assert.Contains("8 Jan 2027 to 24 Jan 2027: 1 unit(s) from a confirmed sub-rental", single.Label);
+        Assert.DoesNotContain("more unit(s)", single.Label);                 // the draft SR-0002 adds nothing
         Assert.Contains("2 linked sub-rental records", single.Label);
     }
 
@@ -113,6 +118,30 @@ public sealed class MixedPlanPreviewTests : IDisposable
         var json = JsonSerializer.Serialize(await Preview(), IntelligenceJson.Options);
         foreach (var hidden in new[] { "TST Investor A", "TST Supplier", "TST-PLT-1111", "TST-SR-000", "90000000-0000-4000-8000-000000000001" })
             Assert.DoesNotContain(hidden, json);
+    }
+
+    [Fact]
+    public async Task Caller_without_supply_permissions_gets_the_owned_plan_only_and_it_does_not_depend_on_them()
+    {
+        var broad = await Preview();
+        var narrow = await Preview(new PreviewAccess(true, true, true));   // no sub-rental / investor permission
+
+        Assert.Equal(new[] { "plan-owned" }, narrow.Plans.Select(p => p.PlanKey));
+        Assert.DoesNotContain(narrow.Evidence, e => e.EvidenceId.StartsWith("e-supplier", StringComparison.Ordinal));
+        Assert.DoesNotContain(narrow.Evidence, e => e.Label.Contains("Investor", StringComparison.OrdinalIgnoreCase));
+        // The owned plan is the same for both callers (restricted sources do not change it).
+        Assert.Equal(JsonSerializer.Serialize(broad.Plans[0], IntelligenceJson.Options),
+                     JsonSerializer.Serialize(narrow.Plans[0], IntelligenceJson.Options));
+    }
+
+    [Fact]
+    public async Task Caller_with_investor_but_not_sub_rental_permission_gets_no_supplier_supply()
+    {
+        var r = await Preview(new PreviewAccess(true, true, true) { CanUseInvestorSupply = true });
+
+        Assert.Equal(new[] { "plan-owned", "plan-mixed" }, r.Plans.Select(p => p.PlanKey));
+        Assert.DoesNotContain(r.Evidence, e => e.EvidenceId.StartsWith("e-supplier", StringComparison.Ordinal));
+        Assert.Equal("conditional", r.Plans[1].State);    // CR-11 + CR-13 investor, both to confirm
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

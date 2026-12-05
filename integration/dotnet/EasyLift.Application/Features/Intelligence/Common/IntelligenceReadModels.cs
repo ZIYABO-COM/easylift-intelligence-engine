@@ -27,6 +27,12 @@ public sealed record QuotationLineSnapshot(
     string Description)
 {
     public bool IsChargeLine => !string.IsNullOrWhiteSpace(ChargeType);
+
+    // P02 (EL-W02-03) — optional, so the P01 constructor stays unchanged. Null = not set on the line.
+    /// <summary>The line asks for a driver / operator.</summary>
+    public bool? WithDriver { get; init; }
+    /// <summary>The line asks for CICPA site access.</summary>
+    public bool? WithCicpa { get; init; }
 }
 
 /// <summary>One equipment unit (crane, vehicle ...).</summary>

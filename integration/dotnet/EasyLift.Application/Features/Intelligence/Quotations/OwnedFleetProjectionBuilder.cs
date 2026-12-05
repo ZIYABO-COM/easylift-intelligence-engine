@@ -6,7 +6,18 @@ using EasyLift.Domain.Enums;
 namespace EasyLift.Application.Features.Intelligence.Quotations;
 
 /// <summary>What the signed-in reviewer may see (decides links and how much detail a label shows).</summary>
-public sealed record PreviewAccess(bool CanViewQuotations, bool CanViewRentalOrders, bool CanViewEquipment);
+public sealed record PreviewAccess(bool CanViewQuotations, bool CanViewRentalOrders, bool CanViewEquipment)
+{
+    /// <summary>
+    /// P02 (EL-W02-03): may supplier sub-rental capacity be used (Purchase.SubRentalOrders.View)? When false, sub-rentals
+    /// are not even read, so nothing about them can reach the evaluator or the answer. Default false (deny).
+    /// </summary>
+    public bool CanUseSupplierSupply { get; init; }
+
+    /// <summary>P02: may investor-owned units be used (Purchase.Investors.View)? When false they are left out before the
+    /// evaluator input is built. Default false (deny).</summary>
+    public bool CanUseInvestorSupply { get; init; }
+}
 
 /// <summary>Everything read from EasyLift for one preview (read-only snapshots).</summary>
 public sealed record PreviewFacts(
@@ -169,6 +180,24 @@ public static class OwnedFleetProjectionBuilder
 
                 if (required is null || named is null || !ctx.HasWindow) continue;
 
+                // P02: driver / CICPA requested on the line -> open prerequisite (pending) for every unit of this line.
+                var needs = LineNeeds.None;
+                if (line.WithDriver == true || line.WithCicpa == true)
+                {
+                    string? dEv = null, sEv = null;
+                    if (line.WithDriver == true)
+                    {
+                        dEv = $"e-driver-{n}";
+                        ctx.Add(dEv, "missing", $"Line {line.SortOrder} asks for a driver / operator. Driver readiness is not checked in this preview; Operations must confirm it.");
+                    }
+                    if (line.WithCicpa == true)
+                    {
+                        sEv = $"e-site-{n}";
+                        ctx.Add(sEv, "missing", $"Line {line.SortOrder} asks for CICPA site access. Site clearance is not checked in this preview; Operations must confirm it.");
+                    }
+                    needs = new LineNeeds(dEv, sEv);
+                }
+
                 // Candidates: the selected unit first, then owned units of the same category (by code).
                 var candidates = new List<(EquipmentSnapshot Unit, bool Named)> { (named, true) };
                 if (named.CategoryId is Guid cat)
@@ -189,12 +218,12 @@ public static class OwnedFleetProjectionBuilder
 
                 foreach (var (unit, isNamed) in candidates)
                 {
-                    var claim = BuildClaim(ctx, unit, isNamed, key, lineEv, reqEvidence, "owned");
+                    var claim = BuildClaim(ctx, unit, isNamed, key, lineEv, reqEvidence, "owned", needs);
                     if (claim is not null) claims.Add(claim);
                 }
 
                 if (facts.Supply is not null)
-                    AddOtherSupplyClaims(ctx, facts.Supply, named, key, lineEv, reqEvidence, otherClaims);
+                    AddOtherSupplyClaims(ctx, facts.Supply, named, key, lineEv, reqEvidence, needs, otherClaims);
             }
         }
 
@@ -275,11 +304,11 @@ public static class OwnedFleetProjectionBuilder
     /// <summary>P02: investor-owned units of the same category, and de-duplicated supplier capacity.</summary>
     private static void AddOtherSupplyClaims(
         BuildContext ctx, SupplySources supply, EquipmentSnapshot named, string key, string lineEv,
-        List<string> reqEvidence, List<CoverageClaimDto> into)
+        List<string> reqEvidence, LineNeeds needs, List<CoverageClaimDto> into)
     {
         // Investor-owned: the selected unit (if investor) first, then same-category investor units by code.
         var investors = new List<(EquipmentSnapshot Unit, bool Named)>();
-        if (named.IsInvestor) investors.Add((named, true));
+        if (named.IsInvestor && supply.InvestorUnits.Any(u => u.Id == named.Id)) investors.Add((named, true));
         if (named.CategoryId is Guid cat)
         {
             var same = supply.InvestorUnits
@@ -295,79 +324,108 @@ public static class OwnedFleetProjectionBuilder
         }
         foreach (var (unit, isNamed) in investors)
         {
-            var claim = BuildClaim(ctx, unit, isNamed, key, lineEv, reqEvidence, "investor_owned");
+            var claim = BuildClaim(ctx, unit, isNamed, key, lineEv, reqEvidence, "investor_owned", needs);
             if (claim is not null) into.Add(claim);
         }
 
-        // Supplier capacity of the same category (each capacity has one key, shared by all requirements).
+        // Supplier capacity of the same category: one claim per time slice and tier (committed / candidate).
         if (named.CategoryId is not Guid category) return;
         foreach (var cap in supply.SupplierCapacities.Where(c => c.CategoryId == category))
-        {
-            var claim = BuildSupplierClaim(ctx, cap, key);
-            if (claim is not null) into.Add(claim);
-        }
+            into.AddRange(BuildSupplierClaims(ctx, cap, key, needs));
     }
 
-    private static CoverageClaimDto? BuildSupplierClaim(BuildContext ctx, SupplierCapacity cap, string requirementKey)
+    /// <summary>
+    /// Supplier capacity as claims (Step 2 review §3). Every time slice of the capacity becomes its own supply key with
+    /// its own window, so capacity is only offered where its source records cover the WHOLE slice, and two slices never
+    /// overlap (no unit counted twice in a segment). Committed units: supplier gate pending (conditional at best).
+    /// Candidate units (draft / partially returned): supplier gate unknown, never counted as coverage.
+    /// The slice end day is not included (shorter reading, CVQ P02-A6).
+    /// </summary>
+    private static List<CoverageClaimDto> BuildSupplierClaims(BuildContext ctx, SupplierCapacity cap, string requirementKey, LineNeeds needs)
     {
         var ws = ctx.WindowStart!.Value;
         var we = ctx.WindowEnd!.Value;
         var capEv = "e-" + cap.Key;
-
-        var start = LocalMidnightUtc(BusinessDate(cap.StartUtc));
-        var end = cap.EndUtc is DateTime e ? LocalMidnightUtc(BusinessDate(e)) : we;   // end day not included (CVQ P02-A6)
-        var period = cap.EndUtc is DateTime e2
-            ? $"{Day(BusinessDate(start))} to {Day(BusinessDate(e2).AddDays(-1))} (end day {Day(BusinessDate(e2))} not counted)"
-            : $"from {Day(BusinessDate(start))}, no end date recorded";
-        var state = cap.State == SupplierCapacityState.Commitment
-            ? "a confirmed sub-rental; the supplier commitment and dates must still be confirmed by Procurement"
-            : "a draft sub-rental only; Procurement must confirm it before it can count";
-        var records = cap.SubRentalIds.Count == 1 ? "1 linked sub-rental record"
-            : $"{cap.SubRentalIds.Count} linked sub-rental records describing the same supply, counted once";
-        var match = cap.MatchingSupplierEquipmentIds.Count > 0 ? "; the matching supplier vehicle record is not counted again" : "";
-
-        if (cap.Units <= 0)
-        {
-            ctx.Add(capEv, "observed",
-                $"Supplier sub-rental (supplier not shown): quantity is not a whole number of units, so it is not counted ({records}).");
-            return null;
-        }
-        var unresolved = cap.QuantityUnresolved ? " Some quantities are not whole numbers and were not counted." : "";
-        ctx.Add(capEv, "observed",
-            $"Supplier sub-rental capacity (supplier not shown): {cap.Units} unit(s), {period}; {state}. Based on {records}{match}.{unresolved}");
-
-        var cs = Max(start, ws);
-        var ce = Min(end, we);
-        if (cs >= ce) return null;   // nothing inside the requested period; the evidence still says why
-
         var fitEv = $"e-{cap.Key}-fit";
-        ctx.Add(fitEv, "derived",
-            "The supplier sub-rental is for the same equipment category as the selected unit. Operations must confirm it fits.");
 
-        return new CoverageClaimDto
+        var parts = new List<string>();
+        var claims = new List<CoverageClaimDto>();
+        var n = 0;
+        foreach (var slice in cap.Slices)
         {
-            RequirementKey = requirementKey,
-            SupplyKey = cap.Key,
-            SupplyType = "supplier_sub_rental",
-            CapacityUnits = cap.Units,
-            CandidateWindow = Iv(cs, ce),
-            BlockedWindows = new(),
-            Gates = new List<GateDto>
-            {
-                new() { Code = "equipment_fit", State = "pending", EvidenceIds = new() { fitEv } },
-                new() { Code = "maintenance", State = "not_applicable", EvidenceIds = new() },
-                new() { Code = "driver", State = "not_applicable", EvidenceIds = new() },
-                new() { Code = "site", State = "not_applicable", EvidenceIds = new() },
-                new() { Code = "return_readiness", State = "not_applicable", EvidenceIds = new() },
-                new()
-                {
-                    Code = "supplier_commitment",
-                    State = cap.State == SupplierCapacityState.Commitment ? "pending" : "unknown",
-                    EvidenceIds = new() { capEv }
-                }
-            },
-            EvidenceIds = new() { capEv }
-        };
+            n++;
+            var start = LocalMidnightUtc(BusinessDate(slice.StartUtc));
+            var end = slice.EndUtc is DateTime e ? LocalMidnightUtc(BusinessDate(e)) : we;
+            var days = slice.EndUtc is DateTime e2
+                ? (BusinessDate(e2) > BusinessDate(slice.StartUtc)
+                    ? $"{Day(BusinessDate(slice.StartUtc))} to {Day(BusinessDate(e2).AddDays(-1))}"
+                    : $"{Day(BusinessDate(slice.StartUtc))} (less than a day)")
+                : $"from {Day(BusinessDate(slice.StartUtc))}, no end date recorded";
+            var what = new List<string>();
+            if (slice.CommittedUnits > 0) what.Add($"{slice.CommittedUnits} unit(s) from a confirmed sub-rental (still to be confirmed by Procurement)");
+            if (slice.CandidateUnits > 0) what.Add($"{slice.CandidateUnits} more unit(s) only on a draft or partly returned sub-rental (not counted)");
+            if (slice.QuantityUnresolved) what.Add("a quantity that is not a whole number of units (not counted)");
+            parts.Add($"{days}: {string.Join("; ", what)}");
+
+            var cs = Max(start, ws);
+            var ce = Min(end, we);
+            if (cs >= ce) continue;   // outside the requested period (or shorter than a day): shown, not offered
+
+            if (slice.CommittedUnits > 0)
+                claims.Add(SupplierClaim(ctx, requirementKey, $"{cap.Key}-p{n}c", slice.CommittedUnits, cs, ce, "pending", capEv, fitEv, needs));
+            if (slice.CandidateUnits > 0)
+                claims.Add(SupplierClaim(ctx, requirementKey, $"{cap.Key}-p{n}d", slice.CandidateUnits, cs, ce, "unknown", capEv, fitEv, needs));
+        }
+
+        var records = cap.SubRentalIds.Count == 1 ? "1 linked sub-rental record"
+            : $"{cap.SubRentalIds.Count} linked sub-rental records; records active at the same time are counted once";
+        var match = cap.MatchingSupplierEquipmentIds.Count > 0 ? "; the matching supplier vehicle record is not counted again" : "";
+        ctx.Add(capEv, "observed",
+            $"Supplier sub-rental capacity (supplier not shown) — {string.Join(" | ", parts)}. Based on {records}{match}. The sub-rental end day is not counted.");
+        if (claims.Count > 0)
+            ctx.Add(fitEv, "derived",
+                "The supplier sub-rental is for the same equipment category as the selected unit. Operations must confirm it fits.");
+        return claims;
+    }
+
+    private static CoverageClaimDto SupplierClaim(
+        BuildContext ctx, string requirementKey, string supplyKey, int units, DateTime cs, DateTime ce,
+        string supplierGate, string capEv, string fitEv, LineNeeds needs) => new()
+    {
+        RequirementKey = requirementKey,
+        SupplyKey = supplyKey,
+        SupplyType = "supplier_sub_rental",
+        CapacityUnits = units,
+        CandidateWindow = Iv(cs, ce),
+        BlockedWindows = new(),
+        Gates = new List<GateDto>
+        {
+            new() { Code = "equipment_fit", State = "pending", EvidenceIds = new() { fitEv } },
+            new() { Code = "maintenance", State = "not_applicable", EvidenceIds = new() },
+            needs.DriverGate(),
+            needs.SiteGate(),
+            new() { Code = "return_readiness", State = "not_applicable", EvidenceIds = new() },
+            new() { Code = "supplier_commitment", State = supplierGate, EvidenceIds = new() { capEv } }
+        },
+        EvidenceIds = new() { capEv }
+    };
+
+    /// <summary>
+    /// P02 EL-W02-03: what a quotation line asks for beyond the unit (fallback EL-D03: no driver or site data is read,
+    /// so a requested driver or CICPA access is an open prerequisite = pending, never verified).
+    /// Lines that do not ask (P01 fixtures: not set) keep the P01 gates (not_applicable).
+    /// </summary>
+    private sealed record LineNeeds(string? DriverEvidenceId, string? SiteEvidenceId)
+    {
+        public static readonly LineNeeds None = new(null, null);
+
+        public GateDto DriverGate() => DriverEvidenceId is null
+            ? new() { Code = "driver", State = "not_applicable", EvidenceIds = new() }
+            : new() { Code = "driver", State = "pending", EvidenceIds = new() { DriverEvidenceId } };
+
+        public GateDto SiteGate() => SiteEvidenceId is null
+            ? new() { Code = "site", State = "not_applicable", EvidenceIds = new() }
+            : new() { Code = "site", State = "pending", EvidenceIds = new() { SiteEvidenceId } };
     }
 
     private static string SourceName(VehicleSourceType t) => t switch
@@ -380,7 +438,7 @@ public static class OwnedFleetProjectionBuilder
 
     private static CoverageClaimDto? BuildClaim(
         BuildContext ctx, EquipmentSnapshot unit, bool isNamed, string requirementKey, string lineEv, List<string> reqEvidence,
-        string supplyType)
+        string supplyType, LineNeeds needs)
     {
         var investor = supplyType == "investor_owned";
         if (investor ? !unit.IsInvestor : !unit.IsOwned)
@@ -494,8 +552,8 @@ public static class OwnedFleetProjectionBuilder
             {
                 new() { Code = "equipment_fit", State = fitState, EvidenceIds = fitEvidence },
                 new() { Code = "maintenance", State = maintenanceState, EvidenceIds = new() { unitEv } },
-                new() { Code = "driver", State = "not_applicable", EvidenceIds = new() },
-                new() { Code = "site", State = "not_applicable", EvidenceIds = new() },
+                needs.DriverGate(),
+                needs.SiteGate(),
                 new() { Code = "return_readiness", State = returnState, EvidenceIds = returnEvidence.Distinct().ToList() },
                 new() { Code = "supplier_commitment", State = "not_applicable", EvidenceIds = new() }
             },

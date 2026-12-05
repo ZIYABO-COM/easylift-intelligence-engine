@@ -51,6 +51,10 @@ REASON_ACTION = {
 }
 
 VERIFIED, CONDITIONAL, UNKNOWN, UNAVAILABLE = "verified", "conditional", "unknown", "unavailable"
+# P02 (EL-W02-03): the segment lies outside the claim's candidate window. The supply is simply not offered there
+# (for example a supplier time slice that starts later). It is not counted and not used to explain a shortfall;
+# a shortfall without any offered unit still gives "incomplete_coverage".
+NOT_OFFERED = "not_offered"
 
 
 def _fmt(dt: datetime) -> str:
@@ -100,7 +104,7 @@ def _claim_in_segment(claim: dict, plan_type: str, s: datetime, e: datetime) -> 
     if cw is None:  # we do not know when this unit is free
         return _ClaimView(UNKNOWN, list(claim["evidenceIds"]), [("return_unconfirmed", list(claim["evidenceIds"]))])
     if s < parse_utc(cw["startUtc"]) or e > parse_utc(cw["endUtcExclusive"]):
-        return _ClaimView(UNAVAILABLE, list(claim["evidenceIds"]), [("incomplete_coverage", list(claim["evidenceIds"]))])
+        return _ClaimView(NOT_OFFERED, list(claim["evidenceIds"]))
 
     for b in claim["blockedWindows"]:  # half-open intervals overlap when each starts before the other ends
         if parse_utc(b["interval"]["startUtc"]) < e and s < parse_utc(b["interval"]["endUtcExclusive"]):
@@ -241,7 +245,8 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
     seg_states: list[str] = []
 
     for s, e in zip(points, points[1:]):
-        views = [(c, _claim_in_segment(c, plan["planType"], s, e)) for c in claims]
+        views = [(c, v) for c in claims
+                 for v in [_claim_in_segment(c, plan["planType"], s, e)] if v.status != NOT_OFFERED]
 
         # Order-independent allocation (review item R1-A): the best assignment of units to requirements
         # is found as a whole, not requirement by requirement, and inputs are sorted by their keys first.

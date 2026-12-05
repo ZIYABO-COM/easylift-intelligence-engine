@@ -122,10 +122,11 @@ public sealed class SupplyReadStoreTests : IDisposable
         Assert.Equal(Sr3, Assert.Single(s.ExcludedSubRentals).Id);         // cancelled
 
         var c = Assert.Single(s.SupplierCapacities);                         // SR-0001 + SR-0002 + supplier record = ONE
-        Assert.Equal(1, c.Units);
+        var slice = Assert.Single(c.Slices);
+        Assert.Equal(1, slice.CommittedUnits);                               // confirmed SR-0001
+        Assert.Equal(0, slice.CandidateUnits);                               // draft SR-0002 = same vehicle, adds nothing
         Assert.Equal(new[] { Sr1, Sr2 }.OrderBy(x => x), c.SubRentalIds);
         Assert.Equal(Sup11, Assert.Single(c.MatchingSupplierEquipmentIds));
-        Assert.Equal(SupplierCapacityState.Commitment, c.State);
     }
 
     [Fact]
@@ -136,6 +137,38 @@ public sealed class SupplyReadStoreTests : IDisposable
             db.Database.SqlQueryRaw<decimal>("SELECT \"UnitRate\" AS \"Value\" FROM \"SubRentalOrders\"").ToListAsync());
         await Assert.ThrowsAnyAsync<DbException>(() =>
             db.Database.SqlQueryRaw<string>("SELECT \"PartyName\" AS \"Value\" FROM \"EquipmentOwnershipShares\"").ToListAsync());
+    }
+
+    [Fact]
+    public async Task G_P02_09_reader_cannot_read_equipment_names_rates_or_quotation_totals()
+    {
+        // After 09_reader_grants_hardening_g_p02_09.sql: only the mapped columns of the P01 tables are readable.
+        var db = _scope.ServiceProvider.GetRequiredService<IntelligenceReadDbContext>();
+        foreach (var sql in new[]
+                 {
+                     "SELECT \"SourceReferenceName\" AS \"Value\" FROM \"Equipment\"",
+                     "SELECT CAST(\"PayableMonthlyRate\" AS text) AS \"Value\" FROM \"Equipment\"",
+                     "SELECT CAST(\"GrandTotal\" AS text) AS \"Value\" FROM \"Quotations\"",
+                     "SELECT CAST(\"UnitRate\" AS text) AS \"Value\" FROM \"QuotationLines\"",
+                     "SELECT CAST(\"GrandTotal\" AS text) AS \"Value\" FROM \"RentalOrders\""
+                 })
+            await Assert.ThrowsAnyAsync<DbException>(() => db.Database.SqlQueryRaw<string>(sql).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Every_column_the_read_model_maps_is_granted_to_the_reader()
+    {
+        // Guards G-P02-09: a column added to the model without a grant would fail at run time, so check it here.
+        var db = _scope.ServiceProvider.GetRequiredService<IntelligenceReadDbContext>();
+        var granted = (await db.Database.SqlQueryRaw<string>(
+                "SELECT table_name || '.' || column_name AS \"Value\" FROM information_schema.column_privileges " +
+                "WHERE grantee = current_user AND privilege_type = 'SELECT'").ToListAsync())
+            .ToHashSet(StringComparer.Ordinal);
+
+        var mapped = db.Model.GetEntityTypes()
+            .SelectMany(e => e.GetProperties().Select(p => $"{e.GetTableName()}.{p.GetColumnName()}"))
+            .ToList();
+        Assert.All(mapped, column => Assert.Contains(column, granted));
     }
 
     [Fact]
@@ -150,7 +183,7 @@ public sealed class SupplyReadStoreTests : IDisposable
             Assert.DoesNotContain(forbidden, sub);
         Assert.DoesNotContain("PartyName", Columns("EquipmentOwnershipShares"));
 
-        // Equipment has a table-level grant from P01 (G-P02-09): the model itself must not read names or money.
+        // Equipment: the model itself must not read names or money (and, after G-P02-09, the reader cannot either).
         var eq = Columns("Equipment");
         foreach (var forbidden in new[] { "SourceReferenceName", "PayableMonthlyRate", "MonthlyRentalRate" })
             Assert.DoesNotContain(forbidden, eq);

@@ -49,6 +49,9 @@ public sealed class SupplySourceProjectorTests
         Assert.Empty(s.SupplierCapacities);                // a supplier vehicle record alone is NOT capacity
     }
 
+    private static (DateTime, DateTime?, int, int) S(SupplierCapacitySlice x) => (x.StartUtc, x.EndUtc, x.CommittedUnits, x.CandidateUnits);
+    private static DateTime D(int m, int d) => new(2027, m, d, 0, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public void EL_T08_same_vehicle_linked_to_quotation_and_order_counts_once()
     {
@@ -57,9 +60,8 @@ public sealed class SupplySourceProjectorTests
             Sr(2, SubRentalOrderStatus.Draft, "tst plt 1111"));   // same plate, other spelling
 
         var c = Assert.Single(s.SupplierCapacities);
-        Assert.Equal(1, c.Units);
+        Assert.Equal((Jan8, (DateTime?)Jan25, 1, 0), S(Assert.Single(c.Slices)));   // 1 committed, no extra candidate
         Assert.Equal(2, c.SubRentalIds.Count);
-        Assert.Equal(SupplierCapacityState.Commitment, c.State);
         Assert.Equal("supplier-1", c.Key);
     }
 
@@ -68,7 +70,7 @@ public sealed class SupplySourceProjectorTests
     {
         var sr = Sr(1, SubRentalOrderStatus.Confirmed, "TST-PLT-1111");
         var c = Assert.Single(Project(null, sr, sr).SupplierCapacities);
-        Assert.Equal(1, c.Units);
+        Assert.Equal(1, Assert.Single(c.Slices).CommittedUnits);
         Assert.Single(c.SubRentalIds);
     }
 
@@ -79,19 +81,58 @@ public sealed class SupplySourceProjectorTests
         var s = Project(fleet, Sr(1, SubRentalOrderStatus.Confirmed, "TST-PLT-1111"));
 
         var c = Assert.Single(s.SupplierCapacities);
-        Assert.Equal(1, c.Units);                                     // not 2
+        Assert.Equal(1, Assert.Single(c.Slices).CommittedUnits);                // not 2
         Assert.Equal(fleet[0].Id, Assert.Single(c.MatchingSupplierEquipmentIds));
         Assert.Empty(s.OwnedUnits);
     }
 
     [Fact]
+    public void Review3_confirmed_1_overlapping_draft_2_never_gives_2_confirmed_units()
+    {
+        // Lead's example: confirmed 1 unit 1-10 Jan, draft 2 units 5-20 Jan (no plates).
+        var c = Assert.Single(Project(null,
+            Sr(1, SubRentalOrderStatus.Confirmed, null, qty: 1, start: D(1, 1), end: D(1, 10)),
+            Sr(2, SubRentalOrderStatus.Draft, null, qty: 2, start: D(1, 5), end: D(1, 20))).SupplierCapacities);
+
+        Assert.Equal(new[]
+        {
+            (D(1, 1), (DateTime?)D(1, 5), 1, 0),     // only the confirmed record
+            (D(1, 5), (DateTime?)D(1, 10), 1, 1),    // both: 1 committed + 1 extra candidate, never 2 committed
+            (D(1, 10), (DateTime?)D(1, 20), 0, 2)    // draft only: candidates, nothing committed
+        }, c.Slices.Select(S));
+    }
+
+    [Fact]
+    public void Review3_capacity_is_never_stretched_over_a_period_its_records_do_not_cover()
+    {
+        // Two confirmed records with a gap between them: no capacity in the gap.
+        var c = Assert.Single(Project(null,
+            Sr(1, SubRentalOrderStatus.Confirmed, "P1", start: D(1, 1), end: D(1, 5)),
+            Sr(2, SubRentalOrderStatus.Confirmed, "P1", start: D(1, 10), end: D(1, 15))).SupplierCapacities);
+        Assert.Equal(new[] { (D(1, 1), (DateTime?)D(1, 5), 1, 0), (D(1, 10), (DateTime?)D(1, 15), 1, 0) }, c.Slices.Select(S));
+    }
+
+    [Fact]
+    public void Review3_partially_returned_is_only_a_candidate()
+    {
+        var c = Assert.Single(Project(null, Sr(1, SubRentalOrderStatus.PartiallyReturned, null, qty: 3)).SupplierCapacities);
+        Assert.Equal((Jan8, (DateTime?)Jan25, 0, 3), S(Assert.Single(c.Slices)));
+    }
+
+    [Fact]
+    public void Mobilized_counts_as_committed()
+    {
+        var c = Assert.Single(Project(null, Sr(1, SubRentalOrderStatus.Mobilized, "P1")).SupplierCapacities);
+        Assert.Equal(1, Assert.Single(c.Slices).CommittedUnits);
+    }
+
+    [Fact]
     public void Overlapping_records_without_plates_are_not_added_together()
     {
-        // Two records, no plate, same supplier, same period: they MAY be the same supply -> the larger quantity only.
         var c = Assert.Single(Project(null,
             Sr(1, SubRentalOrderStatus.Confirmed, null, qty: 1),
-            Sr(2, SubRentalOrderStatus.Draft, null, qty: 2)).SupplierCapacities);
-        Assert.Equal(2, c.Units);
+            Sr(2, SubRentalOrderStatus.Confirmed, null, qty: 2)).SupplierCapacities);
+        Assert.Equal(2, Assert.Single(c.Slices).CommittedUnits);   // max, not 3
     }
 
     [Fact]
@@ -100,31 +141,27 @@ public sealed class SupplySourceProjectorTests
         var c = Assert.Single(Project(null,
             Sr(1, SubRentalOrderStatus.Confirmed, "TST-PLT-1111"),
             Sr(2, SubRentalOrderStatus.Confirmed, "TST-PLT-3333")).SupplierCapacities);
-        Assert.Equal(2, c.Units);
+        Assert.Equal(2, Assert.Single(c.Slices).CommittedUnits);
         Assert.Equal(new[] { "TSTPLT1111", "TSTPLT3333" }, c.PlateNumbers);
     }
 
     [Fact]
-    public void Different_suppliers_or_separate_periods_stay_separate()
+    public void Different_suppliers_stay_separate()
     {
-        var feb1 = new DateTime(2027, 2, 1, 0, 0, 0, DateTimeKind.Utc);
-        var feb10 = new DateTime(2027, 2, 10, 0, 0, 0, DateTimeKind.Utc);
         var s = Project(null,
             Sr(1, SubRentalOrderStatus.Confirmed, "TST-PLT-1111"),
-            Sr(2, SubRentalOrderStatus.Confirmed, "TST-PLT-1111", supplier: SupB),
-            Sr(3, SubRentalOrderStatus.Confirmed, "TST-PLT-1111", start: feb1, end: feb10));
-        Assert.Equal(3, s.SupplierCapacities.Count);
-        Assert.Equal(new[] { "supplier-1", "supplier-2", "supplier-3" }, s.SupplierCapacities.Select(c => c.Key));
+            Sr(2, SubRentalOrderStatus.Confirmed, "TST-PLT-1111", supplier: SupB));
+        Assert.Equal(new[] { "supplier-1", "supplier-2" }, s.SupplierCapacities.Select(c => c.Key));
     }
 
     [Fact]
-    public void Touching_records_are_merged_so_they_can_never_be_double_counted()
+    public void Back_to_back_records_of_the_same_vehicle_never_overlap()
     {
-        // Until P02-A6 says whether the ERP end date is included, touching periods are treated as one supply.
         var c = Assert.Single(Project(null,
-            Sr(1, SubRentalOrderStatus.Confirmed, null, start: Jan8, end: Jan25),
-            Sr(2, SubRentalOrderStatus.Confirmed, null, start: Jan25, end: Jan25.AddDays(5))).SupplierCapacities);
-        Assert.Equal(1, c.Units);
+            Sr(1, SubRentalOrderStatus.Confirmed, "P1", start: Jan8, end: Jan25),
+            Sr(2, SubRentalOrderStatus.Confirmed, "P1", start: Jan25, end: Jan25.AddDays(5))).SupplierCapacities);
+        Assert.All(c.Slices, x => Assert.Equal(1, x.CommittedUnits));
+        Assert.All(c.Slices.Zip(c.Slices.Skip(1)), p => Assert.True(p.First.EndUtc <= p.Second.StartUtc));
     }
 
     [Theory]
@@ -141,23 +178,31 @@ public sealed class SupplySourceProjectorTests
     [Fact]
     public void Actual_return_date_means_no_capacity()
     {
-        var s = Project(null, Sr(1, SubRentalOrderStatus.PartiallyReturned, "TST-PLT-1111", actualReturn: Jan8.AddDays(2)));
+        var s = Project(null, Sr(1, SubRentalOrderStatus.Mobilized, "TST-PLT-1111", actualReturn: Jan8.AddDays(2)));
         Assert.Empty(s.SupplierCapacities);
     }
 
     [Fact]
-    public void Draft_only_is_a_candidate_not_a_commitment()
+    public void Draft_only_gives_candidates_and_no_committed_units()
     {
         var c = Assert.Single(Project(null, Sr(2, SubRentalOrderStatus.Draft, "TST-PLT-1111")).SupplierCapacities);
-        Assert.Equal(SupplierCapacityState.Candidate, c.State);
+        Assert.Equal((Jan8, (DateTime?)Jan25, 0, 1), S(Assert.Single(c.Slices)));
     }
 
     [Fact]
     public void Fractional_quantity_is_unresolved_and_never_rounded_up()
     {
-        var c = Assert.Single(Project(null, Sr(1, SubRentalOrderStatus.Confirmed, null, qty: 1.5m)).SupplierCapacities);
-        Assert.True(c.QuantityUnresolved);
-        Assert.Equal(0, c.Units);
+        var slice = Assert.Single(Assert.Single(Project(null, Sr(1, SubRentalOrderStatus.Confirmed, null, qty: 1.5m)).SupplierCapacities).Slices);
+        Assert.True(slice.QuantityUnresolved);
+        Assert.Equal(0, slice.CommittedUnits + slice.CandidateUnits);
+    }
+
+    [Fact]
+    public void No_end_date_gives_an_open_slice()
+    {
+        var sr = Sr(1, SubRentalOrderStatus.Confirmed, "P1") with { RentalEndDateUtc = null, ExpectedReturnDateUtc = null };
+        var slice = Assert.Single(Assert.Single(Project(null, sr).SupplierCapacities).Slices);
+        Assert.Null(slice.EndUtc);
     }
 
     [Fact]

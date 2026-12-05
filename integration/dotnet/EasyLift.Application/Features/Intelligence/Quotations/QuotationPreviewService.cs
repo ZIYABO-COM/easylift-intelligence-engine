@@ -64,7 +64,7 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
                 var earlier = q.OriginalQuotationId is Guid earlierId
                     ? await _store.GetQuotationAsync(earlierId, inner)
                     : null;
-                return (q, await ReadFactsAsync(q, earlier, inner));
+                return (q, await ReadFactsAsync(q, earlier, access, inner));
             }, ct);
 
             var quote = snapshot.Quote;
@@ -109,7 +109,8 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
         }
     }
 
-    private async Task<PreviewFacts> ReadFactsAsync(QuotationSnapshot quote, QuotationSnapshot? earlier, CancellationToken ct)
+    private async Task<PreviewFacts> ReadFactsAsync(
+        QuotationSnapshot quote, QuotationSnapshot? earlier, PreviewAccess access, CancellationToken ct)
     {
         var lineUnitIds = quote.Lines.Concat(earlier?.Lines ?? Array.Empty<QuotationLineSnapshot>())
             .Where(l => !l.IsChargeLine && l.EquipmentId is not null)
@@ -130,8 +131,14 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
         // P02 (EL-W02-03): investor, supplier and unsupported units of the same categories, and the sub-rentals
         // linked to this quotation or its orders. Same snapshot transaction. Ownership shares are not read here
         // (not needed for coverage; identity stays hidden).
-        var fleet = await _supply.GetFleetUnitsInCategoriesAsync(categories, ct);
-        var subRentals = await _supply.GetSubRentalsForQuotationAsync(quote.Id, ct);
+        // Caller authorization BEFORE the evaluator input: a source the caller may not use is not read (sub-rentals)
+        // or is removed (investor units), so it cannot change any count, state, order, reason or link.
+        var fleet = (await _supply.GetFleetUnitsInCategoriesAsync(categories, ct))
+            .Where(u => access.CanUseInvestorSupply || !u.IsInvestor)
+            .ToList();
+        var subRentals = access.CanUseSupplierSupply
+            ? await _supply.GetSubRentalsForQuotationAsync(quote.Id, ct)
+            : Array.Empty<SubRentalSnapshot>();
         var supply = SupplySourceProjector.Project(fleet, subRentals, Array.Empty<OwnershipShareSnapshot>());
 
         var units = selected.Concat(sameCategory).Concat(supply.InvestorUnits)

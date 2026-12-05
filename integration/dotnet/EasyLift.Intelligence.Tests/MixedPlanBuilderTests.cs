@@ -94,7 +94,7 @@ public sealed class MixedPlanBuilderTests
         Assert.Equal("passed", Gate(investor, "return_readiness"));
 
         var supplier = mixed.CoverageClaims.Single(c => c.SupplyType == "supplier_sub_rental");
-        Assert.Equal("supplier-1", supplier.SupplyKey);
+        Assert.Equal("supplier-1-p1c", supplier.SupplyKey);               // capacity supplier-1, slice 1, committed
         Assert.Equal(1, supplier.CapacityUnits);
         Assert.Equal("pending", Gate(supplier, "supplier_commitment"));   // conditional, never verified (P02-A3)
         Assert.Equal("pending", Gate(supplier, "equipment_fit"));
@@ -237,5 +237,55 @@ public sealed class MixedPlanBuilderTests
         var b = Build(Quote(a.Id), new[] { a }, new[] { Sr(SubRentalOrderStatus.Confirmed, Utc(1, 1), Utc(2, 1), qty: 0.5m, plate: null) });   // no plate: nothing proves a vehicle
         Assert.Single(b.Input.CandidatePlans);
         Assert.Contains("not a whole number", b.Evidence.Single(e => e.EvidenceId == "e-supplier-1").Label);
+    }
+
+    [Fact]
+    public void Review3_confirmed_1_and_draft_2_become_slice_claims_that_never_overstate()
+    {
+        // Confirmed 1 unit 8-15 Jan, draft 2 units 12-25 Jan (no plates). Period 10-19 Jan.
+        var a = Unit("A");
+        var b = Build(Quote(a.Id), new[] { a }, new[]
+        {
+            Sr(SubRentalOrderStatus.Confirmed, Utc(1, 8), Utc(1, 15), qty: 1, plate: null),
+            Sr(SubRentalOrderStatus.Draft, Utc(1, 12), Utc(1, 25), qty: 2, plate: null)
+        });
+        var claims = Plan(b, "mixed").CoverageClaims.Where(c => c.SupplyType == "supplier_sub_rental")
+            .Select(c => (c.SupplyKey, c.CapacityUnits, Gate(c, "supplier_commitment"), c.CandidateWindow!.StartUtc, c.CandidateWindow!.EndUtcExclusive))
+            .ToList();
+
+        Assert.Equal(new[]
+        {
+            ("supplier-1-p1c", 1, "pending", "2027-01-09T20:00:00Z", "2027-01-11T20:00:00Z"),   // 10-11 Jan (cut to period)
+            ("supplier-1-p2c", 1, "pending", "2027-01-11T20:00:00Z", "2027-01-14T20:00:00Z"),   // 12-14 Jan: 1 committed
+            ("supplier-1-p2d", 1, "unknown", "2027-01-11T20:00:00Z", "2027-01-14T20:00:00Z"),   //           + 1 candidate
+            ("supplier-1-p3d", 2, "unknown", "2027-01-14T20:00:00Z", "2027-01-19T20:00:00Z")    // 15-19 Jan: draft only
+        }, claims);
+    }
+
+    [Fact]
+    public void Line_asking_for_driver_and_cicpa_makes_driver_and_site_pending_for_every_unit()
+    {
+        var a = Unit("A");
+        var inv = Unit("INV", VehicleSourceType.Investor);
+        var q = new QuotationSnapshot(Guid.NewGuid(), "QT-T", 0, QuotationStatus.Approved, QuotationType.Rental, null, Guid.NewGuid(),
+            new[] { new QuotationLineSnapshot(Guid.NewGuid(), 1, a.Id, 2, null, "80T crane") { WithDriver = true, WithCicpa = true } });
+        var b = Build(q, new[] { a, inv }, new[] { Sr(SubRentalOrderStatus.Confirmed, Utc(1, 1), Utc(2, 1)) });
+
+        var all = b.Input.CandidatePlans.SelectMany(p => p.CoverageClaims).ToList();
+        Assert.All(all, c => Assert.Equal("pending", Gate(c, "driver")));
+        Assert.All(all, c => Assert.Equal("pending", Gate(c, "site")));
+        Assert.Equal("missing", b.Evidence.Single(e => e.EvidenceId == "e-driver-1").Kind);
+        Assert.Equal("missing", b.Evidence.Single(e => e.EvidenceId == "e-site-1").Kind);
+    }
+
+    [Fact]
+    public void Line_without_driver_or_cicpa_keeps_the_P01_gates()
+    {
+        var a = Unit("A");
+        var b = Build(Quote(a.Id), new[] { a }, withSupply: false);
+        var claim = Assert.Single(Plan(b, "owned").CoverageClaims);
+        Assert.Equal("not_applicable", Gate(claim, "driver"));
+        Assert.Equal("not_applicable", Gate(claim, "site"));
+        Assert.DoesNotContain(b.Evidence, e => e.EvidenceId.StartsWith("e-driver", StringComparison.Ordinal));
     }
 }

@@ -90,6 +90,8 @@ internal sealed class QuotationLineRow
     public string? ChargeType { get; set; }
     public string Description { get; set; } = string.Empty;
     public bool IsDeleted { get; set; }
+    public bool? WithDriver { get; set; }   // P02
+    public bool? WithCICPA { get; set; }    // P02 (column name as in EasyLift)
 }
 
 internal sealed class EquipmentRow

@@ -229,7 +229,8 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
     if window is None:
         for r in requirements:
             reasons.add("dates_unverified", r["evidenceIds"])
-        return {**base, "state": "insufficient_evidence", "coverage": [], "reasons": reasons.to_list()}
+        return {**base, "state": "insufficient_evidence", "coverage": [], "reasons": reasons.to_list(),
+                "_usedSupplies": []}
 
     known_reqs = [r for r in requirements if r["requiredUnits"] is not None]
     for r in requirements:
@@ -243,6 +244,7 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
     # rows[requirementKey] = list of [start, end, verified, conditional, evidence]
     rows: dict[str, list[list[Any]]] = {r["requirementKey"]: [] for r in known_reqs}
     seg_states: list[str] = []
+    used_supplies: set[str] = set()      # P02 EL-W02-04: supplies this plan actually uses (for cost attribution)
 
     for s, e in zip(points, points[1:]):
         views = [(c, v) for c in claims
@@ -251,6 +253,7 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
         # Order-independent allocation (review item R1-A): the best assignment of units to requirements
         # is found as a whole, not requirement by requirement, and inputs are sorted by their keys first.
         used, coverable_all = _allocate(known_reqs, views)
+        used_supplies.update(key for (_, key), n in used.items() if n > 0)
 
         for r in known_reqs:
             need = r["requiredUnits"]
@@ -342,7 +345,8 @@ def _evaluate_plan(plan: dict, requirements: list[dict], window: dict | None,
         for code, ev in gaps:
             reasons.add(code, ev)
         state = "insufficient_evidence"
-    return {**base, "state": state, "coverage": coverage, "reasons": reasons.to_list()}
+    return {**base, "state": state, "coverage": coverage, "reasons": reasons.to_list(),
+            "_usedSupplies": sorted(used_supplies)}
 
 
 CRITICAL_SOURCES = ("requirements", "fleet", "driver_site")
@@ -361,39 +365,62 @@ def _critical_source_gaps(projections: list[dict], plan_type: str) -> list[tuple
     return gaps
 
 
-def _economics(msg: dict) -> dict[str, Any]:
+def _counted_components(plan: dict, used_supplies: list[str]) -> list[dict]:
+    """P02 EL-W02-04: the cost components that belong to this plan's result. A component whose obligationKey is a
+    supply key of the plan counts only if the plan really USES that supply (an offered but unused supplier costs
+    nothing). Any other obligation (transport, owned cost, ...) always counts."""
+    supply_keys = {c["supplyKey"] for c in plan["coverageClaims"]}
+    return [c for c in plan["costComponents"]
+            if c["obligationKey"] not in supply_keys or c["obligationKey"] in used_supplies]
+
+
+def _economics(msg: dict, used_by_plan: dict[str, list[str]] | None = None) -> dict[str, Any]:
+    """Economics (P02 EL-W02-04, EL-T10 / EL-S05):
+    - no cost components at all -> "unavailable" (P01: owned preview without costs);
+    - knownCosts = per plan, the sum of its VERIFIED counted components, only when they share one currency and tax
+      basis; a plan without any verified amount is left out (never a verified zero);
+    - missing -> material_cost_missing; assumed -> commercial_basis_unconfirmed; bases differ -> commercial_basis_unconfirmed;
+    - "comparable" only with an approved economic policy AND nothing missing or assumed AND one basis for all plans.
+      Without a policy the state is "insufficient_evidence": known subtotals are shown, no ranking is implied."""
+    used_by_plan = used_by_plan or {}
     plans = msg["candidatePlans"]
-    components = [(p["planKey"], c) for p in plans for c in p["costComponents"]]
-    limitations = _Reasons()
-    if not components:
+    if not any(p["costComponents"] for p in plans):
         return {"state": "unavailable", "knownCosts": [], "limitations": []}
 
-    for _, c in components:
-        if c["state"] == "missing":
-            limitations.add("material_cost_missing", c["evidenceIds"])
-        elif c["state"] == "assumed":
-            limitations.add("commercial_basis_unconfirmed", c["evidenceIds"])
-
-    if msg["policy"]["economicPolicyVersion"] is None or limitations.codes():
-        if msg["policy"]["economicPolicyVersion"] is None and not limitations.codes():
-            limitations.add("commercial_basis_unconfirmed", [])
-        return {"state": "insufficient_evidence", "knownCosts": [], "limitations": limitations.to_list()}
-
-    bases = {(c["amount"]["currency"], c["amount"]["taxBasis"]) for _, c in components}
-    if len(bases) != 1:
-        limitations.add("commercial_basis_unconfirmed", _unique([x for _, c in components for x in c["evidenceIds"]]))
-        return {"state": "insufficient_evidence", "knownCosts": [], "limitations": limitations.to_list()}
-    currency, tax = bases.pop()
+    limitations = _Reasons()
     known = []
+    all_bases: set[tuple[str, str]] = set()
     for p in plans:
-        mine = p["costComponents"]
-        if not mine:
+        counted = _counted_components(p, used_by_plan.get(p["planKey"], []))
+        for c in counted:
+            if c["state"] == "missing":
+                limitations.add("material_cost_missing", c["evidenceIds"])
+            elif c["state"] == "assumed":
+                limitations.add("commercial_basis_unconfirmed", c["evidenceIds"])
+        for c in counted:
+            if c["state"] == "verified" and c["amount"] is None:   # contradictory: treated as missing, never as zero
+                limitations.add("material_cost_missing", c["evidenceIds"])
+        verified = [c for c in counted if c["state"] == "verified" and c["amount"] is not None]
+        if not verified:
             continue
-        total = sum((Decimal(c["amount"]["amount"]) for c in mine), Decimal("0"))
+        bases = {(c["amount"]["currency"], c["amount"]["taxBasis"]) for c in verified}
+        if len(bases) != 1:
+            limitations.add("commercial_basis_unconfirmed", _unique([x for c in verified for x in c["evidenceIds"]]))
+            continue
+        all_bases |= bases
+        currency, tax = next(iter(bases))
+        total = sum((Decimal(c["amount"]["amount"]) for c in verified), Decimal("0"))
         known.append({"planKey": p["planKey"],
                       "knownCost": {"amount": format(total, "f"), "currency": currency, "taxBasis": tax},
-                      "evidenceIds": _unique([x for c in mine for x in c["evidenceIds"]])})
-    return {"state": "comparable", "knownCosts": known, "limitations": []}
+                      "evidenceIds": _unique([x for c in verified for x in c["evidenceIds"]])})
+
+    if len(all_bases) > 1:
+        limitations.add("commercial_basis_unconfirmed", _unique([x for k in known for x in k["evidenceIds"]]))
+    if msg["policy"]["economicPolicyVersion"] is None and not limitations.codes():
+        limitations.add("commercial_basis_unconfirmed", [])
+    state = "comparable" if msg["policy"]["economicPolicyVersion"] is not None and not limitations.codes() \
+        else "insufficient_evidence"
+    return {"state": state, "knownCosts": known, "limitations": limitations.to_list()}
 
 
 def _limitations(msg: dict) -> list[dict[str, Any]]:
@@ -432,6 +459,7 @@ def evaluate(msg: dict[str, Any]) -> dict[str, Any]:
     """Evaluate a validated evaluation_input and return an evaluation_result."""
     window = msg["serviceWindow"]
     plans = [_evaluate_plan(p, msg["requirements"], window, msg["projections"]) for p in msg["candidatePlans"]]
+    used_by_plan = {p["planKey"]: p.pop("_usedSupplies") for p in plans}   # internal only, never in the result
     known_requirements = [r for r in msg["requirements"] if r["requiredUnits"] is not None]
     state = "assessed" if window is not None and known_requirements else "insufficient_evidence"
     return {
@@ -442,7 +470,7 @@ def evaluate(msg: dict[str, Any]) -> dict[str, Any]:
         "ruleVersion": msg["policy"]["ruleVersion"],
         "assessmentState": state,
         "plans": plans,
-        "economics": _economics(msg),
+        "economics": _economics(msg, used_by_plan),
         "limitations": _limitations(msg),
         "nextAction": _next_action(plans),
     }

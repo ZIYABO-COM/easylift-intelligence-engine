@@ -15,7 +15,11 @@ public sealed record SupplierCapacitySlice(
     int CommittedUnits,
     int CandidateUnits,
     bool QuantityUnresolved,
-    IReadOnlyList<Guid> SubRentalIds);
+    IReadOnlyList<Guid> SubRentalIds)
+{
+    /// <summary>P02 (EL-W02-04): the Confirmed / Mobilized records behind CommittedUnits (for the supplier rate).</summary>
+    public IReadOnlyList<Guid> CommittedSubRentalIds { get; init; } = Array.Empty<Guid>();
+}
 
 /// <summary>
 /// All supplier capacity of ONE supplier for ONE equipment category, as consecutive time slices. Records that are
@@ -127,7 +131,10 @@ public static class SupplySourceProjector
                 from, to == DateTime.MaxValue ? null : to,
                 committed, Math.Max(0, total - committed),
                 active.Any(s => WholeQuantity(s) is null),
-                active.Select(s => s.Id).ToList());
+                active.Select(s => s.Id).ToList())
+            {
+                CommittedSubRentalIds = active.Where(IsCommitted).Select(s => s.Id).ToList()
+            };
             if (slice.CommittedUnits == 0 && slice.CandidateUnits == 0 && !slice.QuantityUnresolved) continue;
 
             // Join with the previous slice when nothing changes.

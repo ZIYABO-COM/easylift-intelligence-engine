@@ -217,6 +217,18 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
             currency);
     }
 
+    public async Task<IReadOnlyList<SubRentalRateSnapshot>> GetSubRentalRatesAsync(
+        IReadOnlyCollection<Guid> subRentalIds, CancellationToken ct)
+    {
+        if (subRentalIds.Count == 0) return Array.Empty<SubRentalRateSnapshot>();
+        var ids = subRentalIds.Distinct().ToList();
+        var rows = await _db.SubRentalRates.Where(r => ids.Contains(r.Id)).ToListAsync(ct);
+        return rows.OrderBy(r => r.Id).Select(r => new SubRentalRateSnapshot(r.Id, r.RateBasis, r.UnitRate, r.TaxPercent)).ToList();
+    }
+
+    public Task<string?> GetCompanyCurrencyAsync(CancellationToken ct)
+        => _db.CompanySettings.Where(s => !s.IsDeleted).OrderBy(s => s.Id).Select(s => s.Currency).FirstOrDefaultAsync(ct);
+
     private static EquipmentSnapshot ToSnapshot(EquipmentRow e) => new(
         e.Id, e.EquipmentCode, e.Name, e.CategoryId, e.SourceType, e.Status, e.IsActive)
     {

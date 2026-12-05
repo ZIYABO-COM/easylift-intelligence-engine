@@ -19,4 +19,8 @@ public interface IIntelligenceSupplyReadStore
 
     /// <summary>Ownership shares of these units (party type and percentage only).</summary>
     Task<IReadOnlyList<OwnershipShareSnapshot>> GetOwnershipSharesAsync(IReadOnlyCollection<Guid> equipmentIds, CancellationToken ct);
+
+    /// <summary>P02 (EL-W02-04): rate basis, unit rate and tax percent of these sub-rentals. Called only for callers
+    /// allowed to see costs (authorization before the read).</summary>
+    Task<IReadOnlyList<SubRentalRateSnapshot>> GetSubRentalRatesAsync(IReadOnlyCollection<Guid> subRentalIds, CancellationToken ct);
 }

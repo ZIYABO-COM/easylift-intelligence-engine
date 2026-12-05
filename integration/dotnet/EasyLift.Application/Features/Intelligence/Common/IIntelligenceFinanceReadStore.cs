@@ -8,4 +8,7 @@ namespace EasyLift.Application.Features.Intelligence.Common;
 public interface IIntelligenceFinanceReadStore
 {
     Task<CustomerReceivables> GetCustomerReceivablesAsync(Guid customerId, CancellationToken ct);
+
+    /// <summary>P02 (EL-W02-04): the company currency setting (null = none recorded).</summary>
+    Task<string?> GetCompanyCurrencyAsync(CancellationToken ct);
 }

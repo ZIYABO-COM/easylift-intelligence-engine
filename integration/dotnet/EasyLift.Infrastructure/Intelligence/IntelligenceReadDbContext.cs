@@ -31,6 +31,7 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<PaymentReceivedRow> PaymentsReceived => Set<PaymentReceivedRow>();
     internal DbSet<CreditNoteRow> CreditNotes => Set<CreditNoteRow>();
     internal DbSet<CompanySettingsRow> CompanySettings => Set<CompanySettingsRow>();
+    internal DbSet<SubRentalRateRow> SubRentalRates => Set<SubRentalRateRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,6 +79,15 @@ public sealed class IntelligenceReadDbContext : DbContext
             e.Property(x => x.Amount).HasPrecision(18, 2);
         });
         modelBuilder.Entity<CompanySettingsRow>(e => { e.ToTable("CompanySettings"); e.HasKey(x => x.Id); });
+        // P02 (EL-W02-04): the supplier rate columns are a SEPARATE, keyless read of SubRentalOrders, so the normal
+        // sub-rental read never selects money; this one runs only for callers allowed to see costs.
+        modelBuilder.Entity<SubRentalRateRow>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("SubRentalOrders");
+            e.Property(x => x.UnitRate).HasPrecision(18, 2);
+            e.Property(x => x.TaxPercent).HasPrecision(18, 2);
+        });
     }
 
     // Saving is never allowed in this context (the database user cannot write either).
@@ -232,4 +242,12 @@ internal sealed class CompanySettingsRow
     public Guid Id { get; set; }
     public string? Currency { get; set; }
     public bool IsDeleted { get; set; }
+}
+
+internal sealed class SubRentalRateRow
+{
+    public Guid Id { get; set; }
+    public RateBasis RateBasis { get; set; }
+    public decimal UnitRate { get; set; }
+    public decimal TaxPercent { get; set; }
 }

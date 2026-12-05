@@ -283,6 +283,30 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
 
       <ReasonList title="LIMITATIONS" reasons={otherLimitations} refs={refs} />
 
+      {result.economics.state !== 'unavailable' && (
+        <div data-testid="rental-decision-costs">
+          <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7785', margin: '12px 0 4px' }}>KNOWN COSTS (NOT A RANKING)</div>
+          {result.economics.knownCosts.length === 0
+            ? <div style={{ fontSize: 13 }}>No verified cost amount for any plan.</div>
+            : (
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                {result.economics.knownCosts.map((k) => (
+                  <li key={k.planKey}>
+                    {PLAN_TITLE[result.plans.find((p) => p.planKey === k.planKey)?.planType ?? ''] ?? k.planKey}:
+                    {' '}known so far {formatMoney(k.knownCost)}{refs(k.evidenceIds)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          {result.economics.state !== 'comparable' && (
+            <div style={{ fontSize: 12, color: '#6b7785', marginTop: 4 }}>
+              Costs are incomplete or not yet comparable, so no option is called cheaper.
+            </div>
+          )}
+          <ReasonList title="WHAT IS MISSING" reasons={result.economics.limitations} refs={refs} />
+        </div>
+      )}
+
       {result.customerExposure && (
         <div data-testid="rental-decision-exposure">
           <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7785', margin: '12px 0 4px' }}>CUSTOMER EXPOSURE (FACTS ONLY)</div>

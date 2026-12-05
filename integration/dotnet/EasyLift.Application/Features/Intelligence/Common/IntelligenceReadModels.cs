@@ -123,3 +123,7 @@ public sealed record CustomerReceivables(
     IReadOnlyList<PaymentSnapshot> Payments,
     IReadOnlyList<CreditNoteSnapshot> CreditNotes,
     string? CompanyCurrency);
+
+// ── P02 (EL-W02-04): supplier rate of a sub-rental (read only for callers allowed to see costs) ──
+
+public sealed record SubRentalRateSnapshot(Guid Id, RateBasis RateBasis, decimal UnitRate, decimal TaxPercent);

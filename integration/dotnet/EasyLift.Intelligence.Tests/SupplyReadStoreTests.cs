@@ -72,6 +72,14 @@ public sealed class SupplyReadStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Supplier_rate_of_the_fixture_sub_rental_is_read_separately()
+    {
+        var rates = await _supply.GetSubRentalRatesAsync(new[] { Sr1 }, CancellationToken.None);
+        var r = Assert.Single(rates);
+        Assert.Equal((RateBasis.Daily, 1500m, 5m), (r.RateBasis, r.UnitRate, r.TaxPercent));
+    }
+
+    [Fact]
     public void Both_interfaces_are_the_same_instance_so_reads_share_one_snapshot()
     {
         var main = _scope.ServiceProvider.GetRequiredService<IIntelligenceReadStore>();
@@ -148,7 +156,7 @@ public sealed class SupplyReadStoreTests : IDisposable
     {
         var db = _scope.ServiceProvider.GetRequiredService<IntelligenceReadDbContext>();
         await Assert.ThrowsAnyAsync<DbException>(() =>
-            db.Database.SqlQueryRaw<decimal>("SELECT \"UnitRate\" AS \"Value\" FROM \"SubRentalOrders\"").ToListAsync());
+            db.Database.SqlQueryRaw<decimal>("SELECT \"GrandTotal\" AS \"Value\" FROM \"SubRentalOrders\"").ToListAsync());
         await Assert.ThrowsAnyAsync<DbException>(() =>
             db.Database.SqlQueryRaw<string>("SELECT \"PartyName\" AS \"Value\" FROM \"EquipmentOwnershipShares\"").ToListAsync());
     }
@@ -180,7 +188,14 @@ public sealed class SupplyReadStoreTests : IDisposable
             .ToHashSet(StringComparer.Ordinal);
 
         var mapped = db.Model.GetEntityTypes()
-            .SelectMany(e => e.GetProperties().Select(p => $"{e.GetTableName()}.{p.GetColumnName()}"))
+            .SelectMany(e =>
+            {
+                // Table-mapped rows, and the keyless view-mapped rate row (P02 Step 4b) on the same table.
+                var store = e.GetTableName() is { } t
+                    ? Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(t, e.GetSchema())
+                    : Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.View(e.GetViewName()!, e.GetViewSchema());
+                return e.GetProperties().Select(p => $"{store.Name}.{p.GetColumnName(store)}");
+            })
             .ToList();
         Assert.All(mapped, column => Assert.Contains(column, granted));
     }

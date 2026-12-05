@@ -53,7 +53,10 @@ public sealed class IntelligenceQuotationsController : ControllerBase
             // P02 (EL-W02-04): exposure is withheld until the field scope is validated (CVQ P02-F5). The switch is
             // off by default; even when on, Finance.CustomerStatement.View is required.
             CanViewExposure = _configuration.GetValue<bool>("Intelligence:FieldScope:ExposureApproved")
-                              && HttpContext.HasPermission("Finance.CustomerStatement.View")
+                              && HttpContext.HasPermission("Finance.CustomerStatement.View"),
+            // P02 (EL-W02-04): costs withheld until the field scope is validated (CVQ P02-F4); switch off by default.
+            CanViewCosts = _configuration.GetValue<bool>("Intelligence:FieldScope:CostsApproved")
+                           && HttpContext.HasPermission("Finance.VendorBills.View")
         };
 
         var outcome = await service.PreviewAsync(quotationId, body, access, cancellationToken);

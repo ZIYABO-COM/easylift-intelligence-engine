@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using EasyLift.Application.Features.Intelligence.Common;
 using EasyLift.Application.Features.Intelligence.Contracts;
@@ -21,6 +22,10 @@ public sealed record PreviewAccess(bool CanViewQuotations, bool CanViewRentalOrd
     /// <summary>P02 (EL-W02-04): may customer exposure be read and shown? Default false. The controller sets it only when
     /// the field-scope approval switch is on AND the caller has Finance.CustomerStatement.View (CVQ P02-F5).</summary>
     public bool CanViewExposure { get; init; }
+
+    /// <summary>P02 (EL-W02-04): may supply costs (supplier rates, known-cost subtotals) be read and shown? Default false.
+    /// The controller sets it only when the approval switch is on AND the caller has Finance.VendorBills.View (P02-F4).</summary>
+    public bool CanViewCosts { get; init; }
 }
 
 /// <summary>Everything read from EasyLift for one preview (read-only snapshots).</summary>
@@ -39,7 +44,13 @@ public sealed record PreviewFacts(
 
     /// <summary>P02 (EL-W02-04): the customer's receivables. Null = not read (caller may not see exposure).</summary>
     public CustomerReceivables? Receivables { get; init; }
+
+    /// <summary>P02 (EL-W02-04): cost facts. Null = not read (caller may not see costs) -> no cost components at all.</summary>
+    public CostFacts? Costs { get; init; }
 }
+
+/// <summary>P02 (EL-W02-04): supplier rates of the committed sub-rentals, and the company currency (null = none recorded).</summary>
+public sealed record CostFacts(IReadOnlyDictionary<Guid, SubRentalRateSnapshot> SubRentalRates, string? CompanyCurrency);
 
 /// <summary>The evaluator input plus what .NET keeps to build the public answer.</summary>
 public sealed class BuiltAssessment
@@ -269,7 +280,7 @@ public static class OwnedFleetProjectionBuilder
             Policy = new EvaluationPolicyDto { RuleVersion = ContractVersions.Rule, EconomicPolicyVersion = null },
             ServiceWindow = window,
             Requirements = requirements,
-            CandidatePlans = Plans(claims, otherClaims),
+            CandidatePlans = Plans(ctx, facts.Costs, claims, otherClaims),
             Projections = new List<ProjectionDto>
             {
                 new() { Code = "requirements", State = "complete", ObservedAt = observedAt, EvidenceIds = new() { "e-quote" } },
@@ -279,7 +290,9 @@ public static class OwnedFleetProjectionBuilder
                 facts.Supply is null
                     ? new() { Code = "supplier", State = "not_applicable", ObservedAt = null, EvidenceIds = new() }
                     : new() { Code = "supplier", State = "complete", ObservedAt = observedAt, EvidenceIds = new() },
-                new() { Code = "commercial", State = "not_applicable", ObservedAt = null, EvidenceIds = new() }
+                facts.Costs is null
+                    ? new() { Code = "commercial", State = "not_applicable", ObservedAt = null, EvidenceIds = new() }
+                    : new() { Code = "commercial", State = "complete", ObservedAt = observedAt, EvidenceIds = new() }
             },
             Evidence = ctx.Evidence
                 .Select(e => new InternalEvidenceDto { EvidenceId = e.EvidenceId, Kind = e.Kind, ObservedAt = e.ObservedAt })
@@ -346,7 +359,7 @@ public static class OwnedFleetProjectionBuilder
     /// <summary>Contract money format: plain decimal, 2 places, invariant (for example 6000.00).</summary>
     public static string Amount(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero).ToString("0.00", Inv);
 
-    private static List<CandidatePlanDto> Plans(List<CoverageClaimDto> owned, List<CoverageClaimDto> other)
+    private static List<CandidatePlanDto> Plans(BuildContext ctx, CostFacts? costs, List<CoverageClaimDto> owned, List<CoverageClaimDto> other)
     {
         var plans = new List<CandidatePlanDto>
         {
@@ -358,8 +371,92 @@ public static class OwnedFleetProjectionBuilder
                 PlanKey = MixedPlanKey, PlanType = "mixed",
                 CoverageClaims = owned.Concat(other).ToList(), CostComponents = new()
             });
+        if (costs is not null && ctx.HasWindow)
+            foreach (var plan in plans) plan.CostComponents.AddRange(CostComponents(ctx, costs, plan));
         return plans;
     }
+
+    /// <summary>
+    /// P02 EL-W02-04 — cost components of one plan (CVQ fallbacks P02-D1..D6; only for callers allowed to see costs):
+    /// - transport: always MISSING (no structured source, D3);
+    /// - owned units: MISSING (no approved internal cost, D4);
+    /// - investor-owned unit: ASSUMED without an amount (owner payable is monthly; period conversion not approved, D6);
+    /// - supplier, committed slice only: VERIFIED = recorded daily rate x units x UAE days of the slice in the period,
+    ///   tax-exclusive (D2); weekly / monthly / custom rate, or different rates on the records -> ASSUMED without amount.
+    ///   The obligation is the slice's supply key, so the evaluator counts it only if the plan USES that supply.
+    ///   Candidate (draft) units never get a cost. Currency: company setting; none -> AED (ERP default); invalid -> ASSUMED.
+    /// No ranking: the economic policy version stays null (D5).
+    /// </summary>
+    private static List<JsonElement> CostComponents(BuildContext ctx, CostFacts costs, CandidatePlanDto plan)
+    {
+        var list = new List<JsonElement>();
+        var window = Iv(ctx.WindowStart!.Value, ctx.WindowEnd!.Value);
+
+        ctx.Add("e-cost-transport", "missing", "Transport / mobilisation cost: no structured source in EasyLift, so it is missing for every plan.");
+        list.Add(Cost("transport", "transport", "missing", window, null, "e-cost-transport"));
+
+        if (plan.CoverageClaims.Any(c => c.SupplyType == "owned"))
+        {
+            ctx.Add("e-cost-owned", "missing", "Owned-unit cost: no approved internal cost (depreciation, maintenance), so it is missing.");
+            list.Add(Cost("owned-cost", "owned-units", "missing", window, null, "e-cost-owned"));
+        }
+
+        foreach (var key in plan.CoverageClaims.Where(c => c.SupplyType == "investor_owned").Select(c => c.SupplyKey).Distinct().OrderBy(k => k, StringComparer.Ordinal))
+        {
+            ctx.Add("e-cost-investor", "derived",
+                "Investor-owned unit: the owner payable is a monthly amount; converting it to this period is not approved, so its cost is not added.");
+            list.Add(Cost($"{key}-payable", key, "assumed", window, null, "e-cost-investor"));
+        }
+
+        var setting = costs.CompanyCurrency?.Trim().ToUpperInvariant();
+        var currency = string.IsNullOrEmpty(setting) ? "AED" : setting;
+        var currencyOk = CurrencyCode.IsMatch(currency);
+
+        foreach (var claim in plan.CoverageClaims.Where(c => c.SupplyType == "supplier_sub_rental")
+                     .GroupBy(c => c.SupplyKey).Select(g => g.First()).OrderBy(c => c.SupplyKey, StringComparer.Ordinal))
+        {
+            if (!ctx.SupplierSlices.TryGetValue(claim.SupplyKey, out var info) || !info.Committed) continue;   // candidates: no cost
+            var evId = $"e-cost-{claim.SupplyKey}";
+            var rates = info.Slice.CommittedSubRentalIds
+                .Select(id => costs.SubRentalRates.TryGetValue(id, out var r) ? r : null).ToList();
+            var distinct = rates.Where(r => r is not null).Select(r => (r!.RateBasis, r.UnitRate, r.TaxPercent)).Distinct().ToList();
+            var days = (int)Math.Round((info.End - info.Start).TotalDays);
+            var period = $"{Day(BusinessDate(info.Start))} to {Day(BusinessDate(info.End).AddDays(-1))}";
+
+            if (rates.Any(r => r is null) || distinct.Count != 1 || !currencyOk)
+            {
+                ctx.Add(evId, "derived", $"Supplier rate for {period}: the records do not give one clear rate, so the cost is not added.");
+                list.Add(Cost($"{claim.SupplyKey}-rate", claim.SupplyKey, "assumed", claim.CandidateWindow, null, evId));
+                continue;
+            }
+            var (basis, rate, tax) = distinct[0];
+            if (basis != RateBasis.Daily)
+            {
+                ctx.Add(evId, "derived",
+                    $"Supplier rate for {period}: {currency} {Amount(rate)} per {basis.ToString().ToLowerInvariant()} period. Converting it to days is not approved, so the cost is not added.");
+                list.Add(Cost($"{claim.SupplyKey}-rate", claim.SupplyKey, "assumed", claim.CandidateWindow, null, evId));
+                continue;
+            }
+            var total = rate * info.Units * days;
+            var note = string.IsNullOrEmpty(setting) ? " No company currency is recorded; AED (the ERP default) is used." : string.Empty;
+            ctx.Add(evId, "observed",
+                $"Supplier cost if this supply is used, {period}: {currency} {Amount(rate)} per day x {info.Units} unit(s) x {days} day(s) = {currency} {Amount(total)}, excluding tax ({tax.ToString("0.##", Inv)}% recorded).{note}");
+            list.Add(Cost($"{claim.SupplyKey}-rate", claim.SupplyKey, "verified", claim.CandidateWindow,
+                new MoneyDto { Amount = Amount(total), Currency = currency, TaxBasis = "exclusive" }, evId));
+        }
+        return list;
+    }
+
+    private static JsonElement Cost(string costKey, string obligationKey, string state, IntervalDto? window, MoneyDto? amount, string evidenceId)
+        => JsonSerializer.SerializeToElement(new
+        {
+            costKey,
+            obligationKey,
+            state,
+            serviceWindow = window,
+            amount,
+            evidenceIds = new[] { evidenceId }
+        }, IntelligenceJson.Options);
 
     /// <summary>P02: investor-owned units of the same category, and de-duplicated supplier capacity.</summary>
     private static void AddOtherSupplyClaims(
@@ -432,7 +529,10 @@ public static class OwnedFleetProjectionBuilder
             if (cs >= ce) continue;   // outside the requested period (or shorter than a day): shown, not offered
 
             if (slice.CommittedUnits > 0)
+            {
+                ctx.SupplierSlices[$"{cap.Key}-p{n}c"] = (slice, true, slice.CommittedUnits, cs, ce);
                 claims.Add(SupplierClaim(ctx, requirementKey, $"{cap.Key}-p{n}c", slice.CommittedUnits, cs, ce, "pending", capEv, fitEv, needs));
+            }
             if (slice.CandidateUnits > 0)
                 claims.Add(SupplierClaim(ctx, requirementKey, $"{cap.Key}-p{n}d", slice.CandidateUnits, cs, ce, "unknown", capEv, fitEv, needs));
         }
@@ -709,6 +809,10 @@ public static class OwnedFleetProjectionBuilder
         public bool HasWindow => WindowStart is not null && WindowEnd is not null;
         public bool FleetTruncated { get; set; }
         public IReadOnlyList<PublicEvidenceDto> Evidence => _ordered;
+
+        /// <summary>P02 (EL-W02-04): supplier claim key -> its slice, tier, units and window (for the supplier cost).</summary>
+        public Dictionary<string, (SupplierCapacitySlice Slice, bool Committed, int Units, DateTime Start, DateTime End)> SupplierSlices { get; }
+            = new(StringComparer.Ordinal);
 
         public EquipmentSnapshot? Unit(Guid id) => _units.TryGetValue(id, out var u) ? u : null;
 

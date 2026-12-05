@@ -77,11 +77,13 @@ public static class EvaluationResultValidator
         }
         if (seenPlans.Count != sentPlans.Count) errors.Add("plans: not every plan that was sent was answered");
 
-        // 3. Economics: no costs were sent, so no amounts may come back.
+        // 3. Economics: no costs sent -> no amounts may come back; costs sent -> every amount must be reproducible
+        //    from the components .NET sent (P02 EL-W02-04): no invented amounts, no zero for missing data, no ranking.
         if (!EconomicsStates.Contains(result.Economics.State)) errors.Add($"economics.state '{result.Economics.State}'");
         var costsSent = input.CandidatePlans.Any(p => p.CostComponents.Count > 0);
         if (!costsSent && (result.Economics.KnownCosts.Count > 0 || result.Economics.State == "comparable"))
             errors.Add("economics: amounts returned although no costs were sent");
+        if (costsSent) CheckKnownCosts(errors, input, result);
         CheckReasons(errors, "economics", result.Economics.Limitations, evidence);
 
         // 4. Limitations and next action.
@@ -309,6 +311,96 @@ public static class EvaluationResultValidator
                 total += push;
             }
         }
+    }
+
+    /// <summary>
+    /// P02 EL-W02-04: each known cost must equal the sum of the plan's VERIFIED components for plan-level obligations
+    /// plus the verified components of SOME of its supplies (the ones the evaluator found in use), all in the stated
+    /// currency and tax basis. A plan without any verified amount may not appear (never a verified zero for missing
+    /// data). "comparable" needs an approved economic policy.
+    /// </summary>
+    private static void CheckKnownCosts(List<string> errors, EvaluationInput input, EvaluationResult result)
+    {
+        if (result.Economics.State == "comparable" && input.Policy.EconomicPolicyVersion is null)
+            errors.Add("economics: 'comparable' without an approved economic policy");
+
+        var sent = input.CandidatePlans.ToDictionary(p => p.PlanKey, StringComparer.Ordinal);
+        var evidence = input.Evidence.Select(e => e.EvidenceId).ToHashSet(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var cost in result.Economics.KnownCosts)
+        {
+            if (!TryReadPlanCost(cost, out var planKey, out var amount, out var currency, out var tax))
+            {
+                errors.Add("economics: unreadable knownCost");
+                continue;
+            }
+            var where = $"economics knownCost '{planKey}'";
+            if (!sent.TryGetValue(planKey, out var plan)) { errors.Add($"{where}: unknown planKey"); continue; }
+            if (cost.TryGetProperty("evidenceIds", out var ids) && ids.ValueKind == System.Text.Json.JsonValueKind.Array)
+                CheckEvidence(errors, where, ids.EnumerateArray().Select(x => x.GetString() ?? string.Empty), evidence);
+            else errors.Add($"{where}: evidenceIds missing");
+            if (!seen.Add(planKey)) errors.Add($"{where}: duplicate");
+
+            var supplyKeys = plan.CoverageClaims.Select(c => c.SupplyKey).ToHashSet(StringComparer.Ordinal);
+            var verified = plan.CostComponents.Select(ReadComponent)
+                .Where(c => c is { State: "verified", Amount: not null })
+                .Select(c => c!.Value).ToList();
+            if (verified.Count == 0) { errors.Add($"{where}: amount without any verified component"); continue; }
+            if (verified.Any(c => c.Currency != currency || c.TaxBasis != tax))
+                errors.Add($"{where}: currency or tax basis differs from the components");
+
+            var fixedPart = verified.Where(c => !supplyKeys.Contains(c.Obligation)).Sum(c => c.Amount!.Value);
+            var optional = verified.Where(c => supplyKeys.Contains(c.Obligation)).Select(c => c.Amount!.Value).ToList();
+            if (!ReachableTotal(fixedPart, optional, amount))
+                errors.Add($"{where}: amount does not match the verified components");
+        }
+    }
+
+    private static bool ReachableTotal(decimal fixedPart, List<decimal> optional, decimal target)
+    {
+        if (optional.Count > 16) return fixedPart + optional.Sum() == target;
+        for (var mask = 0; mask < 1 << optional.Count; mask++)
+        {
+            var sum = fixedPart;
+            for (var i = 0; i < optional.Count; i++) if ((mask & (1 << i)) != 0) sum += optional[i];
+            if (sum == target) return true;
+        }
+        return false;
+    }
+
+    private readonly record struct Component(string State, string Obligation, decimal? Amount, string? Currency, string? TaxBasis);
+
+    private static Component? ReadComponent(System.Text.Json.JsonElement c)
+    {
+        try
+        {
+            decimal? amount = null; string? currency = null, tax = null;
+            var a = c.GetProperty("amount");
+            if (a.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                amount = decimal.Parse(a.GetProperty("amount").GetString()!, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+                currency = a.GetProperty("currency").GetString();
+                tax = a.GetProperty("taxBasis").GetString();
+            }
+            return new Component(c.GetProperty("state").GetString()!, c.GetProperty("obligationKey").GetString()!, amount, currency, tax);
+        }
+        catch (Exception) { return null; }
+    }
+
+    private static bool TryReadPlanCost(System.Text.Json.JsonElement e, out string planKey, out decimal amount, out string currency, out string tax)
+    {
+        planKey = currency = tax = string.Empty;
+        amount = 0;
+        try
+        {
+            planKey = e.GetProperty("planKey").GetString()!;
+            var k = e.GetProperty("knownCost");
+            amount = decimal.Parse(k.GetProperty("amount").GetString()!, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            currency = k.GetProperty("currency").GetString()!;
+            tax = k.GetProperty("taxBasis").GetString()!;
+            return true;
+        }
+        catch (Exception) { return false; }
     }
 
     private static void CheckReasons(List<string> errors, string where, IEnumerable<ReasonDto> reasons, HashSet<string> evidence)

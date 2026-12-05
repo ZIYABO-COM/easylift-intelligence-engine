@@ -58,12 +58,21 @@ export interface AssessmentResult {
   serviceWindow: { dates: DateWindow; timezone: string; basis: string } | null;
   requirements: PublicRequirement[];
   plans: PublicPlan[];
-  economics: { state: string; knownCosts: unknown[]; limitations: PublicReason[] };
+  economics: Economics;
   limitations: PublicReason[];
   nextAction: { code: string; planKey: string | null; text: string; evidenceIds: string[] } | null;
   evidence: PublicEvidence[];
   /** P02 (EL-W02-04): present only for callers allowed to see it; absent is NOT zero. */
   customerExposure?: CustomerExposure;
+}
+
+/** P02 (EL-W02-04): known-cost subtotal of one plan (verified amounts only). Not a ranking. */
+export interface PlanCost { planKey: string; knownCost: Money; evidenceIds: string[]; }
+
+export interface Economics {
+  state: 'comparable' | 'insufficient_evidence' | 'unavailable';
+  knownCosts: PlanCost[];
+  limitations: PublicReason[];
 }
 
 /** Contract v1 money: decimal string (never a JS number, so nothing is rounded). */

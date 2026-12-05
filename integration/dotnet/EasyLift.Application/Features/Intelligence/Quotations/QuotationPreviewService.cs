@@ -154,7 +154,21 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
             ? await _finance.GetCustomerReceivablesAsync(quote.CustomerId, ct)
             : null;
 
-        return new PreviewFacts(quote, earlier, units, commitments, mobilizations) { Supply = supply, Receivables = receivables };
+        // P02 (EL-W02-04): supplier rates (committed records only) and the company currency, only for a caller allowed
+        // to see costs (not read otherwise -> no cost components -> economics "unavailable").
+        CostFacts? costs = null;
+        if (access.CanViewCosts)
+        {
+            var committedIds = supply.SupplierCapacities.SelectMany(c => c.Slices).SelectMany(s => s.CommittedSubRentalIds)
+                .Distinct().ToList();
+            var rates = await _supply.GetSubRentalRatesAsync(committedIds, ct);
+            costs = new CostFacts(rates.ToDictionary(r => r.Id), await _finance.GetCompanyCurrencyAsync(ct));
+        }
+
+        return new PreviewFacts(quote, earlier, units, commitments, mobilizations)
+        {
+            Supply = supply, Receivables = receivables, Costs = costs
+        };
     }
 
     private static bool TryParseRequest(

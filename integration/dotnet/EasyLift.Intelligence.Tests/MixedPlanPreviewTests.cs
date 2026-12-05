@@ -173,6 +173,43 @@ public sealed class MixedPlanPreviewTests : IDisposable
                      JsonSerializer.Serialize(with.Plans, IntelligenceJson.Options));
     }
 
+    // ── P02 EL-W02-04 part 2: costs on the fixtures (SR-0001: 1,500 per day, daily, 5% tax) ──
+
+    [Fact]
+    public async Task EL_T10_costs_on_fixtures_known_supplier_amount_missing_transport_no_ranking()
+    {
+        var r = await Preview(Broad with { CanViewCosts = true });
+
+        Assert.Equal("insufficient_evidence", r.Economics.State);           // transport / owned cost missing, no policy
+        Assert.Contains(r.Economics.Limitations, l => l.Code == "material_cost_missing");
+        // Hand calculation: supplier slice 8-19 Jan in the period = 12 days x 1,500 x 1 unit = 18,000.00.
+        Assert.Contains("= AED 18000.00", r.Evidence.Single(e => e.EvidenceId == "e-cost-supplier-1-p1c").Label);
+        foreach (var k in r.Economics.KnownCosts)                            // only if the mixed plan uses the supplier
+        {
+            Assert.Equal("plan-mixed", k.GetProperty("planKey").GetString());
+            Assert.Equal("18000.00", k.GetProperty("knownCost").GetProperty("amount").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Without_cost_permission_economics_is_unavailable_and_no_rate_is_shown()
+    {
+        var r = await Preview(Broad);
+        Assert.Equal("unavailable", r.Economics.State);
+        Assert.Empty(r.Economics.KnownCosts);
+        Assert.DoesNotContain(r.Evidence, e => e.EvidenceId.StartsWith("e-cost", StringComparison.Ordinal));
+        Assert.DoesNotContain("1500.00", JsonSerializer.Serialize(r, IntelligenceJson.Options));
+    }
+
+    [Fact]
+    public async Task Costs_do_not_change_coverage()
+    {
+        var without = await Preview(Broad);
+        var with = await Preview(Broad with { CanViewCosts = true });
+        Assert.Equal(JsonSerializer.Serialize(without.Plans, IntelligenceJson.Options),
+                     JsonSerializer.Serialize(with.Plans, IntelligenceJson.Options));
+    }
+
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

@@ -97,7 +97,7 @@ Independent oracles: EL-S01 (two units, mixed plan conditional), EL-S04 (dedup),
 | **Reader grants** | Lead / environment owner | — | **Blocks steps 2–4 data reads** until approved |
 | **Finance-approved examples** | Finance | Synthetic EL-S05/EL-S06 only | Real-data validation deferred |
 
-The questions are sent separately in `docs/P02/P02_Business_Decisions_Request.md`.
+The business questions are kept in the Customer Validation Queue: `docs/Customer_Validation_Queue/P02_Business_Questions.md` (index: `00_Consolidated_Customer_Agenda.md`).
 
 ## 9. Risks
 Supplier interest is conditional capacity; duplicated equipment or sub-rental records can inflate availability; missing transport, currency or tax basis can change ranking; workforce data must stay minimal; restricted values must not leak through ordering, counts or text. Each is covered by a planned negative test.

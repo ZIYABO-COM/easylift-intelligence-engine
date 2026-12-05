@@ -201,6 +201,14 @@ export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
   );
 }
 
+// P02: one title per plan type (the full side-by-side comparison comes in EL-W02-05).
+const PLAN_TITLE: Record<string, string> = {
+  owned: 'OWNED FLEET',
+  mixed: 'OWNED + INVESTOR + SUPPLIER',
+  investor_owned: 'INVESTOR-OWNED',
+  supplier_sub_rental: 'SUPPLIER SUB-RENTAL',
+};
+
 function AssessmentView({ result }: { result: AssessmentResult }) {
   const refNo = new Map(result.evidence.map((e, i) => [e.evidenceId, i + 1]));
   const refs = (ids: string[]) =>
@@ -241,7 +249,7 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
         return (
           <div key={p.planKey} style={{ marginTop: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7785' }}>OWNED FLEET</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7785' }}>{PLAN_TITLE[p.planType] ?? 'PLAN'}</span>
               <span data-testid="rental-decision-state"
                 style={{ background: s.bg, color: s.color, borderRadius: 4, padding: '2px 8px', fontSize: 12, fontWeight: 600 }}>
                 {s.label}

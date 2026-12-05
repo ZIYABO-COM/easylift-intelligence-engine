@@ -15,7 +15,7 @@ public interface IQuotationPreviewService
 }
 
 /// <summary>
-/// P01 owned-fleet quotation preview: check the request, read scoped facts with the read-only store,
+/// Quotation preview (P01 owned fleet; P02 adds investor and supplier supply as a mixed plan): check the request, read scoped facts with the read-only store,
 /// build the evaluator input, call the private evaluator, check the echo, and build the public answer.
 /// Transient: nothing is saved and no EasyLift record is changed.
 /// </summary>
@@ -24,15 +24,17 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
     public const int MaxScenarioDays = 366;
 
     private readonly IIntelligenceReadStore _store;
+    private readonly IIntelligenceSupplyReadStore _supply;
     private readonly IIntelligenceEvaluatorClient _evaluator;
     private readonly TimeProvider _clock;
     private readonly ILogger<QuotationPreviewService> _logger;
 
     public QuotationPreviewService(
-        IIntelligenceReadStore store, IIntelligenceEvaluatorClient evaluator,
+        IIntelligenceReadStore store, IIntelligenceSupplyReadStore supply, IIntelligenceEvaluatorClient evaluator,
         TimeProvider clock, ILogger<QuotationPreviewService> logger)
     {
         _store = store;
+        _supply = supply;
         _evaluator = evaluator;
         _clock = clock;
         _logger = logger;
@@ -125,12 +127,20 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
             .ToList();
         var sameCategory = await _store.GetOwnedUnitsInCategoriesAsync(categories, ct);
 
-        var units = selected.Concat(sameCategory).GroupBy(u => u.Id).Select(g => g.First()).ToList();
+        // P02 (EL-W02-03): investor, supplier and unsupported units of the same categories, and the sub-rentals
+        // linked to this quotation or its orders. Same snapshot transaction. Ownership shares are not read here
+        // (not needed for coverage; identity stays hidden).
+        var fleet = await _supply.GetFleetUnitsInCategoriesAsync(categories, ct);
+        var subRentals = await _supply.GetSubRentalsForQuotationAsync(quote.Id, ct);
+        var supply = SupplySourceProjector.Project(fleet, subRentals, Array.Empty<OwnershipShareSnapshot>());
+
+        var units = selected.Concat(sameCategory).Concat(supply.InvestorUnits)
+            .GroupBy(u => u.Id).Select(g => g.First()).ToList();
         var unitIds = units.Select(u => u.Id).ToList();
 
         var commitments = await _store.GetOrderCommitmentsAsync(unitIds, ct);
         var mobilizations = await _store.GetOpenMobilizationsAsync(unitIds, ct);
-        return new PreviewFacts(quote, earlier, units, commitments, mobilizations);
+        return new PreviewFacts(quote, earlier, units, commitments, mobilizations) { Supply = supply };
     }
 
     private static bool TryParseRequest(

@@ -48,7 +48,7 @@ Each returned known cost must be reproducible from what .NET sent: plan-level ve
 ## 8. Limitations
 
 - With today's fallbacks every real plan has a missing component (transport, owned cost) → never comparable; only verified supplier subtotals are shown.
-- The supplier amount assumes the supply is used for its whole slice in the period (a confirmed sub-rental is paid for its booked days).
+- The supplier amount assumes the supply is used for its whole slice in the period. Whether that is the real payable obligation is customer question **P02-D7**; until answered it is a derived amount, never a complete contractual cost or profitability.
 - Owner payable, vendor bills, fuel, Salik / Darb, driver cost: not read (D3).
 - SQL Server: cost / finance grants not prepared (G-P02-10).
 

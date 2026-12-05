@@ -454,7 +454,8 @@ public static class OwnedFleetProjectionBuilder
             var total = rate * info.Units * days;
             var note = string.IsNullOrEmpty(setting) ? " No company currency is recorded; AED (the ERP default) is used." : string.Empty;
             ctx.Add(evId, "observed",
-                $"Supplier cost if this supply is used, {period}: {currency} {Amount(rate)} per day x {info.Units} unit(s) x {days} day(s) = {currency} {Amount(total)}, excluding tax ({tax.ToString("0.##", Inv)}% recorded).{note}");
+                $"Derived supplier amount if this supply is used, {period}: {currency} {Amount(rate)} per day x {info.Units} unit(s) x {days} day(s) = {currency} {Amount(total)}, excluding tax ({tax.ToString("0.##", Inv)}% recorded). " +
+                $"Derived from the recorded rate and booked days; not a confirmed payable, contractual total or profitability (CVQ P02-D7).{note}");
             list.Add(Cost($"{claim.SupplyKey}-rate", claim.SupplyKey, "verified", claim.CandidateWindow,
                 new MoneyDto { Amount = Amount(total), Currency = currency, TaxBasis = "exclusive" }, evId));
         }

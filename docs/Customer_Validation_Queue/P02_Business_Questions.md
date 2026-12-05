@@ -257,6 +257,20 @@ Data-access approvals (former G1) are technical authorizations and are tracked i
 | Customer response | — |
 | Final disposition | — (pending customer discussion) |
 
+## P02-D7 (EL-D05)
+
+| Field | Value |
+|---|---|
+| Question ID / phase | P02-D7 / P02 (raised in the Step 4 review §4) |
+| Business question | Is a confirmed supplier sub-rental payable for its full booked period even if fewer days are used? How do several related sub-rental records (one linked to the quotation, one to its order, revisions) affect the payable obligation? |
+| ERP observation | `SubRentalOrder` has `RateBasis`, `UnitRate`, `Quantity`, `TaxPercent`, dates and optional quotation / sales-order / rental-order links; no payable schedule per day; vendor bills are separate. |
+| Responsible function | Finance, Procurement |
+| Current approved fallback | Derived amount = recorded daily rate × committed units × booked days inside the period, counted once per vehicle and only if the option uses that supply; shown as "known amount so far", never as complete contractual cost, confirmed payable or profitability; no ranking. |
+| Impact | Supplier amounts may differ from the final payable. |
+| Affects | Business acceptance |
+| Customer response | — |
+| Final disposition | — (pending customer discussion) |
+
 ## P02-E1 (EL-D06)
 
 | Field | Value |

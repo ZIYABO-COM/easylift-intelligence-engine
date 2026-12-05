@@ -31,6 +31,7 @@
 | P02-D4 | P02 | Internal cost of owned units | Finance | Business acceptance | Open |
 | P02-D5 | P02 | "Cheapest option" ranking policy | Finance, product owner | Business acceptance, Production release | Open |
 | P02-D6 | P02 | Rate-basis conversions | Finance | Business acceptance | Open |
+| P02-D7 | P02 | Supplier payable for the full booked period; effect of related sub-rental records | Finance, Procurement | Business acceptance | Open |
 | P02-E1 | P02 | Exposure = Customer Statement logic | Finance | Business acceptance | Open |
 | P02-E2 | P02 | Overdue clock and null due dates | Finance | Business acceptance | Open |
 | P02-E3 | P02 | Unallocated receipts / unapplied credits shown separately | Finance | Business acceptance | Open |
@@ -51,7 +52,7 @@
 | Product owner and access owner | P01-Q1, P01-Q2, P01-Q7, P02-F1–F6 |
 | Operations / site | P01-Q5, P01-Q6, P02-B1–B4, P02-C1, P02-C2 |
 | Procurement | P02-A1–A6 |
-| Finance | P02-D1–D6, P02-E1–E4, P02-G3 |
+| Finance | P02-D1–D7, P02-E1–E4, P02-G3 |
 | Release scope | P01-Q3, P01-Q4 |
 
 Later phases add `P03_Business_Questions.md`, `P04_…` and new rows here.

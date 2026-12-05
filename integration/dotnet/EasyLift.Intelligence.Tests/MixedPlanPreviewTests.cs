@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EasyLift.Application.Features.Intelligence.Common;
 using EasyLift.Application.Features.Intelligence.Contracts;
 using EasyLift.Application.Features.Intelligence.Quotations;
 using EasyLift.Infrastructure.Intelligence;
@@ -30,7 +31,10 @@ public sealed class MixedPlanPreviewTests : IDisposable
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
 
-    public MixedPlanPreviewTests()
+    public MixedPlanPreviewTests() => (_provider, _scope) = Create(null);
+
+    /// <summary>Builds the services; <paramref name="replace"/> can swap a read store (EL-T12 failure tests).</summary>
+    private static (ServiceProvider, IServiceScope) Create(Action<ServiceCollection>? replace)
     {
         var cs = Environment.GetEnvironmentVariable("EASYLIFT_INTEL_READER_CS");
         if (string.IsNullOrWhiteSpace(cs) || !cs.Contains("easylift_intel_test", StringComparison.OrdinalIgnoreCase))
@@ -50,8 +54,9 @@ public sealed class MixedPlanPreviewTests : IDisposable
         services.AddLogging();
         services.AddSingleton<TimeProvider>(new FixedClock(new DateTimeOffset(2026, 12, 3, 6, 0, 0, TimeSpan.Zero)));
         services.AddIntelligence(config, "PostgreSQL");
-        _provider = services.BuildServiceProvider();
-        _scope = _provider.CreateScope();
+        replace?.Invoke(services);
+        var provider = services.BuildServiceProvider();
+        return (provider, provider.CreateScope());
     }
 
     public void Dispose()
@@ -75,9 +80,14 @@ public sealed class MixedPlanPreviewTests : IDisposable
     {
         var r = await Preview();
 
-        Assert.Equal(new[] { "plan-owned", "plan-mixed" }, r.Plans.Select(p => p.PlanKey));
-        var owned = r.Plans[0];
-        var mixed = r.Plans[1];
+        Assert.Equal(new[] { "plan-owned", "plan-investor", "plan-supplier", "plan-mixed" }, r.Plans.Select(p => p.PlanKey));
+        var owned = r.Plans.Single(p => p.PlanKey == "plan-owned");
+        var mixed = r.Plans.Single(p => p.PlanKey == "plan-mixed");
+
+        // Step 3 review §4A: the single-source alternatives are shown separately (hand calculation: each has 1 unit
+        // for at most part of the period, so neither covers 2 units alone).
+        Assert.Equal("infeasible", r.Plans.Single(p => p.PlanKey == "plan-investor").State);
+        Assert.Equal("infeasible", r.Plans.Single(p => p.PlanKey == "plan-supplier").State);
 
         Assert.Equal("infeasible", owned.State);
         var first = owned.Coverage.First();
@@ -113,6 +123,19 @@ public sealed class MixedPlanPreviewTests : IDisposable
     }
 
     [Fact]
+    public async Task EL_T14_unsupported_unit_code_is_not_shown_without_equipment_permission()
+    {
+        // Step 3 review §4B.
+        var r = await Preview(new PreviewAccess(true, true, CanViewEquipment: false) { CanUseSupplierSupply = true, CanUseInvestorSupply = true });
+        var lim = Assert.Single(r.Limitations, l => l.Code == "unsupported_supply_class");
+        var ev = r.Evidence.Where(e => lim.EvidenceIds.Contains(e.EvidenceId)).ToList();
+        Assert.NotEmpty(ev);
+        Assert.All(ev, e => Assert.DoesNotContain("TST-CR-14", e.Label));
+        Assert.All(ev, e => Assert.Null(e.Href));
+        Assert.DoesNotContain("TST-CR-14", JsonSerializer.Serialize(r, IntelligenceJson.Options));
+    }
+
+    [Fact]
     public async Task Field_scope_no_supplier_or_investor_identity_in_the_answer()
     {
         var json = JsonSerializer.Serialize(await Preview(), IntelligenceJson.Options);
@@ -139,9 +162,9 @@ public sealed class MixedPlanPreviewTests : IDisposable
     {
         var r = await Preview(new PreviewAccess(true, true, true) { CanUseInvestorSupply = true });
 
-        Assert.Equal(new[] { "plan-owned", "plan-mixed" }, r.Plans.Select(p => p.PlanKey));
+        Assert.Equal(new[] { "plan-owned", "plan-investor", "plan-mixed" }, r.Plans.Select(p => p.PlanKey));
         Assert.DoesNotContain(r.Evidence, e => e.EvidenceId.StartsWith("e-supplier", StringComparison.Ordinal));
-        Assert.Equal("conditional", r.Plans[1].State);    // CR-11 + CR-13 investor, both to confirm
+        Assert.Equal("conditional", r.Plans.Single(p => p.PlanKey == "plan-mixed").State);    // CR-11 + CR-13, both to confirm
     }
 
     // ── P02 EL-W02-04: customer exposure on the finance fixtures (13_test_fixtures_p02_finance.sql) ──
@@ -184,9 +207,11 @@ public sealed class MixedPlanPreviewTests : IDisposable
         Assert.Contains(r.Economics.Limitations, l => l.Code == "material_cost_missing");
         // Hand calculation: supplier slice 8-19 Jan in the period = 12 days x 1,500 x 1 unit = 18,000.00.
         Assert.Contains("= AED 18000.00", r.Evidence.Single(e => e.EvidenceId == "e-cost-supplier-1-p1c").Label);
-        foreach (var k in r.Economics.KnownCosts)                            // only if the mixed plan uses the supplier
+        // The supplier-only plan must use the supplier -> its subtotal is always there; the mixed plan only if it uses it.
+        Assert.Contains(r.Economics.KnownCosts, k => k.GetProperty("planKey").GetString() == "plan-supplier");
+        foreach (var k in r.Economics.KnownCosts)
         {
-            Assert.Equal("plan-mixed", k.GetProperty("planKey").GetString());
+            Assert.Contains(k.GetProperty("planKey").GetString(), new[] { "plan-supplier", "plan-mixed" });
             Assert.Equal("18000.00", k.GetProperty("knownCost").GetProperty("amount").GetString());
         }
     }
@@ -208,6 +233,64 @@ public sealed class MixedPlanPreviewTests : IDisposable
         var with = await Preview(Broad with { CanViewCosts = true });
         Assert.Equal(JsonSerializer.Serialize(without.Plans, IntelligenceJson.Options),
                      JsonSerializer.Serialize(with.Plans, IntelligenceJson.Options));
+    }
+
+    // ── Step 3 review §4C / EL-T12: a FAILED read is not the same as MISSING business facts ──
+
+    [Fact]
+    public async Task EL_T12_failed_supply_read_gives_503_and_no_partial_answer()
+    {
+        var (provider, scope) = Create(s => s.AddScoped<IIntelligenceSupplyReadStore, FailingSupplyStore>());
+        using (provider)
+        using (scope)
+        {
+            var o = await scope.ServiceProvider.GetRequiredService<IQuotationPreviewService>()
+                .PreviewAsync(Qt0006, Body, Broad, CancellationToken.None);
+            Assert.Equal(503, o.StatusCode);
+            var problem = Assert.IsType<ProblemDto>(o.Body);
+            Assert.Equal("temporarily_unavailable", problem.Code);           // no plans, no zero, no "owned only" fallback
+        }
+    }
+
+    [Fact]
+    public async Task EL_T12_failed_finance_read_gives_503_not_a_zero_exposure()
+    {
+        var (provider, scope) = Create(s => s.AddScoped<IIntelligenceFinanceReadStore, FailingFinanceStore>());
+        using (provider)
+        using (scope)
+        {
+            var o = await scope.ServiceProvider.GetRequiredService<IQuotationPreviewService>()
+                .PreviewAsync(Qt0006, Body, Broad with { CanViewExposure = true }, CancellationToken.None);
+            Assert.Equal(503, o.StatusCode);
+            Assert.IsType<ProblemDto>(o.Body);
+        }
+    }
+
+    [Fact]
+    public async Task EL_T12_successful_read_with_missing_business_facts_gives_200_insufficient_evidence()
+    {
+        const string noDates = "{\"kind\":\"quotation_assessment_request\",\"schemaVersion\":\"1.0\",\"expectedRevision\":0}";
+        var o = await _scope.ServiceProvider.GetRequiredService<IQuotationPreviewService>()
+            .PreviewAsync(Qt0006, noDates, Broad, CancellationToken.None);
+        Assert.Equal(200, o.StatusCode);
+        var r = Assert.IsType<AssessmentResultDto>(o.Body);
+        Assert.Equal("insufficient_evidence", r.AssessmentState);
+        Assert.All(r.Plans, p => Assert.Equal("insufficient_evidence", p.State));
+    }
+
+    private sealed class FailingSupplyStore : IIntelligenceSupplyReadStore
+    {
+        private static Exception Fail() => new InvalidOperationException("simulated supply read failure");
+        public Task<IReadOnlyList<EquipmentSnapshot>> GetFleetUnitsInCategoriesAsync(IReadOnlyCollection<Guid> c, CancellationToken ct) => throw Fail();
+        public Task<IReadOnlyList<SubRentalSnapshot>> GetSubRentalsForQuotationAsync(Guid q, CancellationToken ct) => throw Fail();
+        public Task<IReadOnlyList<OwnershipShareSnapshot>> GetOwnershipSharesAsync(IReadOnlyCollection<Guid> e, CancellationToken ct) => throw Fail();
+        public Task<IReadOnlyList<SubRentalRateSnapshot>> GetSubRentalRatesAsync(IReadOnlyCollection<Guid> s, CancellationToken ct) => throw Fail();
+    }
+
+    private sealed class FailingFinanceStore : IIntelligenceFinanceReadStore
+    {
+        public Task<CustomerReceivables> GetCustomerReceivablesAsync(Guid c, CancellationToken ct) => throw new InvalidOperationException("simulated finance read failure");
+        public Task<string?> GetCompanyCurrencyAsync(CancellationToken ct) => throw new InvalidOperationException("simulated finance read failure");
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

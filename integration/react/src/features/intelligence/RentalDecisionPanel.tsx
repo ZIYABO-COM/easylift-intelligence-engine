@@ -204,7 +204,7 @@ export function RentalDecisionPanel({ quotationId, revisionNumber }: Props) {
 // P02: one title per plan type (the full side-by-side comparison comes in EL-W02-05).
 const PLAN_TITLE: Record<string, string> = {
   owned: 'OWNED FLEET',
-  mixed: 'OWNED + INVESTOR + SUPPLIER',
+  mixed: 'COMBINED (OWNED + OTHER SOURCES)',
   investor_owned: 'INVESTOR-OWNED',
   supplier_sub_rental: 'SUPPLIER SUB-RENTAL',
 };

@@ -51,3 +51,12 @@ Each returned known cost must be reproducible from what .NET sent: plan-level ve
 - The supplier amount assumes the supply is used for its whole slice in the period (a confirmed sub-rental is paid for its booked days).
 - Owner payable, vendor bills, fuel, Salik / Darb, driver cost: not read (D3).
 - SQL Server: cost / finance grants not prepared (G-P02-10).
+
+## 9. Step 3 review — carry-forward items handled in Step 4 (commit after `7605b9b`)
+
+| Item | Change | Proof |
+|---|---|---|
+| §4A Fulfilment comparison | Each supported source is now its own alternative: `plan-owned` (unchanged), `plan-investor` (investor-owned only), `plan-supplier` (supplier only), `plan-mixed` (combination). A source plan is sent only when that source has a claim in the period; nothing is invented. Costs are built per plan, so alternatives can be compared on known costs (no ranking). | `Review3_A_each_supported_source_is_its_own_alternative_and_nothing_is_invented`; fixtures: investor-only and supplier-only plans infeasible (1 unit each), mixed conditional; supplier-only plan always shows its 18,000.00 subtotal |
+| §4B Restricted evidence (EL-T14) | Unsupported-supply evidence shows the unit code and link only with `Operations.Equipment.View`; otherwise "A unit with a C/O Sponsor source …" | `EL_T14_unsupported_unit_code_is_not_shown_without_equipment_permission` |
+| §4C Source failure (EL-T12) | Behaviour verified, not changed: a **failed** source read (supply or finance) → 503 `temporarily_unavailable`, no plans, no zero, no silent owned-only fallback; a **successful** read with missing business facts → 200 `insufficient_evidence`. No source-level partial availability is claimed. | `EL_T12_failed_supply_read_gives_503_and_no_partial_answer`, `EL_T12_failed_finance_read_gives_503_not_a_zero_exposure`, `EL_T12_successful_read_with_missing_business_facts_gives_200_insufficient_evidence` |
+| §4D Customer questions | No new question; P02-A6 fallback unchanged. Cost / exposure visibility follows P02-F4 / F5 fallbacks (approval switches, default off). | — |

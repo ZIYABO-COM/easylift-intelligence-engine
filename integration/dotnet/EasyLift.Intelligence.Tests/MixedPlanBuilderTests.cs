@@ -74,7 +74,7 @@ public sealed class MixedPlanBuilderTests
         var ownedOnly = Build(q, new[] { a }, withSupply: false);
         var both = Build(q, new[] { a, inv }, new[] { Sr(SubRentalOrderStatus.Confirmed, Utc(1, 1), Utc(2, 1)) });
 
-        Assert.Equal(2, both.Input.CandidatePlans.Count);
+        Assert.Equal(new[] { "plan-owned", "plan-investor", "plan-supplier", "plan-mixed" }, both.Input.CandidatePlans.Select(p => p.PlanKey));
         Assert.Equal(Json(ownedOnly.Input.CandidatePlans[0]), Json(Plan(both, "owned")));
         Assert.Equal(OwnedFleetProjectionBuilder.MixedPlanKey, Plan(both, "mixed").PlanKey);
     }
@@ -287,5 +287,23 @@ public sealed class MixedPlanBuilderTests
         Assert.Equal("not_applicable", Gate(claim, "driver"));
         Assert.Equal("not_applicable", Gate(claim, "site"));
         Assert.DoesNotContain(b.Evidence, e => e.EvidenceId.StartsWith("e-driver", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Review3_A_each_supported_source_is_its_own_alternative_and_nothing_is_invented()
+    {
+        var a = Unit("A");
+        var inv = Unit("INV", VehicleSourceType.Investor);
+
+        var investorOnly = Build(Quote(a.Id), new[] { a, inv });
+        Assert.Equal(new[] { "owned", "investor_owned", "mixed" }, investorOnly.Input.CandidatePlans.Select(p => p.PlanType));
+        Assert.All(Plan(investorOnly, "investor_owned").CoverageClaims, c => Assert.Equal("investor_owned", c.SupplyType));
+
+        var supplierOnly = Build(Quote(a.Id), new[] { a }, new[] { Sr(SubRentalOrderStatus.Confirmed, Utc(1, 1), Utc(2, 1)) });
+        Assert.Equal(new[] { "owned", "supplier_sub_rental", "mixed" }, supplierOnly.Input.CandidatePlans.Select(p => p.PlanType));
+        Assert.All(Plan(supplierOnly, "supplier_sub_rental").CoverageClaims, c => Assert.Equal("supplier_sub_rental", c.SupplyType));
+
+        var ownedOnly = Build(Quote(a.Id), new[] { a });
+        Assert.Equal(new[] { "owned" }, ownedOnly.Input.CandidatePlans.Select(p => p.PlanType));
     }
 }

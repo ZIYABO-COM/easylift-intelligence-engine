@@ -96,6 +96,8 @@ public static class OwnedFleetProjectionBuilder
     public const string FleetPartialEvidenceId = "e-fleet-partial";
     public const string PlanKey = "plan-owned";
     public const string MixedPlanKey = "plan-mixed";
+    public const string InvestorPlanKey = "plan-investor";
+    public const string SupplierPlanKey = "plan-supplier";
     private static readonly TimeSpan UaeOffset = TimeSpan.FromHours(4);   // the UAE has no daylight saving
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -262,8 +264,11 @@ public static class OwnedFleetProjectionBuilder
                 foreach (var u in unsupported)
                 {
                     var id = $"e-unsupported-{++n2}";
+                    // Step 3 review §4B (EL-T14): the unit code only for callers who may view equipment details.
                     ctx.Add(id, "observed",
-                        $"Unit {u.EquipmentCode} ({SourceName(u.SourceType)} source) is in a requested category. This kind of supply is not assessed yet and is not counted.",
+                        access.CanViewEquipment
+                            ? $"Unit {u.EquipmentCode} ({SourceName(u.SourceType)} source) is in a requested category. This kind of supply is not assessed yet and is not counted."
+                            : $"A unit with a {SourceName(u.SourceType)} source is in a requested category. This kind of supply is not assessed yet and is not counted.",
                         access.CanViewEquipment ? $"/equipment/{u.Id}" : null);
                     ids.Add(id);
                 }
@@ -361,10 +366,19 @@ public static class OwnedFleetProjectionBuilder
 
     private static List<CandidatePlanDto> Plans(BuildContext ctx, CostFacts? costs, List<CoverageClaimDto> owned, List<CoverageClaimDto> other)
     {
+        // Step 3 review §4A: every SUPPORTED alternative is its own plan, so the options can be told apart:
+        // owned only (P01, unchanged), investor-owned only, supplier only, and the combination (mixed). A source plan is
+        // sent only when that source has a claim inside the period; nothing is invented.
         var plans = new List<CandidatePlanDto>
         {
             new() { PlanKey = PlanKey, PlanType = "owned", CoverageClaims = owned, CostComponents = new() }
         };
+        var investor = other.Where(c => c.SupplyType == "investor_owned").ToList();
+        var supplier = other.Where(c => c.SupplyType == "supplier_sub_rental").ToList();
+        if (investor.Count > 0)
+            plans.Add(new CandidatePlanDto { PlanKey = InvestorPlanKey, PlanType = "investor_owned", CoverageClaims = investor, CostComponents = new() });
+        if (supplier.Count > 0)
+            plans.Add(new CandidatePlanDto { PlanKey = SupplierPlanKey, PlanType = "supplier_sub_rental", CoverageClaims = supplier, CostComponents = new() });
         if (other.Count > 0)
             plans.Add(new CandidatePlanDto
             {

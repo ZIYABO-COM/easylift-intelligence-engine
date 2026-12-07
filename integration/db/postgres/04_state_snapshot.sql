@@ -1,5 +1,9 @@
 -- P01 EL-T17: read-only snapshot of the ERP state, taken before and after a series of previews.
--- Run as the read-only reader (easylift_intel_reader) on the DISPOSABLE database easylift_intel_test.
+-- Run on the DISPOSABLE database easylift_intel_test as postgres in a READ-ONLY session
+-- (PGOPTIONS=-c default_transaction_read_only=on) with ON_ERROR_STOP, as p01_step6_regression.ps1 does.
+-- P03 F-P03-06: it must NOT run as easylift_intel_reader. Since the G-P02-09 column grants the reader cannot read whole
+-- rows, the query fails, and without ON_ERROR_STOP psql still exits 0 - the EL-T17 rows were silently omitted.
+-- Historical note: the P02 Step 6 runtime reports ran it as the reader and therefore contain no EL-T17 rows.
 -- Output: one line per table: table | row count | md5 of every row (ordered by Id),
 --         plus one line with the database-wide write counters (inserted | updated + deleted rows).
 SELECT 'Quotations' AS t, count(*) AS n, md5(coalesce(string_agg(x::text, '|' ORDER BY x."Id"), '')) AS h FROM "Quotations" x

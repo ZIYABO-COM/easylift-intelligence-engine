@@ -44,8 +44,37 @@ public sealed class QuotationPreviewService : IQuotationPreviewService
 
     public async Task<PreviewOutcome> PreviewAsync(Guid quotationId, string requestBody, PreviewAccess access, CancellationToken ct)
     {
+        // P03 F-P03-01 (EL-T25): every outcome is logged once with its correlation ID, status, outcome code and duration.
+        // Only these values are logged: never the request body, amounts, names, tokens or other business facts.
         var correlationId = Guid.NewGuid();
+        var started = _clock.GetTimestamp();
+        try
+        {
+            var outcome = await PreviewCoreAsync(quotationId, requestBody, access, correlationId, ct);
+            _logger.LogInformation(
+                "Intelligence preview {CorrelationId} finished: status {StatusCode}, outcome {Outcome}, {ElapsedMs} ms.",
+                correlationId, outcome.StatusCode, OutcomeCode(outcome), (long)_clock.GetElapsedTime(started).TotalMilliseconds);
+            return outcome;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            _logger.LogInformation(
+                "Intelligence preview {CorrelationId} cancelled by the caller after {ElapsedMs} ms.",
+                correlationId, (long)_clock.GetElapsedTime(started).TotalMilliseconds);
+            throw;
+        }
+    }
 
+    private static string OutcomeCode(PreviewOutcome outcome) => outcome.Body switch
+    {
+        ProblemDto p => p.Code,
+        AssessmentResultDto r => r.AssessmentState,
+        _ => "unknown"
+    };
+
+    private async Task<PreviewOutcome> PreviewCoreAsync(
+        Guid quotationId, string requestBody, PreviewAccess access, Guid correlationId, CancellationToken ct)
+    {
         // 1. Request shape and limits -> 400
         if (!TryParseRequest(requestBody, out var request, out var start, out var end, out var error))
             return Problem(400, correlationId, "invalid_request", error);

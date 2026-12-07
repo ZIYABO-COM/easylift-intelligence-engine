@@ -5,7 +5,10 @@
 # In every mode: the existing ERP quotation API keeps working, and the ERP state is unchanged (EL-T17).
 # Secrets come only from environment variables:
 #   EL_TEST_ADMIN_EMAIL, EL_TEST_ADMIN_PASSWORD   test admin of the disposable database
-#   EASYLIFT_INTEL_READER_PW                      password of easylift_intel_reader (for the read-only snapshot)
+#   EL_PG_ADMIN_PW                                password of postgres on the disposable database, used ONLY for the
+#                                                 EL-T17 state snapshot in a READ-ONLY session (P03 F-P03-06: since the
+#                                                 G-P02-09 column grants the reader cannot read whole rows, and the
+#                                                 snapshot had silently returned nothing)
 param(
   [Parameter(Mandatory = $true)][ValidateSet("on", "evaluator-down", "feature-off")][string]$Mode,
   [string]$ApiBase = "http://localhost:5160/api",
@@ -17,7 +20,7 @@ param(
   [string]$ReportPrefix = "step6_regression"
 )
 $ErrorActionPreference = "Stop"
-foreach ($v in "EL_TEST_ADMIN_EMAIL", "EL_TEST_ADMIN_PASSWORD", "EASYLIFT_INTEL_READER_PW") {
+foreach ($v in "EL_TEST_ADMIN_EMAIL", "EL_TEST_ADMIN_PASSWORD", "EL_PG_ADMIN_PW") {
   if (-not [Environment]::GetEnvironmentVariable($v)) { throw "STOP: set `$env:$v first" }
 }
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
@@ -32,12 +35,16 @@ function Check($id, $what, $expected, $actual) {
 }
 
 function Snapshot {
-  $env:PGPASSWORD = $env:EASYLIFT_INTEL_READER_PW
-  $lines = & $Psql -h localhost -p 5432 -U easylift_intel_reader -d easylift_intel_test -At -F "|" -f $snapshotSql
-  Remove-Item Env:PGPASSWORD
-  if ($LASTEXITCODE -ne 0) { throw "STOP: snapshot query failed" }
+  # Read-only session (PGOPTIONS) and stop on the first error (ON_ERROR_STOP), so a failed snapshot can never pass silently.
+  $env:PGPASSWORD = $env:EL_PG_ADMIN_PW
+  $env:PGOPTIONS = "-c default_transaction_read_only=on"
+  $lines = & $Psql -h localhost -p 5432 -U postgres -d easylift_intel_test -v ON_ERROR_STOP=1 -At -F "|" -f $snapshotSql
+  $code = $LASTEXITCODE
+  Remove-Item Env:PGPASSWORD; Remove-Item Env:PGOPTIONS
+  if ($code -ne 0) { throw "STOP: snapshot query failed (psql exit code $code)" }
   $map = [ordered]@{}
-  foreach ($l in $lines) { $p = $l.Split("|"); $map[$p[0]] = "$($p[1])|$($p[2])" }
+  foreach ($l in $lines) { $p = $l.Split("|"); if ($p.Count -ge 3) { $map[$p[0]] = "$($p[1])|$($p[2])" } }
+  if ($map.Count -ne 7) { throw "STOP: snapshot returned $($map.Count) of 7 lines" }
   $map
 }
 
@@ -115,13 +122,14 @@ if ($Mode -eq "on") {
 Start-Sleep -Seconds 12
 Check "R9" "Existing ERP quotation API (GET /quotations/{id}) after" 200 (ErpGet $qt1)
 $after = Snapshot
+Check "T17n" "EL-T17 snapshot lines before / after" "7/7" "$($before.Count)/$($after.Count)"
 foreach ($k in $before.Keys) { Check "T17" "EL-T17 unchanged: $k (rows|checksum)" $before[$k] $after[$k] }
 
 # 6. Report.
 $failed = @($results | Where-Object { $_.Result -ne "Pass" }).Count
 $md = @("# P01 Step 6 regression - mode ``$Mode``", "",
   "- **Run:** $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')",
-  "- **API:** $ApiBase (disposable database ``easylift_intel_test``); snapshot as ``easylift_intel_reader`` (read-only)",
+  "- **API:** $ApiBase (disposable database ``easylift_intel_test``); EL-T17 snapshot as ``postgres`` in a read-only session (``default_transaction_read_only=on``, ``ON_ERROR_STOP``)",
   "- **Requests:** $Repeat repeated + $Parallel concurrent previews of TST-QT-0001$(if ($Mode -eq 'on') { ', plus no-dates, stale-revision, TST-QT-0005, invalid-body, unknown-quotation and invalid-dates cases' })",
   "- **Summary:** $($results.Count - $failed) passed, $failed failed", "",
   "| ID | Check | Expected | Actual | Result |", "|---|---|---|---|---|")

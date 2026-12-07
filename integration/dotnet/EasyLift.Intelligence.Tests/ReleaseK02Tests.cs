@@ -7,6 +7,7 @@ using EasyLift.Application.Features.Intelligence.Quotations;
 using EasyLift.Infrastructure.Intelligence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace EasyLift.Intelligence.Tests;
@@ -33,7 +34,7 @@ public sealed class ReleaseK02Tests
 
     // ── helpers ────────────────────────────────────────────────────────────────
 
-    private static (ServiceProvider Provider, IServiceScope Scope) Create(bool realDatabase, Action<IServiceCollection>? overrides)
+    private static (ServiceProvider Provider, IServiceScope Scope) Create(bool realDatabase, Action<IServiceCollection>? overrides, ILoggerProvider? logs = null)
     {
         var cs = realDatabase
             ? Environment.GetEnvironmentVariable("EASYLIFT_INTEL_READER_CS")
@@ -50,7 +51,7 @@ public sealed class ReleaseK02Tests
         }).Build();
 
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(b => { if (logs is not null) b.AddProvider(logs); });
         services.AddSingleton<TimeProvider>(new FixedClock(new DateTimeOffset(2026, 12, 3, 6, 0, 0, TimeSpan.Zero)));
         services.AddIntelligence(config, "PostgreSQL");
         overrides?.Invoke(services);                       // later registrations win
@@ -211,6 +212,63 @@ public sealed class ReleaseK02Tests
         }
     }
 
+    // ── EL-T25 / F-P03-01: every outcome is logged once with its correlation ID, and nothing else ──
+
+    [Fact]
+    public async Task EL_T25_every_outcome_is_logged_with_its_correlation_id_and_no_request_content()
+    {
+        var logs = new CapturingLoggerProvider();
+        var counter = new CallCounter();
+        var (provider, scope) = Create(realDatabase: false, s => ReplaceDownstreamWithTraps(s, counter), logs);
+        using (provider)
+        using (scope)
+        {
+            var bad = await Preview(scope, "{\"kind\":\"quotation_assessment_request\",\"schemaVersion\":\"2.0\",\"expectedRevision\":0}", FullAccess);
+            var hidden = await Preview(scope, ValidBody, new PreviewAccess(false, true, true));
+            var failed = await Preview(scope, ValidBody, FullAccess);     // first downstream call hits a trap -> 503
+
+            foreach (var (outcome, status, code) in new[] { (bad, 400, "invalid_request"), (hidden, 404, "not_found"), (failed, 503, "temporarily_unavailable") })
+            {
+                Assert.Equal(status, outcome.StatusCode);
+                var id = Assert.IsType<ProblemDto>(outcome.Body).CorrelationId.ToString();
+                var line = Assert.Single(logs.Lines, l => l.Level == LogLevel.Information && l.Text.Contains(id));
+                Assert.Contains($"status {status}", line.Text);
+                Assert.Contains($"outcome {code}", line.Text);
+            }
+        }
+
+        foreach (var l in logs.Lines)
+        {
+            Assert.DoesNotContain("quotation_assessment_request", l.Text);     // no request body
+            Assert.DoesNotContain("2027-01-10", l.Text);                       // no scenario content
+            Assert.DoesNotContain(TestServiceToken, l.Text);                   // no token
+        }
+    }
+
+    [Fact]
+    public async Task EL_T25_success_is_logged_with_its_correlation_id()
+    {
+        var url = Environment.GetEnvironmentVariable("EASYLIFT_EVALUATOR_URL");
+        var token = Environment.GetEnvironmentVariable("EVALUATOR_SERVICE_TOKEN");
+        Assert.False(string.IsNullOrWhiteSpace(url), "Set EASYLIFT_EVALUATOR_URL");
+        Assert.False(string.IsNullOrWhiteSpace(token), "Set EVALUATOR_SERVICE_TOKEN");
+
+        var logs = new CapturingLoggerProvider();
+        var (provider, scope) = Create(realDatabase: true,
+            s => s.AddSingleton(Client(new HttpClientHandler(), url!, token!)), logs);
+        using (provider)
+        using (scope)
+        {
+            var ok = await Preview(scope, ValidBody, FullAccess);
+            Assert.Equal(200, ok.StatusCode);
+            var r = Assert.IsType<AssessmentResultDto>(ok.Body);
+            var line = Assert.Single(logs.Lines, l => l.Level == LogLevel.Information && l.Text.Contains(r.CorrelationId.ToString()));
+            Assert.Contains("status 200", line.Text);
+            Assert.Contains($"outcome {r.AssessmentState}", line.Text);
+            Assert.DoesNotContain(token!, line.Text);
+        }
+    }
+
     // ── test doubles ───────────────────────────────────────────────────────────
 
     private static void ReplaceDownstreamWithTraps(IServiceCollection s, CallCounter counter)
@@ -276,6 +334,26 @@ public sealed class ReleaseK02Tests
                     throw new HttpRequestException("simulated connection failure");
                 default:
                     return await base.SendAsync(request, ct);
+            }
+        }
+    }
+
+    private sealed record LogLine(LogLevel Level, string Text);
+
+    private sealed class CapturingLoggerProvider : ILoggerProvider
+    {
+        private readonly List<LogLine> _lines = new();
+        public IReadOnlyList<LogLine> Lines { get { lock (_lines) return _lines.ToList(); } }
+        public ILogger CreateLogger(string categoryName) => new Capture(this);
+        public void Dispose() { }
+
+        private sealed class Capture(CapturingLoggerProvider owner) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                lock (owner._lines) owner._lines.Add(new LogLine(logLevel, formatter(state, exception)));
             }
         }
     }

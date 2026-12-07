@@ -11,7 +11,10 @@ param(
   [string]$ApiBase = "http://localhost:5160/api",
   [int]$Repeat = 20,
   [int]$Parallel = 10,
-  [string]$Psql = "C:\Program Files\PostgreSQL\18\bin\psql.exe"
+  [string]$Psql = "C:\Program Files\PostgreSQL\18\bin\psql.exe",
+  # P02 Step 6: the same runtime regression is repeated at P02 closure; the report can go to another evidence folder.
+  [string]$EvidenceDir = "docs\P01\evidence",
+  [string]$ReportPrefix = "step6_regression"
 )
 $ErrorActionPreference = "Stop"
 foreach ($v in "EL_TEST_ADMIN_EMAIL", "EL_TEST_ADMIN_PASSWORD", "EASYLIFT_INTEL_READER_PW") {
@@ -19,7 +22,7 @@ foreach ($v in "EL_TEST_ADMIN_EMAIL", "EL_TEST_ADMIN_PASSWORD", "EASYLIFT_INTEL_
 }
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $snapshotSql = Join-Path $root "integration\db\postgres\04_state_snapshot.sql"
-$outFile = Join-Path $root "docs\P01\evidence\step6_regression_$Mode.md"
+$outFile = Join-Path $root (Join-Path $EvidenceDir "$($ReportPrefix)_$Mode.md")
 $qt1 = "40000000-0000-4000-8000-000000000001"
 $qt5 = "40000000-0000-4000-8000-000000000005"
 $results = New-Object System.Collections.Generic.List[object]

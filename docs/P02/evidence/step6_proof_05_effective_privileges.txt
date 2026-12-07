@@ -1,0 +1,68 @@
+﻿--- 1. Role attributes
+        rolname        | rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls | rolinherit | rolcanlogin 
+-----------------------+----------+---------------+-------------+----------------+--------------+------------+-------------
+ easylift_intel_reader | f        | f             | f           | f              | f            | f          | t
+(1 row)
+
+--- 2. Role memberships (expected: none)
+ member_of 
+-----------
+(0 rows)
+
+--- 3. Session settings
+      database       |         login         | read_only_default 
+---------------------+-----------------------+-------------------
+ easylift_intel_test | easylift_intel_reader | on
+(1 row)
+
+--- 4. Tables the reader can read (expected: exactly the 6 intelligence tables)
+ table_name 
+------------
+(0 rows)
+
+--- 4b. Column-level read access (P02: only the granted columns of SubRentalOrders and EquipmentOwnershipShares)
+        table_name        |                                                                                                                                    readable_columns                                                                                                                                    
+--------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CompanySettings          | Currency, Id, IsDeleted
+ CreditNotes              | Amount, CustomerId, Id, InvoiceId, IsApplied, IsDeleted, Status
+ Equipment                | CategoryId, EquipmentCode, Id, IsActive, IsDeleted, Name, PlateNumber, SourceSupplierId, SourceType, Status
+ EquipmentOwnershipShares | EquipmentId, Id, IsDeleted, PartyType, SharePercentage
+ Invoices                 | CustomerId, DueDate, GrandTotal, Id, InvoiceDate, IsDeleted, Status
+ Mobilizations            | DemobilizationDate, EquipmentId, Id, IsDeleted, MobilizationDate, RentalOrderId, Status
+ PaymentsReceived         | Amount, CustomerId, Id, InvoiceId, IsDeleted
+ QuotationLines           | ChargeType, Description, EquipmentId, Id, IsDeleted, Quantity, QuotationId, SortOrder, WithCICPA, WithDriver
+ Quotations               | CustomerId, Id, IsDeleted, OriginalQuotationId, QuotationNumber, QuotationType, RevisionNumber, Status
+ RentalOrderLines         | EquipmentId, Id, IsDeleted, RentalOrderId
+ RentalOrders             | Id, IsDeleted, OrderNumber, PlannedReturnDate, QuotationId, RentalEndDate, RentalStartDate, Status
+ SubRentalOrders          | ActualReturnDate, DriverIncluded, EquipmentCategoryId, ExpectedReturnDate, Id, IsDeleted, LinkedQuotationId, LinkedRentalOrderId, LinkedSalesOrderId, PlateNumber, Quantity, RateBasis, RentalEndDate, RentalStartDate, Status, SubRentalOrderNumber, SupplierId, TaxPercent, UnitRate
+(12 rows)
+
+--- 5. Tables with ANY write privilege (expected: none)
+ table_name | can_insert | can_update | can_delete | can_truncate 
+------------+------------+------------+------------+--------------
+(0 rows)
+
+--- 6. Schema and database level
+ can_create_in_public | can_create_schema | can_create_temp_tables 
+----------------------+-------------------+------------------------
+ f                    | f                 | t
+(1 row)
+
+--- 7. Databases the reader can connect to (expected: only the intelligence database; others need REVOKE CONNECT ... FROM PUBLIC by the environment owner, see R2-A)
+              datname               
+------------------------------------
+ ErpDemoDb
+ GYMBINARY
+ GYMBINARY_BACKUP
+ GYMBINARY_TEST
+ easylift_intel_test
+ easylift_migration_test
+ easylift_restore_test
+ easyliftdb_copy
+ easyliftdb_phase4_relational_test
+ easyliftdb_phase5_concurrency_test
+ easyliftdb_test_verify
+ postgres
+ template1
+(13 rows)
+

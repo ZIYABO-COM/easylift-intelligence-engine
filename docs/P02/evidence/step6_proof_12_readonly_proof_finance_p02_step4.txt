@@ -1,0 +1,67 @@
+﻿Pager usage is off.
+--- 1. Allowed: granted columns (must work)
+ invoices 
+----------
+        4
+(1 row)
+
+ receipts 
+----------
+        3
+(1 row)
+
+ credit_notes 
+--------------
+            3
+(1 row)
+
+ settings 
+----------
+        1
+(1 row)
+
+--- 2. Must fail: numbers, notes, identity, bank data, lines, vendor bills, whole rows, writes
+BEGIN
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:12: ERROR:  permission denied for table Invoices
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:13: ERROR:  permission denied for table Invoices
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:14: ERROR:  permission denied for table Invoices
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:15: ERROR:  permission denied for table PaymentsReceived
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:16: ERROR:  permission denied for table CreditNotes
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:17: ERROR:  permission denied for table CompanySettings
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:18: ERROR:  permission denied for table Customers
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:19: ERROR:  permission denied for table InvoiceLines
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:20: ERROR:  permission denied for table VendorBills
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:21: ERROR:  cannot execute UPDATE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:22: ERROR:  cannot execute DELETE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/12_readonly_proof_finance_p02_step4.sql:23: ERROR:  cannot execute INSERT in a read-only transaction
+ROLLBACK
+ROLLBACK
+--- 3. Session is read-only by default
+ default_transaction_read_only 
+-------------------------------
+ on
+(1 row)
+

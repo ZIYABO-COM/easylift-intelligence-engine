@@ -1,0 +1,46 @@
+﻿Pager usage is off.
+--- 1. Allowed: the three rate columns (must work)
+ rates 
+-------
+     3
+(1 row)
+
+--- 2. Must fail: other money / identity columns, owner payable, vendor bills, whole rows, writes
+BEGIN
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:8: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:9: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:10: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:11: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:12: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:13: ERROR:  permission denied for table Equipment
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:14: ERROR:  permission denied for table VendorBills
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:15: ERROR:  permission denied for table Suppliers
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:16: ERROR:  cannot execute UPDATE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/15_readonly_proof_costs_p02_step4.sql:17: ERROR:  cannot execute DELETE in a read-only transaction
+ROLLBACK
+ROLLBACK
+--- 3. Session is read-only by default
+ default_transaction_read_only 
+-------------------------------
+ on
+(1 row)
+

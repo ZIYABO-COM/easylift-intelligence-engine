@@ -13,13 +13,15 @@ rental period 01–19 Jan 2027 (UAE days) unless stated.
 | `S04_network_200.png` | Network | One `POST …/assessments:preview`, 200, one request per click | Pass |
 | `S05_loading.png` | EL-T23 — loading | Button "Checking…" disabled, date inputs disabled, live status text, previous result cleared | Pass |
 | `S06_narrow_screen.png` | EL-T23 — narrow viewport (768 px) | Inputs wrap; options table scrolls inside its own region; page not broken | Pass |
-| `S06b_phone_width_erp_menu.png` | Finding (ERP shell) | At 390 px the ERP left menu keeps its full width and squeezes all page content (ERP layout, outside the Intelligence boundary) | Recorded as finding |
 | `S07_keyboard_focus.png` | EL-T23 — keyboard | Tab from the button reaches the options table region and each option; Enter opens Combined; focus outline visible | Pass |
 | `S08_evaluator_down_503.png` | EL-T23 / EL-T12 — service failure | Evaluator stopped → "temporarily unavailable, so no result is shown", reference shown, no partial result; rest of the quotation page usable | Pass |
-| `S09a_test_role_temporary.png` / `S09c_test_role_restored.png` | Test-role change | `TST Quote Viewer` temporarily given `Sales.Quotations.View`, then restored to its single permission (disposable DB only, as in P01 T5–T7) | Done / restored |
-| `S09_narrow_user.png` (+ `S09b_…`) | EL-T14 on screen — quotation-only user | Only Owned fleet; no amounts, no exposure; rental order number, unit code of the C/O Sponsor unit and links hidden; Owned fleet rows identical to the admin's | Pass |
+| `S09_narrow_user.png` | EL-T14 on screen — quotation-only user | Only Owned fleet; no amounts, no exposure; rental order number, unit code of the C/O Sponsor unit and links hidden; Owned fleet rows identical to the admin's | Pass |
 | `S10_revision_conflict_409.png` | EL-T23 — revision conflict | Revision changed to 1 while the page was open → "This quotation has changed…", **Reload quotation** button, reference; revision restored to 0 | Pass |
+
+Test-role change (not captured as a screen): for S09 the role `TST Quote Viewer` was temporarily given
+`Sales.Quotations.View` through Admin → Roles on the disposable database only (as in P01 T5–T7) and then restored to its
+single permission `Intelligence.QuotationPreview.View`. Revision of TST-QT-0006 changed to 1 for S10 and restored to 0.
 
 Findings
 - **F-P02-02** (ERP): Equipment list 500 for a supplier unit without a supplier — test data fixed (`16_fixture_fix_supplier_link.sql`).
-- **F-P02-03** (ERP shell): at phone width the ERP left menu does not collapse (`S06b`). Intelligence panel itself wraps and scrolls; no ERP layout change made.
+- **F-P02-03** (ERP shell): at phone width (390 px) the ERP left menu does not collapse and squeezes the page content (observed, not kept as a screen). Intelligence panel itself wraps and scrolls; no ERP layout change made.

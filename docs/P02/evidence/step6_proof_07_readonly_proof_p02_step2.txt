@@ -1,0 +1,55 @@
+﻿Pager usage is off.
+--- 1. Allowed: granted columns (must work)
+ sub_rentals | any_status 
+-------------+------------
+           3 |          0
+(1 row)
+
+ shares 
+--------
+      2
+(1 row)
+
+--- 2. Must fail: money and identity columns, unrelated tables, writes
+BEGIN
+SAVEPOINT
+ UnitRate 
+----------
+  1500.00
+(1 row)
+
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:11: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:12: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:13: ERROR:  permission denied for table SubRentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:14: ERROR:  permission denied for table EquipmentOwnershipShares
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:15: ERROR:  permission denied for table Suppliers
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:16: ERROR:  permission denied for table Investors
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:17: ERROR:  cannot execute UPDATE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:18: ERROR:  cannot execute DELETE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/07_readonly_proof_p02_step2.sql:19: ERROR:  cannot execute INSERT in a read-only transaction
+ROLLBACK
+ROLLBACK
+--- 3. Session is read-only by default
+ default_transaction_read_only 
+-------------------------------
+ on
+(1 row)
+

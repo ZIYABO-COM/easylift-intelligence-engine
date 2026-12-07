@@ -299,7 +299,12 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
   const refNo = new Map(result.evidence.map((e, i) => [e.evidenceId, i + 1]));
   const refs = (ids: string[]) =>
     ids.filter((id) => refNo.has(id)).map((id) => (
-      <sup key={id} style={{ marginLeft: 2, color: '#0969da' }}>[{refNo.get(id)}]</sup>
+      <sup key={id} style={{ marginLeft: 2 }}>
+        <a href={`#el-ev-${id}`} onClick={(ev) => jumpToEvidence(ev, id)}
+          aria-label={`Evidence ${refNo.get(id)}`} style={{ color: '#0969da', textDecoration: 'none' }}>
+          [{refNo.get(id)}]
+        </a>
+      </sup>
     ));
   const requirementLabel = new Map(result.requirements.map((r) => [r.requirementKey, r.label]));
   // A limitation that repeats a plan reason word for word is shown once (under WHY).
@@ -470,10 +475,24 @@ function ReasonList({ title, reasons, refs }: { title: string; reasons: PublicRe
   );
 }
 
+/**
+ * A reference number like [7] jumps to evidence line 7 (same page; no route change) and briefly highlights it, so the
+ * user can see which EasyLift fact a statement rests on. Keyboard users: Enter on the number moves focus there.
+ */
+function jumpToEvidence(ev: { preventDefault: () => void }, id: string) {
+  ev.preventDefault();
+  const el = document.getElementById(`el-ev-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.focus({ preventScroll: true });
+  el.style.background = '#fff8c5';
+  window.setTimeout(() => { el.style.background = ''; }, 1500);
+}
+
 function EvidenceItem({ e }: { e: PublicEvidence }) {
   const kind = e.kind === 'observed' ? '' : ` (${e.kind.replace('_', ' ')})`;
   return (
-    <li style={{ marginBottom: 2 }}>
+    <li id={`el-ev-${e.evidenceId}`} tabIndex={-1} style={{ marginBottom: 2, transition: 'background 0.3s' }}>
       {e.href && SAFE_HREF.test(e.href)
         ? <Link to={e.href} style={{ color: '#0969da', textDecoration: 'none' }}>{e.label}</Link>
         : <span>{e.label}</span>}

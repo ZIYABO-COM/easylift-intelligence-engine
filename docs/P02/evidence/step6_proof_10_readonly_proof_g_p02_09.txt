@@ -1,0 +1,77 @@
+﻿Pager usage is off.
+--- 1. Allowed: the mapped columns (must work)
+ quotations 
+------------
+          6
+(1 row)
+
+ lines 
+-------
+     7
+(1 row)
+
+ units 
+-------
+    13
+(1 row)
+
+ orders 
+--------
+      5
+(1 row)
+
+ order_lines 
+-------------
+           4
+(1 row)
+
+ mobilizations 
+---------------
+             1
+(1 row)
+
+--- 2. Must fail: names, rates, totals, whole rows, writes
+BEGIN
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:15: ERROR:  permission denied for table Equipment
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:16: ERROR:  permission denied for table Equipment
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:17: ERROR:  permission denied for table Equipment
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:18: ERROR:  permission denied for table Equipment
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:19: ERROR:  permission denied for table Quotations
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:20: ERROR:  permission denied for table QuotationLines
+ROLLBACK
+SAVEPOINT
+ROLLBACK
+SAVEPOINT
+ROLLBACK
+SAVEPOINT
+ROLLBACK
+SAVEPOINT
+ROLLBACK
+SAVEPOINT
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:21: ERROR:  permission denied for table RentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:22: ERROR:  permission denied for table RentalOrders
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:23: ERROR:  permission denied for table RentalOrderLines
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:24: ERROR:  cannot execute UPDATE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:25: ERROR:  cannot execute DELETE in a read-only transaction
+ROLLBACK
+SAVEPOINT
+psql:integration/db/postgres/10_readonly_proof_g_p02_09.sql:26: ERROR:  cannot execute INSERT in a read-only transaction
+ROLLBACK
+ROLLBACK
+--- 3. Session is read-only by default
+ default_transaction_read_only 
+-------------------------------
+ on
+(1 row)
+

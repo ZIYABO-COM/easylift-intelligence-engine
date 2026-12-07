@@ -37,13 +37,19 @@ Tool-check observation: the local preview completed in about 15 ms (p50), faster
 
 **Prepared approach for F-P03-03 (no values, nothing implemented):** the ERP already runs the ASP.NET Core rate limiter (`UseRateLimiter`, 429 rejection, used for login and password reset). Once D-03 gives the limit, a named Intelligence policy can be added from the Intelligence registration (`Configure<RateLimiterOptions>`) and applied with `[EnableRateLimiting]` to the Intelligence controller only — no host file change.
 
-## 4. EL-K02 status after this step
+## 4. EL-K02 status after this step (aligned with the revised Step 2 review)
+
+The revised Step 2 review accepted F-P03-01 and F-P03-06 and states that **no additional middleware-logging enhancement is required** and that the snapshot comment was routine maintenance. Therefore:
 
 | Criterion | State |
 |---|---|
-| EL-T18 / T19 / T20 / T24 / T25 / T17 engineering evidence | Complete and accepted (Step 2 review) |
-| EL-T25 denial traceability | Mechanism verified locally; **enabling it in the target environment needs the environment owner's decision (T-P03-01)** |
+| EL-T17 / T18 / T19 / T20 / T24 / T25 engineering evidence | Accepted (Step 2 review) |
+| EL-T25 denial trace (§2) | Kept as evidence; recorded as an **optional** operational gap T-P03-01 for later assessment — **not** an EL-K02 criterion |
 | EL-T19 429 / workload limit; EL-T20 deadline and timeouts | Open — D-03 |
 | EL-T18 final identity | Open — D-04 |
 
-**Recommendation: EL-K02 remains PENDING** until D-03, D-04 and T-P03-01 are decided; then implement / configure only the approved controls and rerun EL-T18, T19, T20, T25 and the full regression.
+**EL-K02 remains PENDING on D-03 and D-04 only**, followed by the affected revalidation (EL-T18, T19, T20, T25 and the full regression). Accepted engineering work is not reopened unless that validation reveals a material defect.
+
+## 5. Further EL-K03 preparation
+
+`docs/P03/P03_K03_Environment_Compatibility_Review.md` — components and runtimes, configuration inventory (names only), interface compatibility rules and the known compatibility risks to check first. Preparation only.

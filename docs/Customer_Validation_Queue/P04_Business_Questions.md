@@ -1,0 +1,17 @@
+# P04 — Business Questions (Customer Validation Queue)
+
+**Phase:** P04 — Active Rental Performance · **Origin:** `docs/P04/P04_Entry_Review_and_Plan.md` §5 · **Status:** open — for the consolidated customer discussion
+
+Development continues on the documented fallbacks. A question blocks implementation only where no safe fallback satisfies the requirement.
+
+| ID | Decision | Business question | ERP observation | Responsible | Current fallback | Affects |
+|---|---|---|---|---|---|---|
+| P04-A1 | EL-D07 | Which billing paths may cover a rental-order obligation (rental-order invoice, timesheet invoice, direct invoice, other)? | `Invoice.SourceType`: Direct, SalesOrder, RentalOrder, ServiceRequest, Timesheet | Finance | Only RentalOrder and Timesheet invoices with matching typed source ID count; Direct invoices are listed as unlinked, never as coverage | Coverage, EL-T28 |
+| P04-A2 | EL-D07 | What evidence proves that a confirmed rental-order invoice covers an approved timesheet's work (alternate coverage)? | Order invoice copies the whole order period; lines carry equipment name / plate text only | Finance, Commercial | Same customer + same order + invoice period covering the timesheet month + confirmed → alternate coverage; anything less → reconciliation required | EL-S09 |
+| P04-A3 | EL-D07 | How is a service period allocated and billed for each rate basis (Daily, Weekly, Monthly, Hourly, Trip, Fixed, Custom), including deductions and non-billable days? | `RateBasis` enum; timesheet handler uses 260 / 10 / 60 hours for its own conversion | Finance, Commercial | Obligation built only where the basis is supported; others `not_assessable`; 260 / 10 / 60 never generalised | Gap quantification |
+| P04-A4 | EL-D07 | What counts as a billing gap, and when may it be quantified? | — | Finance | Verified gap only with an approved obligation, complete data and comparable basis; otherwise discrepancy + required check | EL-S10 |
+| P04-A5 | EL-D07 | Several rental-order invoices can cover the same period (no duplicate guard seen). Is that ever intended? | `CreateInvoiceFromRentalOrder` has no duplicate check | Finance | Overlap shown as a review item, not netted | Coverage |
+| P04-B1 | EL-D08 | Are the current terms of a confirmed order the agreed terms for its whole life? | Orders are editable only in Draft; no term history (audit log records status only) | Commercial, Operations | Current terms of a confirmed order used and labelled "current known terms"; historical comparison unsupported | Effective obligation |
+| P04-B2 | EL-D08 | Is the customer agreement (`Agreement`, hire table) the authoritative term record when it differs from the order? | `Agreement` has optional `RentalOrderId`, printed party and hire details | Commercial | Order is the term source; agreement not used | Effective obligation |
+| P04-C1 | EL-D09 | Which roles may see the order assessment, and who may see amounts (invoices, collections, costs)? | ERP view routes for orders / invoices / timesheets are open to any signed-in user | Product owner, access owner, Finance | New preview permission; amounts and costs behind default-off approval switches | Field scope |
+| P04-D1 | EL-D07 | Which supplier costs may be attributed to an order (bills linked through this order's sub-rentals only)? | `VendorBill.SubRentalOrderId` nullable; `Expense` by equipment has no job allocation | Finance, Procurement | Only bills linked through the order's sub-rentals; expenses not attributed; missing costs listed | EL-T29 |

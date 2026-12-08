@@ -38,11 +38,13 @@ No rates, amounts, invoice choices or overrides are accepted.
 |---|---|---|
 | `not_assessable` | No supported obligation | Rate basis not in {Daily, Weekly, Monthly} under the current fallback (Hourly, Trip, Fixed, Custom need EL-D07), order not in a billable state, or unit not selected |
 | `not_due` | Billing not yet expected | Segment not yet ended at the assessment date |
-| `reconciliation_required` | Coverage cannot be proven either way | More than one confirmed invoice covers the same segment (`overlapping_coverage`); or a covering candidate matches only partly (`partial_match`); or the evidence is incomplete (`deployment_link_missing`, `work_not_approved`, `source_read_incomplete`) |
+| `reconciliation_required` | Coverage cannot be proven either way | More than one confirmed invoice covers the same segment (`overlapping_coverage`); or a covering candidate matches only partly (`partial_match`); or a rental-order invoice cannot be shown to cover this unit and obligation (`obligation_not_demonstrated`); or the evidence is incomplete (`deployment_link_missing`, `work_not_approved`, `source_read_incomplete`) |
 | `covered_confirmed` | Billed directly | A **confirmed** timesheet invoice whose `SourceId` is an Approved timesheet of this obligation's deployment for the same month |
-| `covered_alternate` | Billed through another verified path (EL-S09) | No direct timesheet invoice, and exactly one **confirmed** rental-order invoice with `SourceId` = this order, **same customer**, whose invoiced period contains the whole segment |
+| `covered_alternate` | Billed through another verified path (EL-S09) | No direct timesheet invoice, and exactly one **confirmed** rental-order invoice with `SourceId` = this order, **same customer**, whose invoiced period contains the whole segment, **and** which demonstrably covers **the same unit and obligation**: the invoice holds exactly one line that is an unaltered copy of this obligation's order line (§3a). Otherwise → `reconciliation_required` (`obligation_not_demonstrated`) |
 | `pending_draft` | Billing started, not confirmed (EL-S10 first case) | Only **draft** invoices match by type + ID + customer + period |
 | `verified_gap` | Verified missing billing (EL-S10 second case) | No confirmed or draft match, **and** completeness holds: the unit is deployed to this order for the whole segment (linked mobilization); every timesheet that exists for the segment is Approved (a Draft / Submitted / Rejected one → `work_not_approved`); all source reads complete; segment ended |
+
+**§3a Same unit and obligation (Step 1 review §4; EL-R06, EL-S09).** `CreateInvoiceFromRentalOrder` copies every order line into the invoice with the same `SortOrder`, `Quantity`, `UnitRate` and `TaxPercent`; invoice lines carry **no** link to the order line or unit (only name / plate text, which is never used). The typed evidence that a rental-order invoice covers an obligation is therefore: the invoice contains **exactly one** line whose `SortOrder`, `Quantity`, `UnitRate` and `TaxPercent` equal those of the obligation's order line, and no other invoice line has the same values. The unit comes from the order line (`EquipmentId`). If the copy is missing, altered (e.g. a draft edited before confirmation) or ambiguous, coverage is **not** demonstrated and the segment stays `reconciliation_required`. The same check applies to `pending_draft` candidates (a draft without a valid line copy → `reconciliation_required`). This rule stays a fallback until Finance confirms P04-A2.
 
 **Matching is strict:** invoice `SourceType` and `SourceId` must both match; customer must match the order's customer; the period must contain the segment; cancelled invoices never count. Invoice line text (equipment name / plate) is never used. Direct, SalesOrder and ServiceRequest invoices of the same customer are listed as `unlinked_invoice` evidence only.
 
@@ -63,7 +65,7 @@ Opaque keys only (no GUIDs, names, plates, URLs or tokens).
 | `obligations[]` | `obligationKey`, `lineKey`, `unitKey` or null, `quantity`, `unitRate` (only when in scope, else null) |
 | `deployments[]` | `deploymentKey`, `unitKey`, `orderLinked` (bool), `interval` |
 | `work[]` | `workKey`, `deploymentKey`, `periodMonth`, `periodYear`, `status` (`draft`, `submitted`, `approved`, `rejected`), `approvedHours` (null unless approved) |
-| `invoices[]` | `invoiceKey`, `pathType` (`rental_order`, `timesheet`, `other`), `sourceMatch` (`this_order`, `work:<workKey>`, `none`), `customerMatch` (bool), `status` (`draft`, `confirmed`, `cancelled`), `interval` or null, `total` (scope) |
+| `invoices[]` | `invoiceKey`, `pathType` (`rental_order`, `timesheet`, `other`), `sourceMatch` (`this_order`, `work:<workKey>`, `none`), `customerMatch` (bool), `status` (`draft`, `confirmed`, `cancelled`), `interval` or null, `obligationCopies[]` (obligation keys with exactly one unaltered line copy — computed by .NET from typed values, §3a; empty when none), `total` (scope) |
 | `collections[]` | `invoiceKey`, `paid`, `creditsApplied` (scope) |
 | `costs[]` | `costKey`, `kind` (`vendor_bill`), `status`, `amount` (scope); `missingCostComponents[]` |
 | `completeness` | per source: `complete` / `failed` (a failed read → 503 unless an approved isolation rule exists — none in v1) |
@@ -73,7 +75,7 @@ Opaque keys only (no GUIDs, names, plates, URLs or tokens).
 
 `correlationId` and `ruleVersion` echoed; `segments[]`: `obligationKey`, `interval`, `state`, `reasonCodes[]`, `evidenceKeys[]`, `nextCheck` (code); `quantification`: `withheld` + reason, or amount per gap (only with a policy); `summary` counts per state. No text, URLs or raw IDs.
 
-**.NET validation (reject → 503):** echoed IDs and versions; every key known; segments inside the window and non-overlapping per obligation; legal state for the facts (e.g. no `covered_*` without a confirmed matching invoice, no `verified_gap` when completeness fails or a draft match exists); amounts only when a policy and scope exist; counts equal segments.
+**.NET validation (reject → 503):** echoed IDs and versions; every key known; segments inside the window and non-overlapping per obligation; legal state for the facts (e.g. no `covered_*` without a confirmed matching invoice, no `covered_alternate` unless that invoice's `obligationCopies` contains the obligation, no `verified_gap` when completeness fails or a draft match exists); amounts only when a policy and scope exist; counts equal segments.
 
 ## 6. Public result — `order_performance_result`
 
@@ -114,6 +116,9 @@ Common fixture: customer C1; rental order O1 (Monthly, unit U1, Active), window 
 | S09-N3 | as S09 but I1 period 1 – 28 Feb | `reconciliation_required` |
 | S09-N4 | as S09 but I1 `SourceType=Direct` | `reconciliation_required`; I1 listed as `unlinked_invoice` |
 | S09-N5 | as S09 plus a second confirmed order invoice I2 for the same period | `reconciliation_required` (`overlapping_coverage`) |
+| S09-N6 | as S09 but I1's line `UnitRate` differs from O1's line (edited before confirmation) | `reconciliation_required` (`obligation_not_demonstrated`) |
+| S09-N7 | O1 has two unit lines (U1, U2); I1 contains an unaltered copy of the U1 line only | U1: `covered_alternate`; U2: `reconciliation_required` (`obligation_not_demonstrated`) |
+| S09-N8 | I1 contains two identical copies of the U1 line | `reconciliation_required` (`obligation_not_demonstrated`, ambiguous) |
 | **S10a** (EL-T29) | as S09 but I1 **Draft** | `pending_draft` |
 | **S10b** (EL-T29) | T1 Approved, M1 linked, all reads complete, **no** invoice at all | `verified_gap`; amount **withheld** (`basis_not_approved`) |
 | S10b-N1 | as S10b but M1 not linked to O1 | `reconciliation_required` (`deployment_link_missing`) |
@@ -130,3 +135,4 @@ Common fixture: customer C1; rental order O1 (Monthly, unit U1, Active), window 
 3. Is "Daily / Weekly / Monthly assessable, others `not_assessable`" the right fallback?
 4. Is the completeness rule for `verified_gap` (linked deployment for the whole segment, any existing timesheet Approved, complete reads, ended segment) sufficient?
 5. Are the two default-off switches the right field-scope fallback for amounts and costs?
+6. Is the unaltered line copy (§3a: same `SortOrder`, `Quantity`, `UnitRate`, `TaxPercent`, exactly one) acceptable as the typed proof of same unit and obligation until Finance confirms P04-A2?

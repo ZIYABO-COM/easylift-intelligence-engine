@@ -9,7 +9,7 @@ namespace EasyLift.Infrastructure.Intelligence;
 /// Reads the data for the Intelligence preview, using ONLY the read-only
 /// IntelligenceReadDbContext. Never uses EasyLiftDbContext. Never saves.
 /// </summary>
-public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore, IIntelligenceFinanceReadStore
+public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore, IIntelligenceFinanceReadStore, IIntelligenceOrderReadStore
 {
     private readonly IntelligenceReadDbContext _db;
 
@@ -224,6 +224,22 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
         var ids = subRentalIds.Distinct().ToList();
         var rows = await _db.SubRentalRates.Where(r => ids.Contains(r.Id)).ToListAsync(ct);
         return rows.OrderBy(r => r.Id).Select(r => new SubRentalRateSnapshot(r.Id, r.RateBasis, r.UnitRate, r.TaxPercent)).ToList();
+    }
+
+    // P04 (EL-W04-02)
+    public async Task<OrderTermsSnapshot?> GetOrderTermsAsync(Guid orderId, CancellationToken ct)
+    {
+        var o = await _db.OrderTerms.Where(x => x.Id == orderId && !x.IsDeleted).FirstOrDefaultAsync(ct);
+        if (o is null) return null;
+        var lines = await _db.OrderTermLines
+            .Where(l => l.RentalOrderId == orderId && !l.IsDeleted)
+            .ToListAsync(ct);
+        return new OrderTermsSnapshot(
+            o.Id, o.OrderNumber, o.CustomerId, o.Status, o.RateBasis, o.RentalStartDate, o.RentalEndDate,
+            o.CreatedDate, o.UpdatedDate,
+            lines.OrderBy(l => l.SortOrder).ThenBy(l => l.Id)
+                 .Select(l => new OrderTermLineSnapshot(l.Id, l.SortOrder, l.EquipmentId, l.Quantity, l.UnitRate, l.TaxPercent, l.Description))
+                 .ToList());
     }
 
     public Task<string?> GetCompanyCurrencyAsync(CancellationToken ct)

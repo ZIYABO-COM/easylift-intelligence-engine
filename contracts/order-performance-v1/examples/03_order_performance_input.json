@@ -1,0 +1,117 @@
+{
+  "kind": "order_performance_input",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-ORDER-1.0",
+  "quantificationPolicyVersion": null,
+  "correlationId": "7d3c6f0e-2b1a-4c8e-9f10-5a6b7c8d9e01",
+  "assessmentDate": "2027-02-15",
+  "window": {
+    "startDate": "2027-01-01",
+    "endDateExclusive": "2027-02-01"
+  },
+  "order": {
+    "orderKey": "order-1",
+    "statusClass": "billable",
+    "rateBasis": "monthly",
+    "customerKey": "cust-1"
+  },
+  "obligations": [
+    {
+      "obligationKey": "obl-1",
+      "unitKey": "unit-1",
+      "quantity": "1",
+      "unitRate": null,
+      "segments": [
+        {
+          "startDate": "2027-01-01",
+          "endDateExclusive": "2027-02-01"
+        }
+      ],
+      "evidenceKeys": [
+        "ev-1",
+        "ev-2"
+      ]
+    }
+  ],
+  "deployments": [
+    {
+      "deploymentKey": "dep-1",
+      "unitKey": "unit-1",
+      "orderLinked": true,
+      "startDate": "2027-01-01",
+      "endDateExclusive": "2027-02-01",
+      "evidenceKeys": [
+        "ev-3"
+      ]
+    }
+  ],
+  "work": [
+    {
+      "workKey": "work-1",
+      "deploymentKey": "dep-1",
+      "periodMonth": 1,
+      "periodYear": 2027,
+      "status": "approved",
+      "evidenceKeys": [
+        "ev-4"
+      ]
+    }
+  ],
+  "invoices": [
+    {
+      "invoiceKey": "inv-1",
+      "pathType": "rental_order",
+      "sourceMatch": "this_order",
+      "customerMatch": true,
+      "status": "confirmed",
+      "period": {
+        "startDate": "2027-01-01",
+        "endDateExclusive": "2027-02-01"
+      },
+      "obligationCopies": [
+        "obl-1"
+      ],
+      "total": null,
+      "evidenceKeys": [
+        "ev-5"
+      ]
+    }
+  ],
+  "collections": [],
+  "costs": [],
+  "missingCostComponents": [],
+  "completeness": {
+    "orders": "complete",
+    "deployments": "complete",
+    "work": "complete",
+    "invoices": "complete",
+    "costs": "not_in_scope"
+  },
+  "evidence": [
+    {
+      "evidenceKey": "ev-1",
+      "kind": "order",
+      "observedAt": "2027-02-15T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-2",
+      "kind": "order_line",
+      "observedAt": "2027-02-15T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-3",
+      "kind": "deployment",
+      "observedAt": "2027-02-15T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-4",
+      "kind": "timesheet",
+      "observedAt": "2027-02-15T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-5",
+      "kind": "invoice",
+      "observedAt": "2027-02-15T06:00:00Z"
+    }
+  ]
+}

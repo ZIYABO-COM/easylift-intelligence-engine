@@ -1,0 +1,97 @@
+{
+  "kind": "order_performance_result",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-ORDER-1.0",
+  "correlationId": "7d3c6f0e-2b1a-4c8e-9f10-5a6b7c8d9e01",
+  "order": {
+    "orderId": "43000000-0000-4000-8000-000000000001",
+    "orderNumber": "TP4-RO-01",
+    "stamp": "2026-12-20T00:00:00Z",
+    "assessedAt": "2027-02-15T06:00:00Z",
+    "window": {
+      "startDate": "2027-01-01",
+      "endDateExclusive": "2027-02-01"
+    },
+    "windowSource": "request",
+    "timezone": "Asia/Dubai",
+    "termsBasis": "current_known_terms",
+    "rateBasis": "monthly"
+  },
+  "obligations": [
+    {
+      "obligationId": "44000000-0000-4000-8000-000000000001",
+      "label": "TP4 monthly unit line",
+      "unitId": "42000000-0000-4000-8000-000000000001",
+      "unitRate": null,
+      "segments": [
+        {
+          "period": {
+            "startDate": "2027-01-01",
+            "endDateExclusive": "2027-02-01"
+          },
+          "state": "covered_alternate",
+          "reasons": [],
+          "nextCheck": "none",
+          "evidenceIds": [
+            "E2",
+            "E4",
+            "E5"
+          ]
+        }
+      ]
+    }
+  ],
+  "billingSummary": {
+    "counts": {
+      "not_assessable": 0,
+      "period_open": 0,
+      "reconciliation_required": 0,
+      "covered_confirmed": 0,
+      "covered_alternate": 1,
+      "pending_draft": 0,
+      "verified_gap": 0
+    },
+    "unlinkedInvoiceIds": [],
+    "overlappingInvoiceIds": []
+  },
+  "collections": null,
+  "costs": null,
+  "limitations": [
+    "historical_terms_unavailable",
+    "billing_schedule_unconfirmed",
+    "alternate_coverage_fallback",
+    "quantification_withheld"
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "kind": "order",
+      "observedAt": "2027-02-15T06:00:00Z",
+      "href": "/rental-orders/43000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "E2",
+      "kind": "order_line",
+      "observedAt": "2027-02-15T06:00:00Z",
+      "href": "/rental-orders/43000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "E3",
+      "kind": "deployment",
+      "observedAt": "2027-02-15T06:00:00Z",
+      "href": null
+    },
+    {
+      "id": "E4",
+      "kind": "timesheet",
+      "observedAt": "2027-02-15T06:00:00Z",
+      "href": "/timesheets/46000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "E5",
+      "kind": "invoice",
+      "observedAt": "2027-02-15T06:00:00Z",
+      "href": "/invoices/47000000-0000-4000-8000-000000000001"
+    }
+  ]
+}

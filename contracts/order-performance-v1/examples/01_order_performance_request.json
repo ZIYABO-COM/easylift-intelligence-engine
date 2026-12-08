@@ -1,0 +1,9 @@
+{
+  "kind": "order_performance_request",
+  "schemaVersion": "1.0",
+  "expectedStamp": null,
+  "window": {
+    "startDate": "2027-01-01",
+    "endDateExclusive": "2027-02-01"
+  }
+}

@@ -1,0 +1,1317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EasyLift order-performance v1 message contract (P04, EL-C02)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/order_performance_request"
+    },
+    {
+      "$ref": "#/$defs/order_performance_result"
+    },
+    {
+      "$ref": "#/$defs/order_performance_input"
+    },
+    {
+      "$ref": "#/$defs/order_performance_evaluation"
+    },
+    {
+      "$ref": "#/$defs/problem"
+    }
+  ],
+  "$defs": {
+    "dateWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "endDateExclusive": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "startDate",
+        "endDateExclusive"
+      ]
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "taxBasis": {
+          "type": "string",
+          "enum": [
+            "exclusive",
+            "inclusive"
+          ]
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "taxBasis"
+      ]
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "problem"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthenticated",
+            "forbidden",
+            "not_found",
+            "revision_conflict",
+            "throttled",
+            "temporarily_unavailable"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "correlationId",
+        "code",
+        "message"
+      ]
+    },
+    "segmentState": {
+      "type": "string",
+      "enum": [
+        "not_assessable",
+        "period_open",
+        "reconciliation_required",
+        "covered_confirmed",
+        "covered_alternate",
+        "pending_draft",
+        "verified_gap"
+      ]
+    },
+    "reasonCode": {
+      "type": "string",
+      "enum": [
+        "unit_not_selected",
+        "rate_basis_unsupported",
+        "order_not_billable",
+        "order_period_unknown",
+        "period_not_ended",
+        "overlapping_coverage",
+        "partial_match",
+        "obligation_not_demonstrated",
+        "deployment_link_missing",
+        "work_not_approved",
+        "source_read_incomplete"
+      ]
+    },
+    "limitation": {
+      "type": "string",
+      "enum": [
+        "historical_terms_unavailable",
+        "quantification_withheld",
+        "billing_schedule_unconfirmed",
+        "alternate_coverage_fallback",
+        "rate_basis_unsupported"
+      ]
+    },
+    "nextCheck": {
+      "type": "string",
+      "enum": [
+        "none",
+        "select_unit_on_order",
+        "link_deployment_to_order",
+        "approve_timesheet",
+        "confirm_draft_invoice",
+        "review_overlapping_invoices",
+        "verify_alternate_coverage",
+        "check_billing_record",
+        "await_period_end"
+      ]
+    },
+    "rateBasis": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly",
+        "custom",
+        "hourly",
+        "trip",
+        "fixed"
+      ]
+    },
+    "order_performance_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_performance_request"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "expectedStamp": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/dateWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion"
+      ]
+    },
+    "order_performance_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_performance_input"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-ORDER-1.0"
+          ]
+        },
+        "quantificationPolicyVersion": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assessmentDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "window": {
+          "$ref": "#/$defs/dateWindow"
+        },
+        "order": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orderKey": {
+              "type": "string",
+              "pattern": "^order-[0-9]+$"
+            },
+            "statusClass": {
+              "type": "string",
+              "enum": [
+                "not_started",
+                "billable",
+                "closed",
+                "cancelled"
+              ]
+            },
+            "rateBasis": {
+              "$ref": "#/$defs/rateBasis"
+            },
+            "customerKey": {
+              "type": "string",
+              "pattern": "^cust-[0-9]+$"
+            }
+          },
+          "required": [
+            "orderKey",
+            "statusClass",
+            "rateBasis",
+            "customerKey"
+          ]
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "obligationKey": {
+                "type": "string",
+                "pattern": "^obl-[0-9]+$"
+              },
+              "unitKey": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^unit-[0-9]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "quantity": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+              },
+              "unitRate": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/dateWindow"
+                },
+                "minItems": 0
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                }
+              }
+            },
+            "required": [
+              "obligationKey",
+              "unitKey",
+              "quantity",
+              "unitRate",
+              "segments",
+              "evidenceKeys"
+            ]
+          }
+        },
+        "deployments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "deploymentKey": {
+                "type": "string",
+                "pattern": "^dep-[0-9]+$"
+              },
+              "unitKey": {
+                "type": "string",
+                "pattern": "^unit-[0-9]+$"
+              },
+              "orderLinked": {
+                "type": "boolean"
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "endDateExclusive": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                }
+              }
+            },
+            "required": [
+              "deploymentKey",
+              "unitKey",
+              "orderLinked",
+              "startDate",
+              "endDateExclusive",
+              "evidenceKeys"
+            ]
+          }
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "workKey": {
+                "type": "string",
+                "pattern": "^work-[0-9]+$"
+              },
+              "deploymentKey": {
+                "type": "string",
+                "pattern": "^dep-[0-9]+$"
+              },
+              "periodMonth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "periodYear": {
+                "type": "integer",
+                "minimum": 2000,
+                "maximum": 2100
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "submitted",
+                  "approved",
+                  "rejected"
+                ]
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                }
+              }
+            },
+            "required": [
+              "workKey",
+              "deploymentKey",
+              "periodMonth",
+              "periodYear",
+              "status",
+              "evidenceKeys"
+            ]
+          }
+        },
+        "invoices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "invoiceKey": {
+                "type": "string",
+                "pattern": "^inv-[0-9]+$"
+              },
+              "pathType": {
+                "type": "string",
+                "enum": [
+                  "rental_order",
+                  "timesheet",
+                  "other"
+                ]
+              },
+              "sourceMatch": {
+                "type": "string",
+                "pattern": "^(this_order|none|work:work-[0-9]+)$"
+              },
+              "customerMatch": {
+                "type": "boolean"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "confirmed",
+                  "cancelled"
+                ]
+              },
+              "period": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/dateWindow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "obligationCopies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^obl-[0-9]+$"
+                },
+                "uniqueItems": true
+              },
+              "total": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                }
+              }
+            },
+            "required": [
+              "invoiceKey",
+              "pathType",
+              "sourceMatch",
+              "customerMatch",
+              "status",
+              "period",
+              "obligationCopies",
+              "total",
+              "evidenceKeys"
+            ]
+          }
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "invoiceKey": {
+                "type": "string",
+                "pattern": "^inv-[0-9]+$"
+              },
+              "paid": {
+                "$ref": "#/$defs/money"
+              },
+              "creditsApplied": {
+                "$ref": "#/$defs/money"
+              }
+            },
+            "required": [
+              "invoiceKey",
+              "paid",
+              "creditsApplied"
+            ]
+          }
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "costKey": {
+                "type": "string",
+                "pattern": "^cost-[0-9]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "vendor_bill"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "confirmed",
+                  "partially_paid",
+                  "paid"
+                ]
+              },
+              "amount": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                }
+              }
+            },
+            "required": [
+              "costKey",
+              "kind",
+              "status",
+              "amount",
+              "evidenceKeys"
+            ]
+          }
+        },
+        "missingCostComponents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "component": {
+                "type": "string",
+                "enum": [
+                  "sub_rental_without_bill",
+                  "owned_unit_cost_unattributed",
+                  "expense_not_allocated"
+                ]
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                }
+              }
+            },
+            "required": [
+              "component",
+              "evidenceKeys"
+            ]
+          }
+        },
+        "completeness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orders": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "deployments": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "work": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "invoices": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "costs": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed",
+                "not_in_scope"
+              ]
+            }
+          },
+          "required": [
+            "orders",
+            "deployments",
+            "work",
+            "invoices",
+            "costs"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "evidenceKey": {
+                "type": "string",
+                "pattern": "^ev-[0-9]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "order",
+                  "order_line",
+                  "deployment",
+                  "timesheet",
+                  "invoice",
+                  "sub_rental",
+                  "vendor_bill"
+                ]
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              }
+            },
+            "required": [
+              "evidenceKey",
+              "kind",
+              "observedAt"
+            ]
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "quantificationPolicyVersion",
+        "correlationId",
+        "assessmentDate",
+        "window",
+        "order",
+        "obligations",
+        "deployments",
+        "work",
+        "invoices",
+        "collections",
+        "costs",
+        "missingCostComponents",
+        "completeness",
+        "evidence"
+      ]
+    },
+    "order_performance_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_performance_evaluation"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-ORDER-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "obligationKey": {
+                "type": "string",
+                "pattern": "^obl-[0-9]+$"
+              },
+              "period": {
+                "$ref": "#/$defs/dateWindow"
+              },
+              "state": {
+                "$ref": "#/$defs/segmentState"
+              },
+              "reasonCodes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reasonCode"
+                },
+                "uniqueItems": true
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                },
+                "uniqueItems": true
+              },
+              "nextCheck": {
+                "$ref": "#/$defs/nextCheck"
+              }
+            },
+            "required": [
+              "obligationKey",
+              "period",
+              "state",
+              "reasonCodes",
+              "evidenceKeys",
+              "nextCheck"
+            ]
+          }
+        },
+        "quantification": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "withheld": {
+              "type": "boolean"
+            },
+            "reason": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "basis_not_approved",
+                    "amounts_not_in_scope"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "obligationKey": {
+                    "type": "string",
+                    "pattern": "^obl-[0-9]+$"
+                  },
+                  "period": {
+                    "$ref": "#/$defs/dateWindow"
+                  },
+                  "amount": {
+                    "$ref": "#/$defs/money"
+                  }
+                },
+                "required": [
+                  "obligationKey",
+                  "period",
+                  "amount"
+                ]
+              }
+            }
+          },
+          "required": [
+            "withheld",
+            "reason",
+            "gaps"
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limitation"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "segments",
+        "quantification",
+        "limitations"
+      ]
+    },
+    "order_performance_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_performance_result"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-ORDER-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "order": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "orderNumber": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "stamp": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "assessedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "window": {
+              "$ref": "#/$defs/dateWindow"
+            },
+            "windowSource": {
+              "type": "string",
+              "enum": [
+                "request",
+                "order_period"
+              ]
+            },
+            "timezone": {
+              "type": "string",
+              "enum": [
+                "Asia/Dubai"
+              ]
+            },
+            "termsBasis": {
+              "type": "string",
+              "enum": [
+                "current_known_terms"
+              ]
+            },
+            "rateBasis": {
+              "$ref": "#/$defs/rateBasis"
+            }
+          },
+          "required": [
+            "orderId",
+            "orderNumber",
+            "stamp",
+            "assessedAt",
+            "window",
+            "windowSource",
+            "timezone",
+            "termsBasis",
+            "rateBasis"
+          ]
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "obligationId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "unitId": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unitRate": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/money"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "period": {
+                      "$ref": "#/$defs/dateWindow"
+                    },
+                    "state": {
+                      "$ref": "#/$defs/segmentState"
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/reasonCode"
+                      },
+                      "uniqueItems": true
+                    },
+                    "nextCheck": {
+                      "$ref": "#/$defs/nextCheck"
+                    },
+                    "evidenceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "period",
+                    "state",
+                    "reasons",
+                    "nextCheck",
+                    "evidenceIds"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "obligationId",
+              "label",
+              "unitId",
+              "unitRate",
+              "segments"
+            ]
+          }
+        },
+        "billingSummary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "counts": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "not_assessable": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "period_open": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reconciliation_required": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "covered_confirmed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "covered_alternate": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pending_draft": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "verified_gap": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "not_assessable",
+                "period_open",
+                "reconciliation_required",
+                "covered_confirmed",
+                "covered_alternate",
+                "pending_draft",
+                "verified_gap"
+              ]
+            },
+            "unlinkedInvoiceIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "uniqueItems": true
+            },
+            "overlappingInvoiceIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "counts",
+            "unlinkedInvoiceIds",
+            "overlappingInvoiceIds"
+          ]
+        },
+        "collections": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "invoiceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "invoiced": {
+                    "$ref": "#/$defs/money"
+                  },
+                  "paid": {
+                    "$ref": "#/$defs/money"
+                  },
+                  "creditsApplied": {
+                    "$ref": "#/$defs/money"
+                  }
+                },
+                "required": [
+                  "invoiceId",
+                  "invoiced",
+                  "paid",
+                  "creditsApplied"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "costs": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "knownAttributable": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "evidenceId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "amount": {
+                        "$ref": "#/$defs/money"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "confirmed",
+                          "partially_paid",
+                          "paid"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "evidenceId",
+                      "amount",
+                      "status"
+                    ]
+                  }
+                },
+                "missingComponents": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "component": {
+                        "type": "string",
+                        "enum": [
+                          "sub_rental_without_bill",
+                          "owned_unit_cost_unattributed",
+                          "expense_not_allocated"
+                        ]
+                      },
+                      "evidenceIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      }
+                    },
+                    "required": [
+                      "component",
+                      "evidenceIds"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "knownAttributable",
+                "missingComponents"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limitation"
+          },
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "order",
+                  "order_line",
+                  "deployment",
+                  "timesheet",
+                  "invoice",
+                  "sub_rental",
+                  "vendor_bill"
+                ]
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "href": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^/(rental-orders|invoices|timesheets|sub-rental-orders)/[0-9a-fA-F-]{36}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "observedAt",
+              "href"
+            ]
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "order",
+        "obligations",
+        "billingSummary",
+        "collections",
+        "costs",
+        "limitations",
+        "evidence"
+      ]
+    }
+  }
+}

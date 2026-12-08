@@ -1,6 +1,7 @@
-# P04 — `order-performance v1` contract (EL-W04-02) — DRAFT FOR REVIEW
+# P04 — `order-performance v1` contract (EL-W04-02) — ACCEPTED (Step 2a), revised in Step 2b
 
-**Status:** draft for review **before implementation** (P04 post §4, §11). No code, schema file or endpoint exists yet. After review, the JSON Schema, examples and contract tests are produced from this document (same pattern as `contracts/v1`).
+**Status:** accepted by the lead in the Step 2(a) review. Step 2b produced the JSON Schema (`contracts/order-performance-v1/`), examples, contract tests and the .NET effective-obligation projection from this document. No endpoint exists yet (EL-W04-05).
+**Step 2b changes (from the Step 2(a) review):** state `not_due` renamed to `period_open` (it must not imply a customer-approved billing schedule); limitation `billing_schedule_unconfirmed` added; reason `order_period_unknown` added; the §3a line-copy rule is described as an engineering fallback (limitation `alternate_coverage_fallback`), not customer-approved; default window rule made exact (§2).
 **Rules:** EL-R04, EL-R06; scenarios EL-S09, EL-S10; acceptance EL-A03, EL-A04, EL-A07. Fallbacks: entry review §5 and `docs/Customer_Validation_Queue/P04_Business_Questions.md`.
 **Unchanged:** quotation contract v1 (`assessment-v1.schema.json`), rule set `EL-QUOTE-1.0`, quotation endpoints.
 
@@ -22,7 +23,7 @@ Both are synchronous, bounded and side-effect-free. HTTP 200 creates no record. 
 | `kind` | `"order_performance_request"` | required |
 | `schemaVersion` | `"1.0"` | required; anything else → 400 |
 | `expectedStamp` | string (UTC timestamp) or null | Order has no revision number. The stamp is the order's last change time (`UpdatedDate`, else `CreatedDate`). If given and different from the current stamp → **409**. If null, the current order is assessed and its stamp is returned |
-| `window` | `{ startDate, endDateExclusive }` or null | Optional, calendar dates (UAE business day). Must lie inside the order period; ≤ 366 days; start < end. Null → the order period up to the assessment date |
+| `window` | `{ startDate, endDateExclusive }` or null | Optional, calendar dates (UAE business day). Must lie inside the order period; ≤ 366 days; start < end (otherwise 400). Null → the order period; an open end stops at the end of the assessment month; if longer than 366 days, the last 12 calendar months |
 
 No rates, amounts, invoice choices or overrides are accepted.
 
@@ -32,19 +33,21 @@ No rates, amounts, invoice choices or overrides are accepted.
 
 **Terms basis:** the current terms of the order, labelled `current_known_terms`. Limitation `historical_terms_unavailable` is always present (EL-D08 fallback: orders are editable only in Draft, no term history exists).
 
+**Limitations** (codes in the result): `historical_terms_unavailable` (always), `billing_schedule_unconfirmed` (always, until EL-D07), `quantification_withheld` (while no policy), `rate_basis_unsupported` (Hourly / Trip / Fixed / Custom), `alternate_coverage_fallback` (on any `covered_alternate`, §3a).
+
 **Segment states** (assessment states, never ERP states):
 
 | State | Meaning | Rule (in order of evaluation) |
 |---|---|---|
-| `not_assessable` | No supported obligation | Rate basis not in {Daily, Weekly, Monthly} under the current fallback (Hourly, Trip, Fixed, Custom need EL-D07), order not in a billable state, or unit not selected |
-| `not_due` | Billing not yet expected | Segment not yet ended at the assessment date |
+| `not_assessable` | No supported obligation | Unit not selected (`unit_not_selected`); rate basis not in {Daily, Weekly, Monthly} under the current fallback (`rate_basis_unsupported`; Hourly, Trip, Fixed, Custom need EL-D07); order not in a billable state (`order_not_billable`); or the order has no start date (`order_period_unknown`) |
+| `period_open` | The calendar period has not ended yet | Segment not yet ended at the assessment date (reason `period_not_ended`, next check `await_period_end`). **This does not mean billing is due or not due**: no customer-approved billing schedule exists (EL-D07), so the engine says only that the period is still running (limitation `billing_schedule_unconfirmed`) |
 | `reconciliation_required` | Coverage cannot be proven either way | More than one confirmed invoice covers the same segment (`overlapping_coverage`); or a covering candidate matches only partly (`partial_match`); or a rental-order invoice cannot be shown to cover this unit and obligation (`obligation_not_demonstrated`); or the evidence is incomplete (`deployment_link_missing`, `work_not_approved`, `source_read_incomplete`) |
 | `covered_confirmed` | Billed directly | A **confirmed** timesheet invoice whose `SourceId` is an Approved timesheet of this obligation's deployment for the same month |
 | `covered_alternate` | Billed through another verified path (EL-S09) | No direct timesheet invoice, and exactly one **confirmed** rental-order invoice with `SourceId` = this order, **same customer**, whose invoiced period contains the whole segment, **and** which demonstrably covers **the same unit and obligation**: the invoice holds exactly one line that is an unaltered copy of this obligation's order line (§3a). Otherwise → `reconciliation_required` (`obligation_not_demonstrated`) |
 | `pending_draft` | Billing started, not confirmed (EL-S10 first case) | Only **draft** invoices match by type + ID + customer + period |
 | `verified_gap` | Verified missing billing (EL-S10 second case) | No confirmed or draft match, **and** completeness holds: the unit is deployed to this order for the whole segment (linked mobilization); every timesheet that exists for the segment is Approved (a Draft / Submitted / Rejected one → `work_not_approved`); all source reads complete; segment ended |
 
-**§3a Same unit and obligation (Step 1 review §4; EL-R06, EL-S09).** `CreateInvoiceFromRentalOrder` copies every order line into the invoice with the same `SortOrder`, `Quantity`, `UnitRate` and `TaxPercent`; invoice lines carry **no** link to the order line or unit (only name / plate text, which is never used). The typed evidence that a rental-order invoice covers an obligation is therefore: the invoice contains **exactly one** line whose `SortOrder`, `Quantity`, `UnitRate` and `TaxPercent` equal those of the obligation's order line, and no other invoice line has the same values. The unit comes from the order line (`EquipmentId`). If the copy is missing, altered (e.g. a draft edited before confirmation) or ambiguous, coverage is **not** demonstrated and the segment stays `reconciliation_required`. The same check applies to `pending_draft` candidates (a draft without a valid line copy → `reconciliation_required`). This rule stays a fallback until Finance confirms P04-A2.
+**§3a Same unit and obligation (Step 1 review §4; EL-R06, EL-S09).** `CreateInvoiceFromRentalOrder` copies every order line into the invoice with the same `SortOrder`, `Quantity`, `UnitRate` and `TaxPercent`; invoice lines carry **no** link to the order line or unit (only name / plate text, which is never used). The typed evidence that a rental-order invoice covers an obligation is therefore: the invoice contains **exactly one** line whose `SortOrder`, `Quantity`, `UnitRate` and `TaxPercent` equal those of the obligation's order line, and no other invoice line has the same values. The unit comes from the order line (`EquipmentId`). If the copy is missing, altered (e.g. a draft edited before confirmation) or ambiguous, coverage is **not** demonstrated and the segment stays `reconciliation_required`. The same check applies to `pending_draft` candidates (a draft without a valid line copy → `reconciliation_required`). This rule is an **engineering fallback**: it is not customer-approved and not universally reliable (for example, a draft edited before confirmation or two lines with identical values defeat it, and then the result stays `reconciliation_required`). Every `covered_alternate` result carries limitation `alternate_coverage_fallback`. P04-A2 stays open for Finance.
 
 **Matching is strict:** invoice `SourceType` and `SourceId` must both match; customer must match the order's customer; the period must contain the segment; cancelled invoices never count. Invoice line text (equipment name / plate) is never used. Direct, SalesOrder and ServiceRequest invoices of the same customer are listed as `unlinked_invoice` evidence only.
 
@@ -124,7 +127,7 @@ Common fixture: customer C1; rental order O1 (Monthly, unit U1, Active), window 
 | S10b-N1 | as S10b but M1 not linked to O1 | `reconciliation_required` (`deployment_link_missing`) |
 | S10b-N2 | as S10b but T1 Submitted | `reconciliation_required` (`work_not_approved`) |
 | Direct timesheet billing | T1 Approved, timesheet invoice `SourceId=T1`, Confirmed | `covered_confirmed` |
-| Not due | window Feb 2027, assessment date 15 Feb | `not_due` |
+| Period open | window Feb 2027, assessment date 15 Feb | `period_open` (`period_not_ended`) |
 | Unsupported basis | O1 `RateBasis=Trip` | `not_assessable` |
 | **Costs** (EL-T29) | Sub-rental SR1 linked to O1 with vendor bill VB1 (Confirmed, 4,000.00); sub-rental SR2 linked to O1 without a bill | known attributable 4,000.00 (VB1 once); missing `sub_rental_without_bill` (SR2) |
 

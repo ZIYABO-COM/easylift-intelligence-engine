@@ -32,6 +32,8 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<CreditNoteRow> CreditNotes => Set<CreditNoteRow>();
     internal DbSet<CompanySettingsRow> CompanySettings => Set<CompanySettingsRow>();
     internal DbSet<SubRentalRateRow> SubRentalRates => Set<SubRentalRateRow>();
+    internal DbSet<OrderTermsRow> OrderTerms => Set<OrderTermsRow>();            // P04
+    internal DbSet<OrderTermLineRow> OrderTermLines => Set<OrderTermLineRow>();  // P04
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -85,6 +87,17 @@ public sealed class IntelligenceReadDbContext : DbContext
         {
             e.HasNoKey();
             e.ToView("SubRentalOrders");
+            e.Property(x => x.UnitRate).HasPrecision(18, 2);
+            e.Property(x => x.TaxPercent).HasPrecision(18, 2);
+        });
+        // P04 (EL-W04-02): order terms are SEPARATE keyless reads of RentalOrders / RentalOrderLines, so the P01 / P02
+        // order reads (RentalOrderRow, RentalOrderLineRow) select exactly the same columns as before.
+        modelBuilder.Entity<OrderTermsRow>(e => { e.HasNoKey(); e.ToView("RentalOrders"); });
+        modelBuilder.Entity<OrderTermLineRow>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("RentalOrderLines");
+            e.Property(x => x.Quantity).HasPrecision(18, 2);
             e.Property(x => x.UnitRate).HasPrecision(18, 2);
             e.Property(x => x.TaxPercent).HasPrecision(18, 2);
         });
@@ -250,4 +263,33 @@ internal sealed class SubRentalRateRow
     public RateBasis RateBasis { get; set; }
     public decimal UnitRate { get; set; }
     public decimal TaxPercent { get; set; }
+}
+
+// ── P04 (EL-W04-02): order terms, granted columns only (no notes, terms text, totals or site) ──
+
+internal sealed class OrderTermsRow
+{
+    public Guid Id { get; set; }
+    public string OrderNumber { get; set; } = string.Empty;
+    public Guid CustomerId { get; set; }
+    public RentalOrderStatus Status { get; set; }
+    public RateBasis RateBasis { get; set; }
+    public DateTime? RentalStartDate { get; set; }
+    public DateTime? RentalEndDate { get; set; }
+    public DateTime CreatedDate { get; set; }
+    public DateTime? UpdatedDate { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class OrderTermLineRow
+{
+    public Guid Id { get; set; }
+    public Guid RentalOrderId { get; set; }
+    public int SortOrder { get; set; }
+    public Guid? EquipmentId { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal UnitRate { get; set; }
+    public decimal TaxPercent { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public bool IsDeleted { get; set; }
 }

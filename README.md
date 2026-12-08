@@ -1,4 +1,4 @@
-﻿# EasyLift Intelligence Engine
+# EasyLift Intelligence Engine
 
 Read-only management decision intelligence for EasyLift ERP.
 
@@ -15,3 +15,9 @@ No ERP transaction writes. No automatic business actions.
 
 ## Source baseline
 - EasyLift ERP reference: commit `273a07b0d07cfd2f168c6cbc664336137bf72612` (kept in a private repository).
+
+## Project documentation
+- Phase records and evidence: `docs/P01/`, `docs/P02/`, `docs/P03/` (later phases add their own folders).
+- Technical gap registers: `docs/P02/Gap_Register.md`, `docs/P03/Gap_Register.md`.
+- Business questions: `docs/Customer_Validation_Queue/`.
+- **Deferred environment-dependent validation and release gates (after P06):** [`docs/Post_P06_Deferred_Validation/`](docs/Post_P06_Deferred_Validation/README.md) — deployment is not authorized; the first post-P06 validation is local ERP integration with Mubashira.

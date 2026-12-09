@@ -34,6 +34,9 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<SubRentalRateRow> SubRentalRates => Set<SubRentalRateRow>();
     internal DbSet<OrderTermsRow> OrderTerms => Set<OrderTermsRow>();            // P04
     internal DbSet<OrderTermLineRow> OrderTermLines => Set<OrderTermLineRow>();  // P04
+    internal DbSet<TimesheetRow> Timesheets => Set<TimesheetRow>();                // P04 Step 3
+    internal DbSet<OrderInvoiceRow> OrderInvoices => Set<OrderInvoiceRow>();       // P04 Step 3
+    internal DbSet<InvoiceLineRow> InvoiceLines => Set<InvoiceLineRow>();          // P04 Step 3
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,6 +100,23 @@ public sealed class IntelligenceReadDbContext : DbContext
         {
             e.HasNoKey();
             e.ToView("RentalOrderLines");
+            e.Property(x => x.Quantity).HasPrecision(18, 2);
+            e.Property(x => x.UnitRate).HasPrecision(18, 2);
+            e.Property(x => x.TaxPercent).HasPrecision(18, 2);
+        });
+        // P04 (EL-W04-03): reconciliation sources. Invoices are read through a SEPARATE keyless row, so the P02
+        // exposure read (InvoiceRow) selects exactly the same columns as before.
+        modelBuilder.Entity<TimesheetRow>(e => { e.HasNoKey(); e.ToView("Timesheets"); });
+        modelBuilder.Entity<OrderInvoiceRow>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("Invoices");
+            e.Property(x => x.GrandTotal).HasPrecision(18, 2);
+        });
+        modelBuilder.Entity<InvoiceLineRow>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("InvoiceLines");
             e.Property(x => x.Quantity).HasPrecision(18, 2);
             e.Property(x => x.UnitRate).HasPrecision(18, 2);
             e.Property(x => x.TaxPercent).HasPrecision(18, 2);
@@ -291,5 +311,41 @@ internal sealed class OrderTermLineRow
     public decimal UnitRate { get; set; }
     public decimal TaxPercent { get; set; }
     public string Description { get; set; } = string.Empty;
+    public bool IsDeleted { get; set; }
+}
+
+// ── P04 (EL-W04-03): reconciliation sources, granted columns only ──
+
+internal sealed class TimesheetRow
+{
+    public Guid Id { get; set; }
+    public Guid MobilizationId { get; set; }
+    public int PeriodMonth { get; set; }
+    public int PeriodYear { get; set; }
+    public TimesheetStatus Status { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class OrderInvoiceRow
+{
+    public Guid Id { get; set; }
+    public Guid CustomerId { get; set; }
+    public InvoiceStatus Status { get; set; }
+    public InvoiceSourceType SourceType { get; set; }
+    public Guid? SourceId { get; set; }
+    public DateTime? RentalStartDate { get; set; }
+    public DateTime? RentalEndDate { get; set; }
+    public decimal GrandTotal { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+internal sealed class InvoiceLineRow
+{
+    public Guid Id { get; set; }
+    public Guid InvoiceId { get; set; }
+    public int SortOrder { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal UnitRate { get; set; }
+    public decimal TaxPercent { get; set; }
     public bool IsDeleted { get; set; }
 }

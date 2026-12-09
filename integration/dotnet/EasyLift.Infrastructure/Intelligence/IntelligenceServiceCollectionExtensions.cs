@@ -35,6 +35,8 @@ public static class IntelligenceServiceCollectionExtensions
 
         services.AddSingleton<IIntelligenceEvaluatorClient>(_ => new EvaluatorHttpClient(
             new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));
+        services.AddSingleton<EasyLift.Application.Features.Intelligence.Orders.IOrderEvaluatorClient>(_ => new OrderEvaluatorHttpClient(
+            new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P04
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IQuotationPreviewService, QuotationPreviewService>();
         return services;

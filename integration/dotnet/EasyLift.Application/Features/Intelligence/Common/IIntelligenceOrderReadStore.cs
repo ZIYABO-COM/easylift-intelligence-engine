@@ -9,4 +9,12 @@ public interface IIntelligenceOrderReadStore
 {
     /// <summary>The order with this Id and its lines (not deleted), or null if it does not exist or is deleted.</summary>
     Task<OrderTermsSnapshot?> GetOrderTermsAsync(Guid orderId, CancellationToken ct);
+
+    /// <summary>
+    /// P04 (EL-W04-03): the reconciliation sources for the order's units in [fromUtc, toUtc): mobilizations of those
+    /// units, their timesheets, and invoices of this order, of those timesheets, or of the same customer whose
+    /// rental period overlaps the range (not cancelled). Invoices are bounded; <c>InvoicesComplete</c> is false if
+    /// the bound was reached.
+    /// </summary>
+    Task<OrderSourcesSnapshot> GetOrderSourcesAsync(OrderTermsSnapshot order, DateTime fromUtc, DateTime toUtc, CancellationToken ct);
 }

@@ -24,21 +24,26 @@ public sealed class EvaluatorHttpClient : IIntelligenceEvaluatorClient
         _serviceToken = serviceToken;
     }
 
-    public async Task<EvaluationResult> EvaluateAsync(EvaluationInput input, CancellationToken ct)
+    public Task<EvaluationResult> EvaluateAsync(EvaluationInput input, CancellationToken ct)
+        => PostAsync<EvaluationInput, EvaluationResult>(_http, _serviceToken, EvaluatePath, input, ct);
+
+    /// <summary>Bounded POST to the private evaluator (shared with the P04 order client).</summary>
+    internal static async Task<TOut> PostAsync<TIn, TOut>(HttpClient http, string serviceToken, Uri path, TIn input, CancellationToken ct)
+        where TOut : class
     {
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_http.BaseAddress!, EvaluatePath));
-            request.Headers.Add("X-Service-Token", _serviceToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(http.BaseAddress!, path));
+            request.Headers.Add("X-Service-Token", serviceToken);
             request.Content = new StringContent(
                 JsonSerializer.Serialize(input, IntelligenceJson.Options), Encoding.UTF8, "application/json");
 
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             if (response.StatusCode != HttpStatusCode.OK)
                 throw new EvaluatorUnavailableException($"Evaluator answered HTTP {(int)response.StatusCode}.");
 
             var body = await ReadBoundedAsync(response.Content, ct);
-            return JsonSerializer.Deserialize<EvaluationResult>(body, IntelligenceJson.Options)
+            return JsonSerializer.Deserialize<TOut>(body, IntelligenceJson.Options)
                    ?? throw new EvaluatorUnavailableException("Evaluator answered with an empty body.");
         }
         catch (EvaluatorUnavailableException)
@@ -73,4 +78,21 @@ public sealed class EvaluatorHttpClient : IIntelligenceEvaluatorClient
         }
         return buffer.ToArray();
     }
+}
+
+/// <summary>P04 (EL-W04-03): POST /internal/v1/order-performance:evaluate, same token, timeout and size bound.</summary>
+public sealed class OrderEvaluatorHttpClient : EasyLift.Application.Features.Intelligence.Orders.IOrderEvaluatorClient
+{
+    private static readonly Uri EvaluatePath = new("/internal/v1/order-performance:evaluate", UriKind.Relative);
+    private readonly HttpClient _http;
+    private readonly string _serviceToken;
+
+    public OrderEvaluatorHttpClient(HttpClient http, string serviceToken)
+    {
+        _http = http;
+        _serviceToken = serviceToken;
+    }
+
+    public Task<OrderPerformanceEvaluation> EvaluateAsync(OrderPerformanceInput input, CancellationToken ct)
+        => EvaluatorHttpClient.PostAsync<OrderPerformanceInput, OrderPerformanceEvaluation>(_http, _serviceToken, EvaluatePath, input, ct);
 }

@@ -24,6 +24,8 @@ from fastapi.responses import JSONResponse
 from . import ENGINE_VERSION, SCHEMA_VERSION, SUPPORTED_RULE_VERSIONS
 from .contract import ContractError, check_input_semantics, check_result_semantics, check_shape
 from .engine import evaluate
+from .order_contract import check_order_evaluation_semantics, check_order_input_semantics, check_order_shape
+from .order_engine import evaluate_order
 
 MAX_BODY_BYTES = 256 * 1024  # bounded request size
 
@@ -52,18 +54,23 @@ def health() -> dict[str, Any]:
             "ruleVersions": sorted(SUPPORTED_RULE_VERSIONS)}
 
 
-@app.post("/internal/v1/quotation-assessments:evaluate")
-async def evaluate_endpoint(request: Request) -> JSONResponse:
+async def _read_json(request: Request) -> tuple[Any, JSONResponse | None]:
     if not _token_ok(request):
-        return _problem(401, "unauthenticated", "Service token missing or invalid.")
-
+        return None, _problem(401, "unauthenticated", "Service token missing or invalid.")
     raw = await request.body()
     if len(raw) > MAX_BODY_BYTES:
-        return _problem(400, "invalid_request", "Request body too large.")
+        return None, _problem(400, "invalid_request", "Request body too large.")
     try:
-        message = json.loads(raw)
+        return json.loads(raw), None
     except (json.JSONDecodeError, UnicodeDecodeError):
-        return _problem(400, "invalid_request", "Body is not valid JSON.")
+        return None, _problem(400, "invalid_request", "Body is not valid JSON.")
+
+
+@app.post("/internal/v1/quotation-assessments:evaluate")
+async def evaluate_endpoint(request: Request) -> JSONResponse:
+    message, problem = await _read_json(request)
+    if problem is not None:
+        return problem
 
     correlation_id = message.get("correlationId") if isinstance(message, dict) else None
     try:
@@ -76,6 +83,30 @@ async def evaluate_endpoint(request: Request) -> JSONResponse:
         result = evaluate(message)
         check_shape(result, "evaluation_result")      # our own output must obey the contract
         check_result_semantics(result, message)
+    except ContractError:
+        return _problem(503, "temporarily_unavailable", "Evaluator produced an invalid result.", correlation_id)
+
+    return JSONResponse(status_code=200, content=result, headers={"Cache-Control": "no-store"})
+
+
+# P04 (EL-W04-03): order performance. Separate route and contract; the quotation route above is unchanged.
+@app.post("/internal/v1/order-performance:evaluate")
+async def evaluate_order_endpoint(request: Request) -> JSONResponse:
+    message, problem = await _read_json(request)
+    if problem is not None:
+        return problem
+
+    correlation_id = message.get("correlationId") if isinstance(message, dict) else None
+    try:
+        check_order_shape(message, "order_performance_input")
+        check_order_input_semantics(message)
+    except ContractError as exc:
+        return _problem(400, "invalid_request", "; ".join(exc.errors)[:2000], correlation_id)
+
+    try:
+        result = evaluate_order(message)
+        check_order_shape(result, "order_performance_evaluation")   # our own output must obey the contract
+        check_order_evaluation_semantics(result, message)
     except ContractError:
         return _problem(503, "temporarily_unavailable", "Evaluator produced an invalid result.", correlation_id)
 

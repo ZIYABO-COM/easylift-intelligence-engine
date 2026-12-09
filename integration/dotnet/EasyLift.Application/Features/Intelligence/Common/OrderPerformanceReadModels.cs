@@ -30,3 +30,27 @@ public sealed record OrderTermLineSnapshot(
     decimal UnitRate,
     decimal TaxPercent,
     string Description);
+
+// ── P04 (EL-W04-03): reconciliation sources, granted columns only ──
+
+/// <summary>A mobilization of one of the order's units (linked to this order, another order, or none).</summary>
+public sealed record OrderDeploymentSnapshot(
+    Guid Id, Guid EquipmentId, Guid? RentalOrderId, DateTime MobilizationDateUtc, DateTime? DemobilizationDateUtc);
+
+/// <summary>A timesheet of one of those mobilizations (period and status only — no hours, rates or notes).</summary>
+public sealed record OrderWorkSnapshot(Guid Id, Guid MobilizationId, int PeriodMonth, int PeriodYear, TimesheetStatus Status);
+
+/// <summary>One invoice line, typed values only (for the §3a line-copy proof). Description / plate text is never read.</summary>
+public sealed record OrderInvoiceLineSnapshot(int SortOrder, decimal Quantity, decimal UnitRate, decimal TaxPercent);
+
+/// <summary>An invoice that may cover the order: of this order, of one of its timesheets, or of the same customer in the window.</summary>
+public sealed record OrderInvoiceSnapshot(
+    Guid Id, Guid CustomerId, InvoiceStatus Status, InvoiceSourceType SourceType, Guid? SourceId,
+    DateTime? RentalStartDateUtc, DateTime? RentalEndDateUtc, decimal GrandTotal,
+    IReadOnlyList<OrderInvoiceLineSnapshot> Lines);
+
+public sealed record OrderSourcesSnapshot(
+    IReadOnlyList<OrderDeploymentSnapshot> Deployments,
+    IReadOnlyList<OrderWorkSnapshot> Work,
+    IReadOnlyList<OrderInvoiceSnapshot> Invoices,
+    bool InvoicesComplete);

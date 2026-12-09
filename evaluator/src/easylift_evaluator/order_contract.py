@@ -121,8 +121,8 @@ def check_order_input_semantics(msg: dict) -> None:
         for ok in inv["obligationCopies"]:
             if ok not in obligations:
                 errors.append(f"invoice {inv['invoiceKey']}: unknown obligation {ok}")
-        if inv["obligationCopies"] and inv["pathType"] != "rental_order":
-            errors.append(f"invoice {inv['invoiceKey']}: obligationCopies only apply to rental-order invoices")
+        if inv["obligationCopies"] and inv["pathType"] == "timesheet":
+            errors.append(f"invoice {inv['invoiceKey']}: obligationCopies never apply to timesheet invoices")
     for c in msg["collections"]:
         if c["invoiceKey"] not in invoices:
             errors.append(f"collections: unknown invoice {c['invoiceKey']}")
@@ -130,5 +130,44 @@ def check_order_input_semantics(msg: dict) -> None:
         refs(f"cost {c['costKey']}", c["evidenceKeys"])
     for m in msg["missingCostComponents"]:
         refs(f"missing cost {m['component']}", m["evidenceKeys"])
+    if errors:
+        raise ContractError(errors)
+
+
+_COVERED = {"covered_confirmed", "covered_alternate"}
+
+
+def check_order_evaluation_semantics(result: dict, msg: dict) -> None:
+    """The evaluation must answer exactly the input: same correlation ID, one segment per input segment (same
+    obligation, same period, same order), known evidence only, and no state the facts cannot support."""
+    errors: list[str] = []
+    if result["correlationId"] != msg["correlationId"]:
+        errors.append("correlationId not echoed")
+    if result["ruleVersion"] != msg["ruleVersion"]:
+        errors.append("ruleVersion not echoed")
+    expected = [(o["obligationKey"], s["startDate"], s["endDateExclusive"]) for o in msg["obligations"] for s in o["segments"]]
+    got = [(s["obligationKey"], s["period"]["startDate"], s["period"]["endDateExclusive"]) for s in result["segments"]]
+    if got != expected:
+        errors.append("segments do not match the input segments")
+    known_ev = {e["evidenceKey"] for e in msg["evidence"]}
+    confirmed = [i for i in msg["invoices"] if i["status"] == "confirmed"]
+    complete = all(msg["completeness"][k] == "complete" for k in ("orders", "deployments", "work", "invoices"))
+    for s in result["segments"]:
+        where = f"segment {s['obligationKey']} {s['period']['startDate']}"
+        for k in s["evidenceKeys"]:
+            if k not in known_ev:
+                errors.append(f"{where}: unknown evidence {k}")
+        if s["state"] in _COVERED and not confirmed:
+            errors.append(f"{where}: covered without a confirmed invoice")
+        if s["state"] == "covered_alternate" and not any(s["obligationKey"] in i["obligationCopies"] for i in confirmed):
+            errors.append(f"{where}: covered_alternate without a line copy")
+        if s["state"] == "verified_gap" and not complete:
+            errors.append(f"{where}: verified_gap with incomplete reads")
+        if s["state"] == "reconciliation_required" and not s["reasonCodes"]:
+            errors.append(f"{where}: reconciliation_required without a reason")
+    if any(s["state"] == "covered_alternate" for s in result["segments"]) and "alternate_coverage_fallback" not in result["limitations"]:
+        errors.append("covered_alternate without the alternate_coverage_fallback limitation")
+    if not result["quantification"]["withheld"] or result["quantification"]["gaps"]:
+        errors.append("amounts are not allowed without an approved quantification policy")
     if errors:
         raise ContractError(errors)

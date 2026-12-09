@@ -242,6 +242,64 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
                  .ToList());
     }
 
+    // P04 (EL-W04-03). Bounded: at most MaxOrderInvoices invoices; more = incomplete (the request fails with 503).
+    public const int MaxOrderInvoices = 500;
+
+    public async Task<OrderSourcesSnapshot> GetOrderSourcesAsync(OrderTermsSnapshot order, DateTime fromUtc, DateTime toUtc, CancellationToken ct)
+    {
+        var units = order.Lines.Where(l => l.EquipmentId is not null).Select(l => l.EquipmentId!.Value).Distinct().ToList();
+
+        var mobilizations = units.Count == 0
+            ? new List<MobilizationRow>()
+            : await _db.Mobilizations
+                .Where(m => units.Contains(m.EquipmentId) && !m.IsDeleted
+                            && m.MobilizationDate < toUtc
+                            && (m.DemobilizationDate == null || m.DemobilizationDate > fromUtc))
+                .ToListAsync(ct);
+        var mobIds = mobilizations.Select(m => m.Id).ToList();
+
+        var timesheets = mobIds.Count == 0
+            ? new List<TimesheetRow>()
+            : await _db.Timesheets.Where(t => mobIds.Contains(t.MobilizationId) && !t.IsDeleted).ToListAsync(ct);
+        var sheetIds = timesheets.Select(t => (Guid?)t.Id).ToList();
+
+        var orderId = order.Id;
+        var customerId = order.CustomerId;
+        var invoices = await _db.OrderInvoices
+            .Where(i => !i.IsDeleted && (
+                (i.SourceType == InvoiceSourceType.RentalOrder && i.SourceId == orderId)
+                || (i.SourceType == InvoiceSourceType.Timesheet && sheetIds.Contains(i.SourceId))
+                || (i.CustomerId == customerId && i.Status != InvoiceStatus.Cancelled
+                    && i.SourceType != InvoiceSourceType.Timesheet
+                    && i.RentalStartDate != null && i.RentalStartDate < toUtc
+                    && (i.RentalEndDate == null || i.RentalEndDate >= fromUtc))))
+            .OrderBy(i => i.Id)
+            .Take(MaxOrderInvoices + 1)
+            .ToListAsync(ct);
+        var complete = invoices.Count <= MaxOrderInvoices;
+        if (!complete) invoices = invoices.Take(MaxOrderInvoices).ToList();
+
+        var invoiceIds = invoices.Select(i => i.Id).ToList();
+        var lines = invoiceIds.Count == 0
+            ? new List<InvoiceLineRow>()
+            : await _db.InvoiceLines.Where(l => invoiceIds.Contains(l.InvoiceId) && !l.IsDeleted).ToListAsync(ct);
+        var linesByInvoice = lines.ToLookup(l => l.InvoiceId);
+
+        return new OrderSourcesSnapshot(
+            mobilizations.OrderBy(m => m.Id)
+                .Select(m => new OrderDeploymentSnapshot(m.Id, m.EquipmentId, m.RentalOrderId, m.MobilizationDate, m.DemobilizationDate))
+                .ToList(),
+            timesheets.OrderBy(t => t.Id)
+                .Select(t => new OrderWorkSnapshot(t.Id, t.MobilizationId, t.PeriodMonth, t.PeriodYear, t.Status))
+                .ToList(),
+            invoices.Select(i => new OrderInvoiceSnapshot(
+                    i.Id, i.CustomerId, i.Status, i.SourceType, i.SourceId, i.RentalStartDate, i.RentalEndDate, i.GrandTotal,
+                    linesByInvoice[i.Id].OrderBy(l => l.SortOrder).ThenBy(l => l.Id)
+                        .Select(l => new OrderInvoiceLineSnapshot(l.SortOrder, l.Quantity, l.UnitRate, l.TaxPercent)).ToList()))
+                .ToList(),
+            complete);
+    }
+
     public Task<string?> GetCompanyCurrencyAsync(CancellationToken ct)
         => _db.CompanySettings.Where(s => !s.IsDeleted).OrderBy(s => s.Id).Select(s => s.Currency).FirstOrDefaultAsync(ct);
 

@@ -25,7 +25,15 @@ public sealed record ObligationPlan(
 public sealed record EffectiveObligation(
     Guid OrderId, string OrderNumber, Guid CustomerId, DateTime StampUtc, RateBasis RateBasis, OrderStatusClass StatusClass,
     DateOnly WindowStart, DateOnly WindowEndExclusive, WindowSource WindowSource,
-    IReadOnlyList<ObligationPlan> Obligations, IReadOnlyList<string> Limitations);
+    IReadOnlyList<ObligationPlan> Obligations, IReadOnlyList<string> Limitations)
+{
+    /// <summary>
+    /// False when the order has no rental start date (contract §3, <c>order_period_unknown</c>). Then every segment is
+    /// already decided here (one day at the assessment date, <c>not_assessable</c>) and the evaluator is not called:
+    /// there is no period to reconcile.
+    /// </summary>
+    public bool PeriodKnown { get; init; } = true;
+}
 
 /// <summary>The outcome of building: either an obligation, or a request error (400) with a safe message.</summary>
 public sealed record EffectiveObligationOutcome(EffectiveObligation? Obligation, string? InvalidRequest);
@@ -96,14 +104,21 @@ public static class EffectiveObligationBuilder
         }
         else
         {
-            // No start date on the order: nothing can be segmented; every line is reported as not assessable.
-            var lines0 = order.Lines.Select(l => new ObligationPlan(
-                l.Id, l.SortOrder, l.EquipmentId, l.Quantity, l.UnitRate, l.TaxPercent, l.Description,
-                Array.Empty<SegmentPlan>())).ToList();
+            // Step 2b review: no start date on the order -> the period is unknown. Every line still gets ONE segment
+            // (the assessment day) with state not_assessable and reason order_period_unknown, so the result says why
+            // nothing was assessed instead of showing an empty obligation. Unit not selected keeps its own reason.
             var today = assessmentDate;
+            var unknown = order.Lines.Select(l => new ObligationPlan(
+                l.Id, l.SortOrder, l.EquipmentId, l.Quantity, l.UnitRate, l.TaxPercent, l.Description,
+                new[]
+                {
+                    l.EquipmentId is null
+                        ? new SegmentPlan(today, today.AddDays(1), "not_assessable", new[] { "unit_not_selected" }, "select_unit_on_order")
+                        : new SegmentPlan(today, today.AddDays(1), "not_assessable", new[] { "order_period_unknown" }, "none")
+                })).ToList();
             return new EffectiveObligationOutcome(new EffectiveObligation(
                 order.Id, order.OrderNumber, order.CustomerId, order.StampUtc, order.RateBasis, statusClass,
-                today, today.AddDays(1), WindowSource.OrderPeriod, lines0, limitations), null);
+                today, today.AddDays(1), WindowSource.OrderPeriod, unknown, limitations) { PeriodKnown = false }, null);
         }
 
         // ── obligations and segments ──

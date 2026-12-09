@@ -37,6 +37,7 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<TimesheetRow> Timesheets => Set<TimesheetRow>();                // P04 Step 3
     internal DbSet<OrderInvoiceRow> OrderInvoices => Set<OrderInvoiceRow>();       // P04 Step 3
     internal DbSet<InvoiceLineRow> InvoiceLines => Set<InvoiceLineRow>();          // P04 Step 3
+    internal DbSet<VendorBillRow> VendorBills => Set<VendorBillRow>();             // P04 Step 4
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -120,6 +121,13 @@ public sealed class IntelligenceReadDbContext : DbContext
             e.Property(x => x.Quantity).HasPrecision(18, 2);
             e.Property(x => x.UnitRate).HasPrecision(18, 2);
             e.Property(x => x.TaxPercent).HasPrecision(18, 2);
+        });
+        // P04 (EL-W04-04): vendor bills, granted columns only (no bill number, supplier, dates or notes).
+        modelBuilder.Entity<VendorBillRow>(e =>
+        {
+            e.HasNoKey();
+            e.ToView("VendorBills");
+            e.Property(x => x.Amount).HasPrecision(18, 2);
         });
     }
 
@@ -347,5 +355,16 @@ internal sealed class InvoiceLineRow
     public decimal Quantity { get; set; }
     public decimal UnitRate { get; set; }
     public decimal TaxPercent { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+// ── P04 (EL-W04-04) ──
+
+internal sealed class VendorBillRow
+{
+    public Guid Id { get; set; }
+    public Guid? SubRentalOrderId { get; set; }
+    public decimal Amount { get; set; }
+    public string Status { get; set; } = string.Empty;
     public bool IsDeleted { get; set; }
 }

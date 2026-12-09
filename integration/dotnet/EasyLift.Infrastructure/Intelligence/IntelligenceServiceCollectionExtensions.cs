@@ -39,6 +39,8 @@ public static class IntelligenceServiceCollectionExtensions
             new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P04
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IQuotationPreviewService, QuotationPreviewService>();
+        services.AddScoped<EasyLift.Application.Features.Intelligence.Orders.IOrderPerformancePreviewService,
+            EasyLift.Application.Features.Intelligence.Orders.OrderPerformancePreviewService>();   // P04
         return services;
     }
 

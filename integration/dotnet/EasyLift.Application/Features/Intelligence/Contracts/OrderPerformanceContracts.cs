@@ -158,3 +158,113 @@ public sealed class GapAmountDto
     public required DateWindowDto Period { get; init; }
     public required MoneyDto Amount { get; init; }
 }
+
+// ── Public request / result: browser <-> EasyLift API (EL-W04-05) ───────────
+
+public sealed class OrderPerformanceRequest
+{
+    public required string Kind { get; init; }
+    public required string SchemaVersion { get; init; }
+    public string? ExpectedStamp { get; init; }
+    public DateWindowDto? Window { get; init; }
+}
+
+public sealed class OrderPerformanceResultDto
+{
+    public string Kind { get; init; } = "order_performance_result";
+    public string SchemaVersion { get; init; } = OrderContractVersions.Schema;
+    public string RuleVersion { get; init; } = OrderContractVersions.Rule;
+    public required string CorrelationId { get; init; }
+    public required OrderAnchorDto Order { get; init; }
+    public required List<PublicObligationDto> Obligations { get; init; }
+    public required BillingSummaryDto BillingSummary { get; init; }
+    public required List<PublicCollectionDto>? Collections { get; init; }
+    public required PublicCostsDto? Costs { get; init; }
+    public required List<string> Limitations { get; init; }
+    public required List<PublicOrderEvidenceDto> Evidence { get; init; }
+}
+
+public sealed class OrderAnchorDto
+{
+    public required string OrderId { get; init; }
+    public required string OrderNumber { get; init; }
+    public required string Stamp { get; init; }
+    public required string AssessedAt { get; init; }
+    public required DateWindowDto Window { get; init; }
+    public required string WindowSource { get; init; }
+    public string Timezone { get; init; } = "Asia/Dubai";
+    public string TermsBasis { get; init; } = "current_known_terms";
+    public required string RateBasis { get; init; }
+}
+
+public sealed class PublicObligationDto
+{
+    public required string ObligationId { get; init; }
+    public required string Label { get; init; }
+    public required string? UnitId { get; init; }
+    public required MoneyDto? UnitRate { get; init; }
+    public required List<PublicSegmentDto> Segments { get; init; }
+}
+
+public sealed class PublicSegmentDto
+{
+    public required DateWindowDto Period { get; init; }
+    public required string State { get; init; }
+    public required List<string> Reasons { get; init; }
+    public required string NextCheck { get; init; }
+    public required List<string> EvidenceIds { get; init; }
+}
+
+public sealed class BillingSummaryDto
+{
+    public required StateCountsDto Counts { get; init; }
+    public required List<string> UnlinkedInvoiceIds { get; init; }
+    public required List<string> OverlappingInvoiceIds { get; init; }
+}
+
+/// <summary>Counts per segment state; the JSON names are the state codes themselves.</summary>
+public sealed class StateCountsDto
+{
+    [System.Text.Json.Serialization.JsonPropertyName("not_assessable")] public required int NotAssessable { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("period_open")] public required int PeriodOpen { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("reconciliation_required")] public required int ReconciliationRequired { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("covered_confirmed")] public required int CoveredConfirmed { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("covered_alternate")] public required int CoveredAlternate { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("pending_draft")] public required int PendingDraft { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("verified_gap")] public required int VerifiedGap { get; init; }
+}
+
+public sealed class PublicCollectionDto
+{
+    public required string InvoiceId { get; init; }
+    public required MoneyDto Invoiced { get; init; }
+    public required MoneyDto Paid { get; init; }
+    public required MoneyDto CreditsApplied { get; init; }
+}
+
+public sealed class PublicCostsDto
+{
+    public required List<KnownCostDto> KnownAttributable { get; init; }
+    public required List<MissingComponentDto> MissingComponents { get; init; }
+}
+
+public sealed class KnownCostDto
+{
+    public required string EvidenceId { get; init; }
+    public required MoneyDto Amount { get; init; }
+    public required string Status { get; init; }
+}
+
+public sealed class MissingComponentDto
+{
+    public required string Component { get; init; }
+    public required List<string> EvidenceIds { get; init; }
+}
+
+public sealed class PublicOrderEvidenceDto
+{
+    public required string Id { get; init; }
+    public required string Kind { get; init; }
+    public required string ObservedAt { get; init; }
+    public required string? Href { get; init; }
+}

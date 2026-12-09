@@ -300,6 +300,55 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
             complete);
     }
 
+    // P04 (EL-W04-04)
+    public async Task<OrderEconomicsSnapshot> GetOrderEconomicsAsync(
+        OrderTermsSnapshot order, IReadOnlyCollection<Guid> invoiceIds, bool amounts, bool costs, CancellationToken ct)
+    {
+        IReadOnlyDictionary<Guid, decimal> paid = new Dictionary<Guid, decimal>();
+        IReadOnlyDictionary<Guid, decimal> credits = new Dictionary<Guid, decimal>();
+        if (amounts && invoiceIds.Count > 0)
+        {
+            var ids = invoiceIds.Distinct().Select(i => (Guid?)i).ToList();
+            // Aggregated per invoice IN the database, each source separately (EL-M14: never join payments to credits).
+            paid = (await _db.PaymentsReceived
+                    .Where(p => !p.IsDeleted && ids.Contains(p.InvoiceId))
+                    .GroupBy(p => p.InvoiceId!.Value)
+                    .Select(g => new { Invoice = g.Key, Total = g.Sum(p => p.Amount) })
+                    .ToListAsync(ct))
+                .ToDictionary(x => x.Invoice, x => x.Total);
+            credits = (await _db.CreditNotes
+                    .Where(c => !c.IsDeleted && c.Status == CreditNoteStatus.Confirmed && c.IsApplied && ids.Contains(c.InvoiceId))
+                    .GroupBy(c => c.InvoiceId!.Value)
+                    .Select(g => new { Invoice = g.Key, Total = g.Sum(c => c.Amount) })
+                    .ToListAsync(ct))
+                .ToDictionary(x => x.Invoice, x => x.Total);
+        }
+
+        if (!costs)
+            return new OrderEconomicsSnapshot(paid, credits, Array.Empty<OrderSubRentalSnapshot>(), Array.Empty<OrderVendorBillSnapshot>(), Array.Empty<Guid>());
+
+        var orderId = order.Id;
+        var subRentals = await _db.SubRentalOrders
+            .Where(r => r.LinkedRentalOrderId == orderId && !r.IsDeleted)
+            .OrderBy(r => r.Id)
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+        var srIds = subRentals.Select(i => (Guid?)i).ToList();
+        var bills = srIds.Count == 0
+            ? new List<VendorBillRow>()
+            : await _db.VendorBills.Where(b => !b.IsDeleted && srIds.Contains(b.SubRentalOrderId)).OrderBy(b => b.Id).ToListAsync(ct);
+        var units = order.Lines.Where(l => l.EquipmentId is not null).Select(l => l.EquipmentId!.Value).Distinct().ToList();
+        var owned = units.Count == 0
+            ? new List<Guid>()
+            : await _db.Equipment.Where(e => units.Contains(e.Id) && e.SourceType == VehicleSourceType.Own).Select(e => e.Id).ToListAsync(ct);
+
+        return new OrderEconomicsSnapshot(
+            paid, credits,
+            subRentals.Select(id => new OrderSubRentalSnapshot(id)).ToList(),
+            bills.Select(b => new OrderVendorBillSnapshot(b.Id, b.SubRentalOrderId!.Value, b.Amount, b.Status)).ToList(),
+            owned.OrderBy(i => i).ToList());
+    }
+
     public Task<string?> GetCompanyCurrencyAsync(CancellationToken ct)
         => _db.CompanySettings.Where(s => !s.IsDeleted).OrderBy(s => s.Id).Select(s => s.Currency).FirstOrDefaultAsync(ct);
 

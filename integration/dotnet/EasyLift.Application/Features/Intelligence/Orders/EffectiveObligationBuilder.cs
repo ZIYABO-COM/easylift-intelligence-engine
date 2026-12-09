@@ -91,6 +91,9 @@ public static class EffectiveObligationBuilder
         {
             // Default: the order period; an open end stops at the end of the assessment month.
             var cap = FirstOfMonth(assessmentDate).AddMonths(1);
+            // An order that starts after the assessment month still shows its first month (as period_open).
+            var firstMonthEnd = FirstOfMonth(os).AddMonths(1);
+            if (cap < firstMonthEnd) cap = firstMonthEnd;
             windowEnd = orderEndExclusive is DateOnly oe && oe < cap ? oe : cap;
             if (windowEnd <= os) windowEnd = os.AddDays(1);
             windowStart = os;

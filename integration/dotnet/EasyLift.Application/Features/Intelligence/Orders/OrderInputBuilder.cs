@@ -27,7 +27,34 @@ public sealed class OrderKeyMap
     public Dictionary<string, (string Kind, Guid Id)> Evidence { get; } = new(StringComparer.Ordinal);
 }
 
-public sealed record OrderInputBuild(OrderPerformanceInput Input, OrderKeyMap Keys);
+public sealed record OrderInputBuild(OrderPerformanceInput Input, OrderKeyMap Keys)
+{
+    /// <summary>P04 (EL-W04-04): collections and costs for the result, computed in .NET (the evaluator does not use them).</summary>
+    public OrderEconomicsSummary Economics { get; init; } = OrderEconomicsSummary.NotInScope;
+}
+
+/// <summary>Collections of one confirmed covering invoice (amount scope only). Shown separately from coverage.</summary>
+public sealed record InvoiceCollection(Guid InvoiceId, decimal Invoiced, decimal Paid, decimal CreditsApplied);
+
+/// <summary>A cost component the engine cannot attribute, by name (contract section 3). Refs are ERP record IDs.</summary>
+public sealed record MissingCostComponent(string Component, IReadOnlyList<Guid> Refs);
+
+/// <summary>
+/// P04 (EL-W04-04): economics for the result. <see cref="Collections"/> only in amount scope; costs only in cost scope.
+/// Known attributable cost = vendor bills (not cancelled) of sub-rentals linked to this order, each bill once.
+/// No profitability, margin or contract total is computed (P04 section 7).
+/// </summary>
+public sealed record OrderEconomicsSummary(
+    bool AmountsInScope, bool CostsInScope,
+    IReadOnlyList<InvoiceCollection> Collections,
+    decimal? KnownAttributableCost,
+    IReadOnlyList<Guid> AttributedVendorBills,
+    IReadOnlyList<MissingCostComponent> MissingCostComponents,
+    bool CostsComplete)
+{
+    public static readonly OrderEconomicsSummary NotInScope =
+        new(false, false, Array.Empty<InvoiceCollection>(), null, Array.Empty<Guid>(), Array.Empty<MissingCostComponent>(), true);
+}
 
 public static class OrderInputBuilder
 {
@@ -35,8 +62,9 @@ public static class OrderInputBuilder
 
     public static OrderInputBuild Build(
         EffectiveObligation ob, OrderSourcesSnapshot src, OrderFieldScope scope,
-        Guid correlationId, DateTime observedAtUtc, DateOnly assessmentDate)
+        Guid correlationId, DateTime observedAtUtc, DateOnly assessmentDate, OrderEconomicsSnapshot? economics = null)
     {
+        economics ??= OrderEconomicsSnapshot.None;
         var keys = new OrderKeyMap();
         var evidence = new List<OrderEvidenceDto>();
         var observed = IntelligenceJson.Utc(observedAtUtc);
@@ -48,6 +76,7 @@ public static class OrderInputBuilder
             return key;
         }
         var amounts = scope.Amounts && scope.Currency is not null;
+        var costScope = scope.Costs && scope.Currency is not null;
 
         // ── order and obligations ──
         var orderEv = Ev("order", ob.OrderId);
@@ -163,6 +192,86 @@ public static class OrderInputBuilder
             });
         }
 
+        // ── collections (amount scope): confirmed invoices that cover this order (of this order, or of its work) ──
+        var collections = new List<CollectionDto>();
+        var collectionSummary = new List<InvoiceCollection>();
+        if (amounts)
+        {
+            foreach (var dto in invoices.Where(d => d.Status == "confirmed" && d.CustomerMatch
+                                                    && (d.SourceMatch == "this_order" || d.SourceMatch.StartsWith("work:", StringComparison.Ordinal))))
+            {
+                var id = keys.Invoices[dto.InvoiceKey];
+                var invoice = src.Invoices.First(i => i.Id == id);
+                var paid = economics.PaidByInvoice.TryGetValue(id, out var p) ? p : 0m;
+                var credits = economics.CreditsAppliedByInvoice.TryGetValue(id, out var c) ? c : 0m;
+                collections.Add(new CollectionDto
+                {
+                    InvoiceKey = dto.InvoiceKey,
+                    Paid = Money(paid, scope.Currency!, "inclusive"),
+                    CreditsApplied = Money(credits, scope.Currency!, "inclusive")
+                });
+                collectionSummary.Add(new InvoiceCollection(id, invoice.GrandTotal, paid, credits));
+            }
+        }
+
+        // ── costs (cost scope): vendor bills of sub-rentals linked to this order, each once; missing components named ──
+        var costs = new List<OrderCostDto>();
+        var missing = new List<MissingCostComponentDto>();
+        var missingSummary = new List<MissingCostComponent>();
+        var attributed = new List<Guid>();
+        decimal? known = null;
+        var costsComplete = true;
+        if (costScope)
+        {
+            known = 0m;
+            var srEvidence = economics.SubRentals.ToDictionary(r => r.Id, r => Ev("sub_rental", r.Id));
+            foreach (var bill in economics.VendorBills.DistinctBy(b => b.Id))
+            {
+                var status = VendorBillStatus(bill.Status);
+                if (status == "cancelled") continue;
+                if (status is null) { costsComplete = false; continue; }   // unknown ERP status: not guessed
+                costs.Add(new OrderCostDto
+                {
+                    CostKey = $"cost-{costs.Count + 1}",
+                    Kind = "vendor_bill",
+                    Status = status,
+                    Amount = Money(bill.Amount, scope.Currency!, "inclusive"),
+                    EvidenceKeys = new() { Ev("vendor_bill", bill.Id), srEvidence[bill.SubRentalOrderId] }
+                });
+                // A draft bill is listed (status draft) but is not a KNOWN cost yet (result schema: confirmed,
+                // partially_paid, paid only).
+                if (status == "draft") continue;
+                known += bill.Amount;
+                attributed.Add(bill.Id);
+            }
+            var billed = economics.VendorBills.Where(b => VendorBillStatus(b.Status) is "confirmed" or "partially_paid" or "paid")
+                .Select(b => b.SubRentalOrderId).ToHashSet();
+            var withoutBill = economics.SubRentals.Where(r => !billed.Contains(r.Id)).ToList();
+            if (withoutBill.Count > 0)
+            {
+                missing.Add(new MissingCostComponentDto
+                {
+                    Component = "sub_rental_without_bill",
+                    EvidenceKeys = withoutBill.Select(r => srEvidence[r.Id]).ToList()
+                });
+                missingSummary.Add(new MissingCostComponent("sub_rental_without_bill", withoutBill.Select(r => r.Id).ToList()));
+            }
+            if (economics.OwnedUnits.Count > 0)
+            {
+                var ownedLines = ob.Obligations.Where(o => o.UnitId is Guid u && economics.OwnedUnits.Contains(u)).ToList();
+                missing.Add(new MissingCostComponentDto
+                {
+                    Component = "owned_unit_cost_unattributed",
+                    // evidence = the order lines that carry an owned unit (index 1 of an obligation's evidence = its line)
+                    EvidenceKeys = ownedLines.Select(o => obligations.First(x => x.ObligationKey == obligationKeyByLine[o.LineId]).EvidenceKeys[1]).ToList()
+                });
+                missingSummary.Add(new MissingCostComponent("owned_unit_cost_unattributed", economics.OwnedUnits.ToList()));
+            }
+            // The ERP has no allocation of operating expenses to an order; the engine says so instead of guessing.
+            missing.Add(new MissingCostComponentDto { Component = "expense_not_allocated", EvidenceKeys = new() });
+            missingSummary.Add(new MissingCostComponent("expense_not_allocated", Array.Empty<Guid>()));
+        }
+
         var input = new OrderPerformanceInput
         {
             QuantificationPolicyVersion = null,   // EL-D07: no approved quantification policy
@@ -186,20 +295,23 @@ public static class OrderInputBuilder
             Deployments = deployments,
             Work = work,
             Invoices = invoices,
-            Collections = new(),            // EL-W04-04
-            Costs = new(),                  // EL-W04-04
-            MissingCostComponents = new(),  // EL-W04-04
+            Collections = collections,
+            Costs = costs,
+            MissingCostComponents = missing,
             Completeness = new CompletenessDto
             {
                 Orders = "complete",
                 Deployments = "complete",
                 Work = "complete",
                 Invoices = src.InvoicesComplete ? "complete" : "failed",
-                Costs = "not_in_scope"
+                Costs = !costScope ? "not_in_scope" : costsComplete ? "complete" : "failed"
             },
             Evidence = evidence
         };
-        return new OrderInputBuild(input, keys);
+        return new OrderInputBuild(input, keys)
+        {
+            Economics = new OrderEconomicsSummary(amounts, costScope, collectionSummary, known, attributed, missingSummary, costsComplete)
+        };
     }
 
     /// <summary>
@@ -218,6 +330,17 @@ public static class OrderInputBuilder
         }
         return copies;
     }
+
+    /// <summary>ERP vendor-bill status text -> contract code; "cancelled" is excluded; null = unknown (not guessed).</summary>
+    public static string? VendorBillStatus(string status) => status switch
+    {
+        "Draft" => "draft",
+        "Confirmed" => "confirmed",
+        "PartiallyPaid" => "partially_paid",
+        "Paid" => "paid",
+        "Cancelled" => "cancelled",
+        _ => null
+    };
 
     /// <summary>Invoice rental period: ERP end dates are the last day (inclusive) -> exclusive end = next day.</summary>
     public static DateWindowDto? Period(DateTime? startUtc, DateTime? endUtc)

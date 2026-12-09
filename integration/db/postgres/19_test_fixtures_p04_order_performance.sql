@@ -26,6 +26,8 @@ END $$;
 BEGIN;
 
 -- Reset (fixed IDs only, children first) ----------------------------------------------
+DELETE FROM "CreditNotes"      WHERE "Id"::text LIKE '4c000000-%';
+DELETE FROM "PaymentsReceived" WHERE "Id"::text LIKE '4b000000-%';
 DELETE FROM "VendorBills"      WHERE "Id"::text LIKE '4a000000-%';
 DELETE FROM "SubRentalOrders"  WHERE "Id"::text LIKE '49000000-%';
 DELETE FROM "InvoiceLines"     WHERE "Id"::text LIKE '48000000-%';
@@ -203,9 +205,21 @@ INSERT INTO "SubRentalOrders" ("Id","CreatedDate","IsDeleted","SubRentalOrderNum
 INSERT INTO "VendorBills" ("Id","CreatedDate","IsDeleted","BillNumber","SupplierId","SubRentalOrderId","BillDate","Amount","Status") VALUES
 ('4a000000-0000-4000-8000-000000000001','2027-02-01 00:00:00+00',false,'TP4-VB-01','90000000-0000-4000-8000-000000000001','49000000-0000-4000-8000-000000000001','2027-02-01 00:00:00+00',4000,'Confirmed');
 
+-- P04 Step 4 (EL-W04-04) collections for S09 invoice TP4-INV-01 (31,500.00): two receipts 10,000 + 1,500 = 11,500.00;
+-- one confirmed APPLIED credit 500.00 (counted); one draft credit 200.00 (not counted); one receipt with no invoice (ignored).
+-- Two receipts and one counted credit on the SAME invoice prove the per-invoice aggregation (EL-M14): a joined sum would
+-- give 23,000 / 1,000. PaymentMode BankTransfer=1; CreditNote Status Draft=0, Confirmed=1.
+INSERT INTO "PaymentsReceived" ("Id","Amount","CreatedDate","CustomerId","IsDeleted","PaymentDate","PaymentMode","PaymentNumber","InvoiceId") VALUES
+('4b000000-0000-4000-8000-000000000001',10000,'2027-02-05 00:00:00+00','41000000-0000-4000-8000-000000000001',false,'2027-02-05 00:00:00+00',1,'TP4-PR-01','47000000-0000-4000-8000-000000000001'),
+('4b000000-0000-4000-8000-000000000002',1500,'2027-02-10 00:00:00+00','41000000-0000-4000-8000-000000000001',false,'2027-02-10 00:00:00+00',1,'TP4-PR-02','47000000-0000-4000-8000-000000000001'),
+('4b000000-0000-4000-8000-000000000003',700,'2027-02-11 00:00:00+00','41000000-0000-4000-8000-000000000001',false,'2027-02-11 00:00:00+00',1,'TP4-PR-03',NULL);
+INSERT INTO "CreditNotes" ("Id","Amount","CreatedDate","CreditNoteDate","CreditNoteNumber","CustomerId","IsApplied","IsDeleted","Reason","Status","InvoiceId") VALUES
+('4c000000-0000-4000-8000-000000000001',500,'2027-02-06 00:00:00+00','2027-02-06 00:00:00+00','TP4-CN-01','41000000-0000-4000-8000-000000000001',true,false,'TP4 applied credit',1,'47000000-0000-4000-8000-000000000001'),
+('4c000000-0000-4000-8000-000000000002',200,'2027-02-07 00:00:00+00','2027-02-07 00:00:00+00','TP4-CN-02','41000000-0000-4000-8000-000000000001',false,false,'TP4 draft credit',0,'47000000-0000-4000-8000-000000000001');
+
 COMMIT;
 
--- Check: expected 2 / 1 / 18 / 18 / 18 / 18 / 15 / 12 / 13 / 2 / 1
+-- Check: expected 2 / 1 / 18 / 18 / 18 / 18 / 15 / 12 / 13 / 2 / 1 / 3 / 2
 SELECT 'Customers' AS t, count(*) FROM "Customers" WHERE "Id"::text LIKE '41000000-%'
 UNION ALL SELECT 'Categories', count(*) FROM "EquipmentCategories" WHERE "Id" = '42ca0000-0000-4000-8000-000000000001'
 UNION ALL SELECT 'Equipment', count(*) FROM "Equipment" WHERE "Id"::text LIKE '42000000-%'
@@ -216,4 +230,6 @@ UNION ALL SELECT 'Timesheets', count(*) FROM "Timesheets" WHERE "Id"::text LIKE 
 UNION ALL SELECT 'Invoices', count(*) FROM "Invoices" WHERE "Id"::text LIKE '47000000-%'
 UNION ALL SELECT 'InvoiceLines', count(*) FROM "InvoiceLines" WHERE "Id"::text LIKE '48000000-%'
 UNION ALL SELECT 'SubRentalOrders', count(*) FROM "SubRentalOrders" WHERE "Id"::text LIKE '49000000-%'
-UNION ALL SELECT 'VendorBills', count(*) FROM "VendorBills" WHERE "Id"::text LIKE '4a000000-%';
+UNION ALL SELECT 'VendorBills', count(*) FROM "VendorBills" WHERE "Id"::text LIKE '4a000000-%'
+UNION ALL SELECT 'PaymentsReceived', count(*) FROM "PaymentsReceived" WHERE "Id"::text LIKE '4b000000-%'
+UNION ALL SELECT 'CreditNotes', count(*) FROM "CreditNotes" WHERE "Id"::text LIKE '4c000000-%';

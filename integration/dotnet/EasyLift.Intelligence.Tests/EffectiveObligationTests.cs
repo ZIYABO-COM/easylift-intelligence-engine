@@ -151,6 +151,14 @@ public sealed class EffectiveObligationTests
     }
 
     [Fact]
+    public void Future_order_shows_its_first_month_as_period_open()
+    {
+        var ob = Ok(EffectiveObligationBuilder.Build(Order(), null, null, new DateOnly(2026, 12, 9)));
+        Assert.Equal((new DateOnly(2027, 1, 1), new DateOnly(2027, 2, 1)), (ob.WindowStart, ob.WindowEndExclusive));
+        Assert.Equal("period_open", Assert.Single(Assert.Single(ob.Obligations).Segments).PreState);
+    }
+
+    [Fact]
     public void Long_order_is_limited_to_the_last_twelve_calendar_months()
     {
         var ob = Ok(EffectiveObligationBuilder.Build(

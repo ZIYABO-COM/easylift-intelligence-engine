@@ -17,4 +17,11 @@ public interface IIntelligenceOrderReadStore
     /// the bound was reached.
     /// </summary>
     Task<OrderSourcesSnapshot> GetOrderSourcesAsync(OrderTermsSnapshot order, DateTime fromUtc, DateTime toUtc, CancellationToken ct);
+
+    /// <summary>
+    /// P04 (EL-W04-04): collections for the given invoices (only when <paramref name="amounts"/>) and the order's
+    /// attributable costs (only when <paramref name="costs"/>). Nothing outside the caller's scope is read.
+    /// </summary>
+    Task<OrderEconomicsSnapshot> GetOrderEconomicsAsync(
+        OrderTermsSnapshot order, IReadOnlyCollection<Guid> invoiceIds, bool amounts, bool costs, CancellationToken ct);
 }

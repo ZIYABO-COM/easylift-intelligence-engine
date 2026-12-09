@@ -7,7 +7,7 @@ First validation environment after P06: **Mubashira's machine**, latest authoriz
 - [ ] Record the authorized ERP branch and commit (replaces the snapshot baseline of the private clone) — DV-03
 - [ ] Record the Intelligence candidate: public commit, private integration files, evaluator revision, contract and rule versions
 - [ ] Confirm the database provider and the local test database / data route (no real customer data) — DV-04
-- [ ] List every host touch point from the change manifests (P01: `Program.cs`, `PermissionCatalog.cs`, `EndpointPermissionMap.cs`, `QuotationDetailPage.tsx`; plus any added in P04 – P06)
+- [ ] List every host touch point from the change manifests (P01: `Program.cs`, `PermissionCatalog.cs`, `EndpointPermissionMap.cs`, `QuotationDetailPage.tsx`; P04: `PermissionCatalog.cs`, `EndpointPermissionMap.cs`, `RentalOrderDetailPage.tsx` — see `docs/P04/P04_Change_Manifest.md`; plus any added in P05 – P06)
 
 ## B. Reconcile and integrate
 

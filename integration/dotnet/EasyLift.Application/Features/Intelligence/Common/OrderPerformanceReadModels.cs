@@ -54,3 +54,28 @@ public sealed record OrderSourcesSnapshot(
     IReadOnlyList<OrderWorkSnapshot> Work,
     IReadOnlyList<OrderInvoiceSnapshot> Invoices,
     bool InvoicesComplete);
+
+// ── P04 (EL-W04-04): economics, read ONLY when the caller's field scope allows it (contract section 7) ──
+
+/// <summary>A sub-rental linked to this order (LinkedRentalOrderId).</summary>
+public sealed record OrderSubRentalSnapshot(Guid Id);
+
+/// <summary>A vendor bill of one of those sub-rentals. Status is the ERP text (Draft | Confirmed | PartiallyPaid | Paid | ...).</summary>
+public sealed record OrderVendorBillSnapshot(Guid Id, Guid SubRentalOrderId, decimal Amount, string Status);
+
+/// <summary>
+/// Collections are aggregated PER INVOICE in the database before anything is joined (EL-M14), so a payment and a
+/// credit on the same invoice are never multiplied. Empty when amounts are not in scope; cost lists empty when costs
+/// are not in scope.
+/// </summary>
+public sealed record OrderEconomicsSnapshot(
+    IReadOnlyDictionary<Guid, decimal> PaidByInvoice,
+    IReadOnlyDictionary<Guid, decimal> CreditsAppliedByInvoice,
+    IReadOnlyList<OrderSubRentalSnapshot> SubRentals,
+    IReadOnlyList<OrderVendorBillSnapshot> VendorBills,
+    IReadOnlyList<Guid> OwnedUnits)
+{
+    public static readonly OrderEconomicsSnapshot None = new(
+        new Dictionary<Guid, decimal>(), new Dictionary<Guid, decimal>(),
+        Array.Empty<OrderSubRentalSnapshot>(), Array.Empty<OrderVendorBillSnapshot>(), Array.Empty<Guid>());
+}

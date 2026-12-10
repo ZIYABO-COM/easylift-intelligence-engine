@@ -5,7 +5,10 @@
 #   C  ... but the preview is refused, naming the Intelligence permission -> 403, no result in the body
 #   D  Intelligence permission only (no Sales.RentalOrders.View)       -> 404 not_found (same as a missing order)
 #   E  narrow user, October order TP4-RO-50 (S09 shape)                -> 200 covered_alternate; no amounts; no invoice link
+#   E5 narrow user (no Finance.Invoices.View): no invoice evidence at all in the answer (EL-W04-06 correction)
 #   F  narrow user, October order TP4-RO-51 (S10b shape)               -> 200 verified_gap
+#   F2 narrow user: the other order's invoice of the same customer is NOT listed (unlinkedInvoiceIds empty)
+#   G4 admin (Finance.Invoices.View): the same invoice IS listed for TP4-RO-51
 #   G  admin TP4-RO-50                                                 -> 200, invoice link present; amounts null (switch off)
 #   H  admin, January 2027 order TP4-RO-01 (assessed today)            -> 200 period_open (the month has not ended)
 #   I  admin unknown order -> 404 ; J bad body -> 400 ; K old stamp -> 409 ; L returned stamp -> 200 ; M no-store header
@@ -89,9 +92,11 @@ Check "E" "Narrow user, TP4-RO-50 -> preview" 200 $e.Status ""
 Check "E2" "TP4-RO-50 state" "covered_alternate" (FirstState $e) ""
 Check "E3" "Narrow: collections and costs withheld" "True" "$(($e.Body -match '"collections"\s*:\s*null') -and ($e.Body -match '"costs"\s*:\s*null'))" ""
 Check "E4" "Narrow: no invoice link (no Finance.Invoices.View)" "False" "$($e.Body -match "/invoices/$inv50")" ""
+Check "E5" "Narrow: no invoice evidence entry in the answer" "False" "$($e.Body -match '"kind"\s*:\s*"invoice"')" "EL-W04-06 correction"
 $f = Preview $ro51 $narrow $body
 Save "api_RO51_narrow.json" $f
 Check "F" "Narrow user, TP4-RO-51 state" "verified_gap" (FirstState $f) "HTTP $($f.Status)"
+Check "F2" "Narrow: invoices of other orders of the customer not listed" "True" "$($f.Body -match '"unlinkedInvoiceIds"\s*:\s*\[\s*\]')" "EL-W04-06 correction"
 
 $admin = Login "admin@easylift.local" $adminPw
 $g = Preview $ro50 $admin $body
@@ -99,6 +104,9 @@ Save "api_RO50_admin.json" $g
 Check "G" "Admin, TP4-RO-50 -> preview" 200 $g.Status ""
 Check "G2" "Admin: invoice link present" "True" "$($g.Body -match "/invoices/$inv50")" ""
 Check "G3" "Admin: amounts null while the approval switch is off (default)" "True" "$($g.Body -match '"collections"\s*:\s*null')" ""
+$g4 = Preview $ro51 $admin $body
+Save "api_RO51_admin.json" $g4
+Check "G4" "Admin (invoice view): unlinked invoice of the customer listed for TP4-RO-51" "True" "$($g4.Body -match '"unlinkedInvoiceIds"\s*:\s*\[\s*"E')" "HTTP $($g4.Status)"
 $h = Preview $ro01 $admin $body
 Save "api_RO01_admin.json" $h
 Check "H" "Admin, TP4-RO-01 (January 2027, assessed today) state" "period_open" (FirstState $h) "HTTP $($h.Status)"

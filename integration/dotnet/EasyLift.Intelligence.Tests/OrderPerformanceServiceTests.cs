@@ -81,6 +81,48 @@ public sealed class OrderPerformanceServiceTests
         Assert.All(r.Evidence.Where(e => e.Kind is "order" or "order_line"), e => Assert.Equal($"/rental-orders/{Order(1)}", e.Href));
     }
 
+    // ── EL-W04-06 (P04 review: EL-P01 / EL-P02 / EL-P05): no invoice disclosure without Finance.Invoices.View ──
+
+    [Theory]
+    [InlineData(1)]    // covered_alternate (own order invoice)
+    [InlineData(2)]    // partial_match through an invoice of another order of the same customer (unlinked list)
+    [InlineData(6)]    // overlapping_coverage (overlapping list)
+    [InlineData(14)]   // covered_confirmed (timesheet invoice)
+    public async Task Caller_without_invoice_view_learns_nothing_about_individual_invoices(int n)
+    {
+        var narrow = Ok(await Preview(Order(n), Narrow));
+        var withInvoices = Ok(await Preview(Order(n), Links));
+
+        // nothing that identifies an invoice: no entry, no ID in any segment, no list, no collections
+        Assert.DoesNotContain(narrow.Evidence, e => e.Kind == "invoice");
+        Assert.Empty(narrow.BillingSummary.UnlinkedInvoiceIds);
+        Assert.Empty(narrow.BillingSummary.OverlappingInvoiceIds);
+        Assert.Null(narrow.Collections);
+        var known = narrow.Evidence.Select(e => e.Id).ToHashSet();
+        Assert.All(narrow.Obligations.SelectMany(o => o.Segments).SelectMany(s => s.EvidenceIds), id => Assert.Contains(id, known));
+        // public evidence IDs have no gaps, so hidden invoices cannot be counted from the numbering
+        Assert.Equal(Enumerable.Range(1, narrow.Evidence.Count).Select(i => $"E{i}"), narrow.Evidence.Select(e => e.Id));
+        var json = JsonSerializer.Serialize(narrow, IntelligenceJson.Options);
+        Assert.DoesNotContain("\"kind\":\"invoice\"", json);
+        Assert.DoesNotContain("/invoices/", json);
+
+        // ... while the assessment itself is the same (states, reasons, next checks, counts)
+        Assert.Equal(withInvoices.Obligations.SelectMany(o => o.Segments).Select(s => (s.State, string.Join(",", s.Reasons), s.NextCheck)),
+                     narrow.Obligations.SelectMany(o => o.Segments).Select(s => (s.State, string.Join(",", s.Reasons), s.NextCheck)));
+        Assert.Equal(JsonSerializer.Serialize(withInvoices.BillingSummary.Counts, IntelligenceJson.Options),
+                     JsonSerializer.Serialize(narrow.BillingSummary.Counts, IntelligenceJson.Options));
+    }
+
+    [Fact]
+    public async Task Caller_with_invoice_view_still_sees_unlinked_and_overlapping_invoices()
+    {
+        var unlinked = Ok(await Preview(Order(2), Links));
+        Assert.NotEmpty(unlinked.BillingSummary.UnlinkedInvoiceIds);
+        Assert.All(unlinked.BillingSummary.UnlinkedInvoiceIds, id => Assert.Equal("invoice", unlinked.Evidence.Single(e => e.Id == id).Kind));
+        var overlap = Ok(await Preview(Order(6), Links));
+        Assert.Equal(2, overlap.BillingSummary.OverlappingInvoiceIds.Count);
+    }
+
     [Fact]
     public async Task Links_follow_the_callers_view_permissions()
     {

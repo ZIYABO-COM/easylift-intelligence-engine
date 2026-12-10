@@ -25,7 +25,22 @@ public static class OrderPerformanceResultMapper
     {
         var input = build.Input;
         var keys = build.Keys;
-        static string Pub(string evidenceKey) => "E" + evidenceKey[3..];
+
+        // EL-W04-06 (P04 review, EL-P01 / EL-P02 / EL-P05): a caller without Finance.Invoices.View must not learn
+        // that particular invoices exist. Invoice evidence is therefore removed HERE, at the server response
+        // boundary: no invoice evidence entries, no invoice IDs in segments, empty unlinked / overlapping lists, no
+        // collections. Coverage states and reason codes of THIS order's obligations stay (they are the purpose of
+        // Intelligence.OrderPerformance.View and identify no invoice); the evaluation itself is unchanged (EL-T14).
+        var hideInvoices = !access.CanOpenInvoices;
+        var withheld = hideInvoices
+            ? keys.Evidence.Where(kv => kv.Value.Kind == "invoice").Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+        // Public IDs are numbered over the VISIBLE evidence only (E1, E2, ... without gaps), so a hidden invoice does
+        // not show up as a missing number either (no indirect count, EL-P02).
+        var publicIds = input.Evidence.Where(e => !withheld.Contains(e.EvidenceKey))
+            .Select((e, i) => (e.EvidenceKey, Id: $"E{i + 1}"))
+            .ToDictionary(x => x.EvidenceKey, x => x.Id, StringComparer.Ordinal);
+        string Pub(string evidenceKey) => publicIds[evidenceKey];
 
         // ── obligations and segments (evaluation order = input order) ──
         var obligations = new List<PublicObligationDto>();
@@ -44,7 +59,7 @@ public static class OrderPerformanceResultMapper
                     State = s.State,
                     Reasons = s.ReasonCodes.ToList(),
                     NextCheck = s.NextCheck,
-                    EvidenceIds = s.EvidenceKeys.Select(Pub).ToList()
+                    EvidenceIds = s.EvidenceKeys.Where(k => !withheld.Contains(k)).Select(Pub).ToList()
                 });
             }
             obligations.Add(new PublicObligationDto
@@ -60,15 +75,16 @@ public static class OrderPerformanceResultMapper
         // ── billing summary ──
         int Count(string state) => ev.Segments.Count(s => s.State == state);
         var invoiceEvidence = input.Invoices.ToDictionary(i => i.InvoiceKey, i => i.EvidenceKeys[0], StringComparer.Ordinal);
-        var unlinked = input.Invoices.Where(i => i.Status != "cancelled" && i.SourceMatch == "none" && i.CustomerMatch)
+        var unlinked = hideInvoices ? new List<string>() : input.Invoices
+            .Where(i => i.Status != "cancelled" && i.SourceMatch == "none" && i.CustomerMatch)
             .Select(i => Pub(i.EvidenceKeys[0])).ToList();
         var invoiceEvKeys = invoiceEvidence.Values.ToHashSet(StringComparer.Ordinal);
-        var overlapping = ev.Segments.Where(s => s.ReasonCodes.Contains("overlapping_coverage"))
+        var overlapping = hideInvoices ? new List<string>() : ev.Segments.Where(s => s.ReasonCodes.Contains("overlapping_coverage"))
             .SelectMany(s => s.EvidenceKeys).Where(invoiceEvKeys.Contains).Distinct().Select(Pub).ToList();
 
         // ── collections (amount scope) ──
         List<PublicCollectionDto>? collections = null;
-        if (build.Economics.AmountsInScope)
+        if (build.Economics.AmountsInScope && !hideInvoices)   // amounts already require Finance.Invoices.View; kept explicit
         {
             var byInvoice = keys.Invoices.ToDictionary(kv => kv.Value, kv => kv.Key);
             collections = build.Economics.Collections.Select(c => new PublicCollectionDto
@@ -101,7 +117,7 @@ public static class OrderPerformanceResultMapper
         }
 
         // ── evidence with links to approved screens only ──
-        var evidence = input.Evidence.Select(e =>
+        var evidence = input.Evidence.Where(e => !withheld.Contains(e.EvidenceKey)).Select(e =>
         {
             var (kind, id) = keys.Evidence[e.EvidenceKey];
             string? href = kind switch

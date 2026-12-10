@@ -115,6 +115,8 @@ Opaque keys only (no GUIDs, names, plates, URLs or tokens).
 | Amounts (rates, invoice totals, collections, gap amounts) | Approval switch `Intelligence:OrderPerformance:AmountsApproved` (default **off**) **and** `Finance.Invoices.View` |
 | Costs | Switch `Intelligence:OrderPerformance:CostsApproved` (default **off**) **and** `Finance.VendorBills.View` |
 | Narrow vs broad | Restricted values are removed **before** evaluation (EL-T14 differential test, as in P02) |
+| Invoice evidence (EL-W04-06, EL-P01 / P02 / P05) | Only with `Finance.Invoices.View`. Without it the **server** removes every invoice evidence entry, invoice ID in a segment, `unlinkedInvoiceIds`, `overlappingInvoiceIds` and collections, and numbers the remaining evidence without gaps (E1…En), so no individual invoice and no invoice count can be inferred. Segment states, reason codes, next checks and state counts of the order's own obligations are unchanged (they identify no invoice and are the purpose of `Intelligence.OrderPerformance.View`); the evaluation itself is the same for every caller |
+| Order record | Also requires `Sales.RentalOrders.View` (else 404) |
 
 ## 8. Status codes
 

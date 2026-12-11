@@ -1,0 +1,171 @@
+{
+  "kind": "order_extension_result",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-EXT-1.0",
+  "correlationId": "5e1f0c2a-7b3d-4c9e-8f21-0a1b2c3d4e51",
+  "order": {
+    "orderId": "f5400000-0000-4000-8000-000000000001",
+    "orderNumber": "TP5-RO-01",
+    "stamp": "2026-12-11T00:00:00Z",
+    "assessedAt": "2026-12-20T06:00:00Z",
+    "timezone": "Asia/Dubai",
+    "termsBasis": "current_known_terms",
+    "currentLastDay": "2027-01-31",
+    "currentLastDaySource": "rental_end_date",
+    "proposedLastDay": "2027-02-15",
+    "additionalWindow": {
+      "startDate": "2027-02-01",
+      "endDateExclusive": "2027-02-16"
+    },
+    "scenario": "proposed_extension_not_saved"
+  },
+  "outcome": "conflict_confirmed",
+  "outcomeReasons": [
+    "confirmed_commitment_overlaps"
+  ],
+  "lines": [
+    {
+      "lineId": "f5500000-0000-4000-8000-000000000001",
+      "label": "TP5 monthly unit line (RO-01)",
+      "unit": {
+        "unitId": "f5300000-0000-4000-8000-000000000001",
+        "code": "TP5-U01",
+        "ownership": "owned",
+        "href": "/equipment/f5300000-0000-4000-8000-000000000001"
+      },
+      "state": "conflict_confirmed",
+      "reasons": [
+        "confirmed_commitment_overlaps"
+      ],
+      "conditions": [
+        "readiness_unverified"
+      ],
+      "conflicts": [
+        {
+          "overlap": {
+            "startDate": "2027-02-10",
+            "endDateExclusive": "2027-02-16"
+          },
+          "days": 6,
+          "holdClass": "confirmed",
+          "commitmentKind": "rental_order",
+          "reference": null,
+          "evidenceId": "E4"
+        }
+      ],
+      "otherHolds": [],
+      "adjacentCommitment": false,
+      "lastFreeDay": "2027-02-09",
+      "nextCheck": "review_conflicting_commitment",
+      "evidenceIds": [
+        "E2",
+        "E3",
+        "E4"
+      ]
+    }
+  ],
+  "alternatives": {
+    "shortenedExtension": {
+      "proposedLastDay": "2027-02-09",
+      "additionalDays": 9,
+      "state": "conditional",
+      "conditions": [
+        "readiness_unverified",
+        "adjacent_commitment"
+      ],
+      "evidenceIds": [
+        "E4"
+      ]
+    },
+    "shortenedNotOfferedReason": null,
+    "replacements": [
+      {
+        "lineId": "f5500000-0000-4000-8000-000000000001",
+        "swapWindow": {
+          "startDate": "2027-02-10",
+          "endDateExclusive": "2027-02-16"
+        },
+        "candidates": [
+          {
+            "unitId": "f5300000-0000-4000-8000-000000000101",
+            "code": "TP5-U01R",
+            "href": "/equipment/f5300000-0000-4000-8000-000000000101",
+            "state": "conditional",
+            "conditions": [
+              "fit_unverified",
+              "readiness_unverified",
+              "unit_swap_required"
+            ],
+            "evidenceId": "E5"
+          }
+        ],
+        "noneFound": false
+      }
+    ],
+    "ranking": "not_ranked"
+  },
+  "history": {
+    "availability": "shown",
+    "basis": "current_term_only",
+    "window": {
+      "startDate": "2026-11-01",
+      "endDateExclusive": "2027-02-01"
+    },
+    "billingCounts": {
+      "not_assessable": 0,
+      "period_open": 2,
+      "reconciliation_required": 0,
+      "covered_confirmed": 0,
+      "covered_alternate": 1,
+      "pending_draft": 0,
+      "verified_gap": 0
+    },
+    "collectionsTotals": null,
+    "knownCosts": null,
+    "missingCostComponents": null,
+    "p04Limitations": [
+      "historical_terms_unavailable",
+      "billing_schedule_unconfirmed",
+      "alternate_coverage_fallback",
+      "quantification_withheld"
+    ]
+  },
+  "limitations": [
+    "historical_terms_unavailable",
+    "rules_unconfirmed",
+    "other_order_identity_withheld",
+    "customer_exposure_not_shown"
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "kind": "order",
+      "observedAt": "2026-12-20T06:00:00Z",
+      "href": "/rental-orders/f5400000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "E2",
+      "kind": "order_line",
+      "observedAt": "2026-12-20T06:00:00Z",
+      "href": "/rental-orders/f5400000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "E3",
+      "kind": "unit",
+      "observedAt": "2026-12-20T06:00:00Z",
+      "href": "/equipment/f5300000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "E4",
+      "kind": "other_order_line",
+      "observedAt": "2026-12-20T06:00:00Z",
+      "href": null
+    },
+    {
+      "id": "E5",
+      "kind": "unit",
+      "observedAt": "2026-12-20T06:00:00Z",
+      "href": "/equipment/f5300000-0000-4000-8000-000000000101"
+    }
+  ]
+}

@@ -1,0 +1,1664 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EasyLift order-extension v1 message contract (P05, EL-C03)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/order_extension_request"
+    },
+    {
+      "$ref": "#/$defs/order_extension_result"
+    },
+    {
+      "$ref": "#/$defs/order_extension_input"
+    },
+    {
+      "$ref": "#/$defs/order_extension_evaluation"
+    },
+    {
+      "$ref": "#/$defs/problem"
+    }
+  ],
+  "$defs": {
+    "dateWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "endDateExclusive": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "startDate",
+        "endDateExclusive"
+      ]
+    },
+    "openInterval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startDate": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endDateExclusive": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "startDate",
+        "endDateExclusive"
+      ]
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "taxBasis": {
+          "type": "string",
+          "enum": [
+            "exclusive",
+            "inclusive"
+          ]
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "taxBasis"
+      ]
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "problem"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthenticated",
+            "forbidden",
+            "not_found",
+            "revision_conflict",
+            "throttled",
+            "temporarily_unavailable"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "correlationId",
+        "code",
+        "message"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "no_conflict_found",
+        "conflict_confirmed",
+        "conditional",
+        "not_assessable"
+      ]
+    },
+    "reasonCode": {
+      "type": "string",
+      "enum": [
+        "order_is_draft",
+        "order_ended",
+        "order_cancelled",
+        "current_end_unknown",
+        "proposed_not_after_current_end",
+        "extension_too_long",
+        "unit_not_selected",
+        "line_not_assessable",
+        "confirmed_commitment_overlaps",
+        "provisional_hold_overlaps",
+        "release_not_evidenced",
+        "supplier_cover_unconfirmed"
+      ]
+    },
+    "condition": {
+      "type": "string",
+      "enum": [
+        "readiness_unverified",
+        "unit_status_needs_check",
+        "adjacent_commitment",
+        "provisional_hold_in_window",
+        "release_not_evidenced",
+        "supplier_cover_unconfirmed",
+        "fit_unverified",
+        "unit_swap_required"
+      ]
+    },
+    "nextCheck": {
+      "type": "string",
+      "enum": [
+        "none",
+        "edit_draft_order",
+        "review_order_status",
+        "select_unit_on_order",
+        "review_conflicting_commitment",
+        "confirm_provisional_hold",
+        "confirm_unit_return",
+        "confirm_supplier_extension",
+        "confirm_unit_readiness"
+      ]
+    },
+    "limitation": {
+      "type": "string",
+      "enum": [
+        "historical_terms_unavailable",
+        "rules_unconfirmed",
+        "term_end_from_planned_return",
+        "additional_window_starts_before_assessment_date",
+        "other_order_identity_withheld",
+        "history_not_in_scope",
+        "history_unavailable",
+        "customer_exposure_not_shown"
+      ]
+    },
+    "holdClass": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "provisional",
+        "release_unverified"
+      ]
+    },
+    "commitmentKind": {
+      "type": "string",
+      "enum": [
+        "rental_order",
+        "mobilization"
+      ]
+    },
+    "ownership": {
+      "type": "string",
+      "enum": [
+        "owned",
+        "investor",
+        "supplier"
+      ]
+    },
+    "unitStatusClass": {
+      "type": "string",
+      "enum": [
+        "available",
+        "in_use",
+        "not_ready"
+      ]
+    },
+    "shortenedNotOffered": {
+      "type": "string",
+      "enum": [
+        "no_confirmed_conflict",
+        "conflict_starts_on_first_additional_day"
+      ]
+    },
+    "p04Counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "not_assessable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "period_open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reconciliation_required": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "covered_confirmed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "covered_alternate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending_draft": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verified_gap": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "not_assessable",
+        "period_open",
+        "reconciliation_required",
+        "covered_confirmed",
+        "covered_alternate",
+        "pending_draft",
+        "verified_gap"
+      ]
+    },
+    "order_extension_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_extension_request"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "expectedStamp": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proposedLastDay": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "proposedLastDay"
+      ]
+    },
+    "order_extension_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_extension_input"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-EXT-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assessmentDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "scenario": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orderKey": {
+              "type": "string",
+              "pattern": "^order-[0-9]+$"
+            },
+            "currentLastDay": {
+              "type": "string",
+              "format": "date"
+            },
+            "proposedLastDay": {
+              "type": "string",
+              "format": "date"
+            },
+            "additionalWindow": {
+              "$ref": "#/$defs/dateWindow"
+            }
+          },
+          "required": [
+            "orderKey",
+            "currentLastDay",
+            "proposedLastDay",
+            "additionalWindow"
+          ]
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "obligationKey": {
+                "type": "string",
+                "pattern": "^obl-[0-9]+$"
+              },
+              "unitKey": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^unit-[0-9]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownership": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/ownership"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unitStatusClass": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/unitStatusClass"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "supplierCover": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/dateWindow"
+                },
+                "uniqueItems": true,
+                "maxItems": 50
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "obligationKey",
+              "unitKey",
+              "ownership",
+              "unitStatusClass",
+              "supplierCover",
+              "evidenceKeys"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 100,
+          "minItems": 1
+        },
+        "replacementCandidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unitKey": {
+                "type": "string",
+                "pattern": "^unit-[0-9]+$"
+              },
+              "forObligationKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^obl-[0-9]+$"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "unitStatusClass": {
+                "$ref": "#/$defs/unitStatusClass"
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "unitKey",
+              "forObligationKeys",
+              "unitStatusClass",
+              "evidenceKeys"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 500
+        },
+        "commitments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "commitmentKey": {
+                "type": "string",
+                "pattern": "^cmt-[0-9]+$"
+              },
+              "unitKey": {
+                "type": "string",
+                "pattern": "^unit-[0-9]+$"
+              },
+              "kind": {
+                "$ref": "#/$defs/commitmentKind"
+              },
+              "holdClass": {
+                "$ref": "#/$defs/holdClass"
+              },
+              "interval": {
+                "$ref": "#/$defs/openInterval"
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "commitmentKey",
+              "unitKey",
+              "kind",
+              "holdClass",
+              "interval",
+              "evidenceKeys"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2000
+        },
+        "completeness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orders": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "mobilizations": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "units": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed"
+              ]
+            },
+            "subRentals": {
+              "type": "string",
+              "enum": [
+                "complete",
+                "failed",
+                "not_in_scope"
+              ]
+            }
+          },
+          "required": [
+            "orders",
+            "mobilizations",
+            "units",
+            "subRentals"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "evidenceKey": {
+                "type": "string",
+                "pattern": "^ev-[0-9]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "order",
+                  "order_line",
+                  "unit",
+                  "other_order_line",
+                  "mobilization",
+                  "sub_rental"
+                ]
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              }
+            },
+            "required": [
+              "evidenceKey",
+              "kind",
+              "observedAt"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 3000
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "assessmentDate",
+        "scenario",
+        "obligations",
+        "replacementCandidates",
+        "commitments",
+        "completeness",
+        "evidence"
+      ]
+    },
+    "order_extension_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_extension_evaluation"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-EXT-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "outcome": {
+          "$ref": "#/$defs/state"
+        },
+        "outcomeReasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reasonCode"
+          },
+          "uniqueItems": true
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "obligationKey": {
+                "type": "string",
+                "pattern": "^obl-[0-9]+$"
+              },
+              "state": {
+                "$ref": "#/$defs/state"
+              },
+              "reasonCodes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reasonCode"
+                },
+                "uniqueItems": true
+              },
+              "conditions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/condition"
+                },
+                "uniqueItems": true
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "commitmentKey": {
+                      "type": "string",
+                      "pattern": "^cmt-[0-9]+$"
+                    },
+                    "overlap": {
+                      "$ref": "#/$defs/dateWindow"
+                    }
+                  },
+                  "required": [
+                    "commitmentKey",
+                    "overlap"
+                  ]
+                }
+              },
+              "otherHolds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "commitmentKey": {
+                      "type": "string",
+                      "pattern": "^cmt-[0-9]+$"
+                    },
+                    "holdClass": {
+                      "type": "string",
+                      "enum": [
+                        "provisional",
+                        "release_unverified"
+                      ]
+                    },
+                    "overlap": {
+                      "$ref": "#/$defs/dateWindow"
+                    }
+                  },
+                  "required": [
+                    "commitmentKey",
+                    "holdClass",
+                    "overlap"
+                  ]
+                }
+              },
+              "adjacentCommitmentKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^cmt-[0-9]+$"
+                },
+                "uniqueItems": true
+              },
+              "lastFreeDay": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nextCheck": {
+                "$ref": "#/$defs/nextCheck"
+              },
+              "evidenceKeys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^ev-[0-9]+$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "obligationKey",
+              "state",
+              "reasonCodes",
+              "conditions",
+              "conflicts",
+              "otherHolds",
+              "adjacentCommitmentKeys",
+              "lastFreeDay",
+              "nextCheck",
+              "evidenceKeys"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "alternatives": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shortenedExtension": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "proposedLastDay": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "additionalWindow": {
+                      "$ref": "#/$defs/dateWindow"
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/condition"
+                      },
+                      "uniqueItems": true
+                    },
+                    "evidenceKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^ev-[0-9]+$"
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "proposedLastDay",
+                    "additionalWindow",
+                    "conditions",
+                    "evidenceKeys"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shortenedNotOfferedReason": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/shortenedNotOffered"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "obligationKey": {
+                    "type": "string",
+                    "pattern": "^obl-[0-9]+$"
+                  },
+                  "swapWindow": {
+                    "$ref": "#/$defs/dateWindow"
+                  },
+                  "candidates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "unitKey": {
+                          "type": "string",
+                          "pattern": "^unit-[0-9]+$"
+                        },
+                        "conditions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/condition"
+                          },
+                          "uniqueItems": true
+                        },
+                        "evidenceKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^ev-[0-9]+$"
+                          },
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "unitKey",
+                        "conditions",
+                        "evidenceKeys"
+                      ]
+                    },
+                    "uniqueItems": true,
+                    "maxItems": 5
+                  },
+                  "noneFound": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "obligationKey",
+                  "swapWindow",
+                  "candidates",
+                  "noneFound"
+                ]
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "shortenedExtension",
+            "shortenedNotOfferedReason",
+            "replacements"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "outcome",
+        "outcomeReasons",
+        "lines",
+        "alternatives"
+      ]
+    },
+    "order_extension_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order_extension_result"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-EXT-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "order": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "orderId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "orderNumber": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "stamp": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "assessedAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "timezone": {
+              "type": "string",
+              "enum": [
+                "Asia/Dubai"
+              ]
+            },
+            "termsBasis": {
+              "type": "string",
+              "enum": [
+                "current_known_terms"
+              ]
+            },
+            "currentLastDay": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "currentLastDaySource": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "rental_end_date",
+                    "planned_return_date"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "proposedLastDay": {
+              "type": "string",
+              "format": "date"
+            },
+            "additionalWindow": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/dateWindow"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scenario": {
+              "type": "string",
+              "enum": [
+                "proposed_extension_not_saved"
+              ]
+            }
+          },
+          "required": [
+            "orderId",
+            "orderNumber",
+            "stamp",
+            "assessedAt",
+            "timezone",
+            "termsBasis",
+            "currentLastDay",
+            "currentLastDaySource",
+            "proposedLastDay",
+            "additionalWindow",
+            "scenario"
+          ]
+        },
+        "outcome": {
+          "$ref": "#/$defs/state"
+        },
+        "outcomeReasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reasonCode"
+          },
+          "uniqueItems": true
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "lineId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "unit": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "unitId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "ownership": {
+                        "$ref": "#/$defs/ownership"
+                      },
+                      "href": {
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^/equipment/[0-9a-fA-F-]{36}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "unitId",
+                      "code",
+                      "ownership",
+                      "href"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "$ref": "#/$defs/state"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reasonCode"
+                },
+                "uniqueItems": true
+              },
+              "conditions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/condition"
+                },
+                "uniqueItems": true
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "overlap": {
+                      "$ref": "#/$defs/dateWindow"
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 366
+                    },
+                    "holdClass": {
+                      "$ref": "#/$defs/holdClass"
+                    },
+                    "commitmentKind": {
+                      "$ref": "#/$defs/commitmentKind"
+                    },
+                    "reference": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "orderId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "orderNumber": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "href": {
+                              "type": "string",
+                              "pattern": "^/rental-orders/[0-9a-fA-F-]{36}$"
+                            }
+                          },
+                          "required": [
+                            "orderId",
+                            "orderNumber",
+                            "href"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceId": {
+                      "type": "string",
+                      "pattern": "^E[1-9][0-9]*$"
+                    }
+                  },
+                  "required": [
+                    "overlap",
+                    "days",
+                    "holdClass",
+                    "commitmentKind",
+                    "reference",
+                    "evidenceId"
+                  ]
+                }
+              },
+              "otherHolds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "overlap": {
+                      "$ref": "#/$defs/dateWindow"
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 366
+                    },
+                    "holdClass": {
+                      "$ref": "#/$defs/holdClass"
+                    },
+                    "commitmentKind": {
+                      "$ref": "#/$defs/commitmentKind"
+                    },
+                    "reference": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "orderId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "orderNumber": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "href": {
+                              "type": "string",
+                              "pattern": "^/rental-orders/[0-9a-fA-F-]{36}$"
+                            }
+                          },
+                          "required": [
+                            "orderId",
+                            "orderNumber",
+                            "href"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceId": {
+                      "type": "string",
+                      "pattern": "^E[1-9][0-9]*$"
+                    }
+                  },
+                  "required": [
+                    "overlap",
+                    "days",
+                    "holdClass",
+                    "commitmentKind",
+                    "reference",
+                    "evidenceId"
+                  ]
+                }
+              },
+              "adjacentCommitment": {
+                "type": "boolean"
+              },
+              "lastFreeDay": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nextCheck": {
+                "$ref": "#/$defs/nextCheck"
+              },
+              "evidenceIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^E[1-9][0-9]*$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "lineId",
+              "label",
+              "unit",
+              "state",
+              "reasons",
+              "conditions",
+              "conflicts",
+              "otherHolds",
+              "adjacentCommitment",
+              "lastFreeDay",
+              "nextCheck",
+              "evidenceIds"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "alternatives": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shortenedExtension": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "proposedLastDay": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "additionalDays": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 366
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "conditional"
+                      ]
+                    },
+                    "conditions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/condition"
+                      },
+                      "uniqueItems": true
+                    },
+                    "evidenceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^E[1-9][0-9]*$"
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "proposedLastDay",
+                    "additionalDays",
+                    "state",
+                    "conditions",
+                    "evidenceIds"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shortenedNotOfferedReason": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/shortenedNotOffered"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "lineId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "swapWindow": {
+                    "$ref": "#/$defs/dateWindow"
+                  },
+                  "candidates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "unitId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "href": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^/equipment/[0-9a-fA-F-]{36}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "conditional"
+                          ]
+                        },
+                        "conditions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/condition"
+                          },
+                          "uniqueItems": true
+                        },
+                        "evidenceId": {
+                          "type": "string",
+                          "pattern": "^E[1-9][0-9]*$"
+                        }
+                      },
+                      "required": [
+                        "unitId",
+                        "code",
+                        "href",
+                        "state",
+                        "conditions",
+                        "evidenceId"
+                      ]
+                    },
+                    "uniqueItems": true,
+                    "maxItems": 5
+                  },
+                  "noneFound": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "lineId",
+                  "swapWindow",
+                  "candidates",
+                  "noneFound"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "ranking": {
+              "type": "string",
+              "enum": [
+                "not_ranked"
+              ]
+            }
+          },
+          "required": [
+            "shortenedExtension",
+            "shortenedNotOfferedReason",
+            "replacements",
+            "ranking"
+          ]
+        },
+        "history": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "availability": {
+              "type": "string",
+              "enum": [
+                "shown",
+                "not_in_scope",
+                "unavailable"
+              ]
+            },
+            "basis": {
+              "type": "string",
+              "enum": [
+                "current_term_only"
+              ]
+            },
+            "window": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/dateWindow"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "billingCounts": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/p04Counts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "collectionsTotals": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "invoiced": {
+                      "$ref": "#/$defs/money"
+                    },
+                    "paid": {
+                      "$ref": "#/$defs/money"
+                    },
+                    "creditsApplied": {
+                      "$ref": "#/$defs/money"
+                    }
+                  },
+                  "required": [
+                    "invoiced",
+                    "paid",
+                    "creditsApplied"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "knownCosts": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "missingCostComponents": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "sub_rental_without_bill",
+                      "owned_unit_cost_unattributed",
+                      "expense_not_allocated"
+                    ]
+                  },
+                  "uniqueItems": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "p04Limitations": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "historical_terms_unavailable",
+                      "quantification_withheld",
+                      "billing_schedule_unconfirmed",
+                      "alternate_coverage_fallback",
+                      "rate_basis_unsupported"
+                    ]
+                  },
+                  "uniqueItems": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "availability",
+            "basis",
+            "window",
+            "billingCounts",
+            "collectionsTotals",
+            "knownCosts",
+            "missingCostComponents",
+            "p04Limitations"
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limitation"
+          },
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^E[1-9][0-9]*$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "order",
+                  "order_line",
+                  "unit",
+                  "other_order_line",
+                  "mobilization",
+                  "sub_rental"
+                ]
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "href": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^/(rental-orders|equipment|sub-rental-orders)/[0-9a-fA-F-]{36}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "observedAt",
+              "href"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "order",
+        "outcome",
+        "outcomeReasons",
+        "lines",
+        "alternatives",
+        "history",
+        "limitations",
+        "evidence"
+      ]
+    }
+  }
+}

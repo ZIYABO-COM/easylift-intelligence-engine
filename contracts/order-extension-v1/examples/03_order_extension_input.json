@@ -1,0 +1,89 @@
+{
+  "kind": "order_extension_input",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-EXT-1.0",
+  "correlationId": "5e1f0c2a-7b3d-4c9e-8f21-0a1b2c3d4e51",
+  "assessmentDate": "2026-12-20",
+  "scenario": {
+    "orderKey": "order-1",
+    "currentLastDay": "2027-01-31",
+    "proposedLastDay": "2027-02-15",
+    "additionalWindow": {
+      "startDate": "2027-02-01",
+      "endDateExclusive": "2027-02-16"
+    }
+  },
+  "obligations": [
+    {
+      "obligationKey": "obl-1",
+      "unitKey": "unit-1",
+      "ownership": "owned",
+      "unitStatusClass": "in_use",
+      "supplierCover": [],
+      "evidenceKeys": [
+        "ev-2",
+        "ev-3"
+      ]
+    }
+  ],
+  "replacementCandidates": [
+    {
+      "unitKey": "unit-2",
+      "forObligationKeys": [
+        "obl-1"
+      ],
+      "unitStatusClass": "available",
+      "evidenceKeys": [
+        "ev-5"
+      ]
+    }
+  ],
+  "commitments": [
+    {
+      "commitmentKey": "cmt-1",
+      "unitKey": "unit-1",
+      "kind": "rental_order",
+      "holdClass": "confirmed",
+      "interval": {
+        "startDate": "2027-02-10",
+        "endDateExclusive": "2027-02-28"
+      },
+      "evidenceKeys": [
+        "ev-4"
+      ]
+    }
+  ],
+  "completeness": {
+    "orders": "complete",
+    "mobilizations": "complete",
+    "units": "complete",
+    "subRentals": "complete"
+  },
+  "evidence": [
+    {
+      "evidenceKey": "ev-1",
+      "kind": "order",
+      "observedAt": "2026-12-20T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-2",
+      "kind": "order_line",
+      "observedAt": "2026-12-20T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-3",
+      "kind": "unit",
+      "observedAt": "2026-12-20T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-4",
+      "kind": "other_order_line",
+      "observedAt": "2026-12-20T06:00:00Z"
+    },
+    {
+      "evidenceKey": "ev-5",
+      "kind": "unit",
+      "observedAt": "2026-12-20T06:00:00Z"
+    }
+  ]
+}

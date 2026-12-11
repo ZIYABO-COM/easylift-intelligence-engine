@@ -1,0 +1,6 @@
+{
+  "kind": "order_extension_request",
+  "schemaVersion": "1.0",
+  "expectedStamp": "2026-12-11T00:00:00Z",
+  "proposedLastDay": "2027-02-15"
+}

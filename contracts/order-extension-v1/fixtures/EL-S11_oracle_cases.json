@@ -1,0 +1,1263 @@
+{
+  "oracle": "P05 order-extension v1 - independent hand-calculated cases (EL-S11 / EL-T30)",
+  "status": "Hand-calculated before implementation (EL-W05-02). Not produced by any engine.",
+  "validFor": "any assessment date from 2026-12-11 to 2027-01-31 (UAE business date); C01 history counts are for December 2026",
+  "conventions": {
+    "timezone": "Asia/Dubai (UTC+4), business dates",
+    "ownLastDay": "RentalEndDate of the order = last rental day, inclusive (else PlannedReturnDate, flagged)",
+    "additionalWindow": "[currentLastDay + 1, proposedLastDay + 1)",
+    "otherCommitments": "P01 commitment window unchanged: [start, end) where the end date is the handover day (free from that day)",
+    "overlap": "two intervals overlap when each starts before the other ends; days = endDateExclusive - startDate",
+    "shortenedExtension": "last day = (earliest confirmed conflict start, all lines) - 1, offered only when after the current last day",
+    "replacement": "same category, owned, not not_ready, no commitment of any hold class in the swap window [first conflict day, proposedLastDay + 1); max 5, not ranked"
+  },
+  "callers": {
+    "broad": "Intelligence.OrderExtension.View + Sales.RentalOrders.View + Intelligence.OrderPerformance.View + Operations.Equipment.View + Purchase.SubRentalOrders.View; identity switch OFF (default)",
+    "broad_identity_approved": "broad + Intelligence:OrderExtension:OtherOrderIdentityApproved = true",
+    "narrow": "Intelligence.OrderExtension.View + Sales.RentalOrders.View",
+    "feature_only": "Intelligence.OrderExtension.View",
+    "no_feature_permission": "Sales.RentalOrders.View"
+  },
+  "entryReviewNegatives": {
+    "draft": "C02",
+    "boundary_after": "C03",
+    "boundary_on": "C04",
+    "cancelled": "C05",
+    "returned": "C06",
+    "open_mobilization": "C07",
+    "supplier_unit": "C08",
+    "invalid_date": "R01",
+    "narrow_caller": "R05",
+    "stale_stamp": "R04",
+    "evaluator_down": "R09",
+    "repeated_no_write": "R10"
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "title": "EL-S11 main: confirmed booking of the same unit from 10 Feb",
+      "trace": [
+        "EL-S11",
+        "EL-T30"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-01",
+          "status": "Active",
+          "rentalStartDate": "2026-11-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U01",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-02",
+            "status": "Confirmed",
+            "unit": "TP5-U01",
+            "rentalStartDate": "2027-02-10",
+            "rentalEndDate": "2027-02-28",
+            "derived": {
+              "holdClass": "confirmed",
+              "interval": {
+                "startDate": "2027-02-10",
+                "endDateExclusive": "2027-02-28"
+              }
+            }
+          }
+        ],
+        "replacementPool": [
+          {
+            "unit": "TP5-U01R",
+            "status": "Available",
+            "commitments": []
+          }
+        ],
+        "history": "TP5-INV-01 confirmed rental-order invoice for November with an unaltered line copy; no vendor bill"
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conflict_confirmed",
+        "outcomeReasons": [
+          "confirmed_commitment_overlaps"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conflict_confirmed",
+            "reasons": [
+              "confirmed_commitment_overlaps"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [
+              {
+                "overlap": {
+                  "startDate": "2027-02-10",
+                  "endDateExclusive": "2027-02-16"
+                },
+                "days": 6,
+                "holdClass": "confirmed"
+              }
+            ],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": "2027-02-09",
+            "nextCheck": "review_conflicting_commitment"
+          }
+        ],
+        "shortenedExtension": {
+          "proposedLastDay": "2027-02-09",
+          "additionalDays": 9,
+          "conditions": [
+            "readiness_unverified",
+            "adjacent_commitment"
+          ]
+        },
+        "shortenedNotOfferedReason": null,
+        "replacements": [
+          {
+            "swapWindow": {
+              "startDate": "2027-02-10",
+              "endDateExclusive": "2027-02-16"
+            },
+            "candidates": [
+              "TP5-U01R"
+            ],
+            "noneFound": false,
+            "candidateConditions": [
+              "fit_unverified",
+              "readiness_unverified",
+              "unit_swap_required"
+            ]
+          }
+        ],
+        "otherOrderIdentity": "withheld",
+        "freeDays": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-10"
+        },
+        "history": {
+          "availability": "shown",
+          "window": {
+            "startDate": "2026-11-01",
+            "endDateExclusive": "2027-02-01"
+          },
+          "billingCountsWhenAssessedInDecember2026": {
+            "covered_alternate": 1,
+            "period_open": 2
+          },
+          "note": "Equal to the P04 result for TP5-RO-01 at the same moment (no recomputation); costs only in the P04 cost scope: known 0.00, missing owned_unit_cost_unattributed + expense_not_allocated"
+        }
+      }
+    },
+    {
+      "id": "C02",
+      "title": "Negative: the other booking is a DRAFT",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "P05-A2"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-03",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U02",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-04",
+            "status": "Draft",
+            "unit": "TP5-U02",
+            "rentalStartDate": "2027-02-10",
+            "rentalEndDate": "2027-02-28",
+            "derived": {
+              "holdClass": "provisional",
+              "interval": {
+                "startDate": "2027-02-10",
+                "endDateExclusive": "2027-02-28"
+              }
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conditional",
+        "outcomeReasons": [
+          "provisional_hold_overlaps"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conditional",
+            "reasons": [
+              "provisional_hold_overlaps"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [
+              {
+                "overlap": {
+                  "startDate": "2027-02-10",
+                  "endDateExclusive": "2027-02-16"
+                },
+                "days": 6,
+                "holdClass": "provisional"
+              }
+            ],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_provisional_hold"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C03",
+      "title": "Boundary: the other booking starts 16 Feb (day after the proposed last day)",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "P05-A1"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-05",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U03",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-06",
+            "status": "Confirmed",
+            "unit": "TP5-U03",
+            "rentalStartDate": "2027-02-16",
+            "rentalEndDate": "2027-02-28",
+            "derived": {
+              "holdClass": "confirmed",
+              "interval": {
+                "startDate": "2027-02-16",
+                "endDateExclusive": "2027-02-28"
+              }
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "no_conflict_found",
+        "outcomeReasons": [],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "no_conflict_found",
+            "reasons": [],
+            "conditions": [
+              "readiness_unverified",
+              "adjacent_commitment"
+            ],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": true,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_readiness"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C04",
+      "title": "Boundary: the other booking starts 15 Feb (the proposed last day)",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "P05-A1"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-07",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U04",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-08",
+            "status": "Confirmed",
+            "unit": "TP5-U04",
+            "rentalStartDate": "2027-02-15",
+            "rentalEndDate": "2027-02-28",
+            "derived": {
+              "holdClass": "confirmed",
+              "interval": {
+                "startDate": "2027-02-15",
+                "endDateExclusive": "2027-02-28"
+              }
+            }
+          }
+        ],
+        "replacementPool": []
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conflict_confirmed",
+        "outcomeReasons": [
+          "confirmed_commitment_overlaps"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conflict_confirmed",
+            "reasons": [
+              "confirmed_commitment_overlaps"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [
+              {
+                "overlap": {
+                  "startDate": "2027-02-15",
+                  "endDateExclusive": "2027-02-16"
+                },
+                "days": 1,
+                "holdClass": "confirmed"
+              }
+            ],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": "2027-02-14",
+            "nextCheck": "review_conflicting_commitment"
+          }
+        ],
+        "shortenedExtension": {
+          "proposedLastDay": "2027-02-14",
+          "additionalDays": 14,
+          "conditions": [
+            "readiness_unverified",
+            "adjacent_commitment"
+          ]
+        },
+        "shortenedNotOfferedReason": null,
+        "replacements": [
+          {
+            "swapWindow": {
+              "startDate": "2027-02-15",
+              "endDateExclusive": "2027-02-16"
+            },
+            "candidates": [],
+            "noneFound": true
+          }
+        ],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C05",
+      "title": "Negative: the other booking is CANCELLED",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-09",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U05",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-10",
+            "status": "Cancelled",
+            "unit": "TP5-U05",
+            "rentalStartDate": "2027-02-10",
+            "rentalEndDate": "2027-02-28",
+            "derived": {
+              "holdClass": null,
+              "note": "not read (P01 rule)"
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "no_conflict_found",
+        "outcomeReasons": [],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "no_conflict_found",
+            "reasons": [],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_readiness"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C06",
+      "title": "Negative: an earlier order of the same unit is RETURNED (ended before this rental began)",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "contract \u00a73.4 release rule"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-11",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U06",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-12",
+            "status": "Returned",
+            "unit": "TP5-U06",
+            "rentalStartDate": "2026-11-01",
+            "rentalEndDate": "2026-11-20",
+            "derived": {
+              "holdClass": null,
+              "note": "released: Returned and its period ended before this order's start (unit not Available because it is on this order)"
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "no_conflict_found",
+        "outcomeReasons": [],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "no_conflict_found",
+            "reasons": [],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_readiness"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C07",
+      "title": "Negative: an OPEN mobilization of the unit not linked to this order (release not evidenced)",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "P05 post \u00a716"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-13",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U07",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "mobilizations": [
+          {
+            "unit": "TP5-U07",
+            "status": "Mobilized",
+            "rentalOrder": null,
+            "mobilizationDate": "2027-01-03",
+            "demobilizationDate": null,
+            "derived": {
+              "holdClass": "release_unverified",
+              "interval": {
+                "startDate": "2027-01-03",
+                "endDateExclusive": null
+              }
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conditional",
+        "outcomeReasons": [
+          "release_not_evidenced"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conditional",
+            "reasons": [
+              "release_not_evidenced"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [
+              {
+                "overlap": {
+                  "startDate": "2027-02-01",
+                  "endDateExclusive": "2027-02-16"
+                },
+                "days": 15,
+                "holdClass": "release_unverified"
+              }
+            ],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_return"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C08",
+      "title": "Negative: SUPPLIER unit, sub-rental covers January only",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "P05-A4"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-15",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U08",
+              "ownership": "supplier",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "subRentals": [
+          {
+            "number": "TP5-SR-08",
+            "status": "Confirmed",
+            "linkedRentalOrder": "TP5-RO-15",
+            "plate": "TP5-PLT-08",
+            "rentalStartDate": "2027-01-01",
+            "rentalEndDate": "2027-01-31",
+            "derived": {
+              "cover": {
+                "startDate": "2027-01-01",
+                "endDateExclusive": "2027-01-31"
+              }
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conditional",
+        "outcomeReasons": [
+          "supplier_cover_unconfirmed"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conditional",
+            "reasons": [
+              "supplier_cover_unconfirmed"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_supplier_extension"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C09",
+      "title": "Positive variant: SUPPLIER unit, confirmed sub-rental covers 1 Jan - 20 Feb",
+      "negativeOf": "C08",
+      "trace": [
+        "EL-T30",
+        "P05-A4"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-16",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U09",
+              "ownership": "supplier",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "subRentals": [
+          {
+            "number": "TP5-SR-09",
+            "status": "Confirmed",
+            "linkedRentalOrder": "TP5-RO-16",
+            "plate": "TP5-PLT-09",
+            "rentalStartDate": "2027-01-01",
+            "rentalEndDate": "2027-02-20",
+            "derived": {
+              "cover": {
+                "startDate": "2027-01-01",
+                "endDateExclusive": "2027-02-20"
+              }
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "no_conflict_found",
+        "outcomeReasons": [],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "no_conflict_found",
+            "reasons": [],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_readiness"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      },
+      "callerVariant": {
+        "caller": "narrow (no Purchase.SubRentalOrders.View)",
+        "expected": {
+          "outcome": "conditional",
+          "reasons": [
+            "supplier_cover_unconfirmed"
+          ],
+          "subRentalsCompleteness": "not_in_scope"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "title": "Negative: conflict, but the only same-category unit is busy 12 - 20 Feb",
+      "negativeOf": "C01",
+      "trace": [
+        "EL-T30",
+        "P05-A5"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-17",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U10",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-18",
+            "status": "Confirmed",
+            "unit": "TP5-U10",
+            "rentalStartDate": "2027-02-10",
+            "rentalEndDate": "2027-02-28",
+            "derived": {
+              "holdClass": "confirmed",
+              "interval": {
+                "startDate": "2027-02-10",
+                "endDateExclusive": "2027-02-28"
+              }
+            }
+          }
+        ],
+        "replacementPool": [
+          {
+            "unit": "TP5-U10R",
+            "status": "Available",
+            "commitments": [
+              {
+                "order": "TP5-RO-19",
+                "status": "Confirmed",
+                "rentalStartDate": "2027-02-12",
+                "rentalEndDate": "2027-02-20"
+              }
+            ]
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conflict_confirmed",
+        "outcomeReasons": [
+          "confirmed_commitment_overlaps"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conflict_confirmed",
+            "reasons": [
+              "confirmed_commitment_overlaps"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [
+              {
+                "overlap": {
+                  "startDate": "2027-02-10",
+                  "endDateExclusive": "2027-02-16"
+                },
+                "days": 6,
+                "holdClass": "confirmed"
+              }
+            ],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": "2027-02-09",
+            "nextCheck": "review_conflicting_commitment"
+          }
+        ],
+        "shortenedExtension": {
+          "proposedLastDay": "2027-02-09",
+          "additionalDays": 9,
+          "conditions": [
+            "readiness_unverified",
+            "adjacent_commitment"
+          ]
+        },
+        "shortenedNotOfferedReason": null,
+        "replacements": [
+          {
+            "swapWindow": {
+              "startDate": "2027-02-10",
+              "endDateExclusive": "2027-02-16"
+            },
+            "candidates": [],
+            "noneFound": true
+          }
+        ],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C11",
+      "title": "Not assessable: this order is a DRAFT",
+      "trace": [
+        "EL-T30",
+        "P05-A3"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-20",
+          "status": "Draft",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U11",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        }
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "not_assessable",
+        "outcomeReasons": [
+          "order_is_draft"
+        ],
+        "additionalWindow": null,
+        "lines": [],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": null,
+        "replacements": [],
+        "otherOrderIdentity": "withheld",
+        "evaluatorCalled": false,
+        "nextCheck": "edit_draft_order"
+      }
+    },
+    {
+      "id": "C12",
+      "title": "Not assessable: this order is RETURNED (rental ended)",
+      "trace": [
+        "EL-T30",
+        "P05-A3"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-21",
+          "status": "Returned",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U12",
+              "ownership": "owned",
+              "unitStatus": "Available"
+            }
+          ]
+        }
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "not_assessable",
+        "outcomeReasons": [
+          "order_ended"
+        ],
+        "additionalWindow": null,
+        "lines": [],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": null,
+        "replacements": [],
+        "otherOrderIdentity": "withheld",
+        "evaluatorCalled": false,
+        "nextCheck": "review_order_status"
+      }
+    },
+    {
+      "id": "C13",
+      "title": "Not assessable line: no unit selected on the only line",
+      "trace": [
+        "EL-T30"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-22",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": null
+            }
+          ]
+        }
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "not_assessable",
+        "outcomeReasons": [
+          "line_not_assessable"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "not_assessable",
+            "reasons": [
+              "unit_not_selected"
+            ],
+            "conditions": [],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "select_unit_on_order"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "R01",
+      "title": "Proposed last day not after the current last day (31 Jan)",
+      "variantOf": "C01",
+      "trace": [
+        "EL-T30"
+      ],
+      "request": {
+        "proposedLastDay": "2027-01-31",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "not_assessable",
+        "outcomeReasons": [
+          "proposed_not_after_current_end"
+        ],
+        "additionalWindow": null,
+        "lines": [],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": null,
+        "replacements": [],
+        "otherOrderIdentity": "withheld",
+        "evaluatorCalled": false,
+        "nextCheck": "none"
+      }
+    },
+    {
+      "id": "R02",
+      "title": "Extension longer than 366 days",
+      "variantOf": "C01",
+      "trace": [
+        "contract \u00a73.1"
+      ],
+      "request": {
+        "proposedLastDay": "2028-02-02",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "not_assessable",
+        "outcomeReasons": [
+          "extension_too_long"
+        ],
+        "additionalWindow": null,
+        "lines": [],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": null,
+        "replacements": [],
+        "otherOrderIdentity": "withheld",
+        "evaluatorCalled": false,
+        "nextCheck": "none"
+      }
+    },
+    {
+      "id": "R03",
+      "title": "Malformed request (date 15/02/2027, extra field, schema 2.0)",
+      "variantOf": "C01",
+      "trace": [
+        "contract \u00a78"
+      ],
+      "request": {
+        "proposedLastDay": "15/02/2027",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 400,
+        "problem": "invalid_request"
+      }
+    },
+    {
+      "id": "R04",
+      "title": "Stale order stamp",
+      "variantOf": "C01",
+      "trace": [
+        "EL-T30",
+        "contract \u00a78"
+      ],
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "expectedStamp": "2026-01-01T00:00:00Z",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 409,
+        "problem": "revision_conflict"
+      }
+    },
+    {
+      "id": "R05",
+      "title": "Narrow caller (extension permission + Sales.RentalOrders.View only)",
+      "variantOf": "C01",
+      "trace": [
+        "EL-P01",
+        "EL-P02",
+        "EL-P05"
+      ],
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "narrow"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conflict_confirmed",
+        "sameConflictAsC01": true,
+        "otherOrderIdentity": "withheld",
+        "history": {
+          "availability": "not_in_scope"
+        },
+        "unitHrefs": null,
+        "limitations": [
+          "historical_terms_unavailable",
+          "rules_unconfirmed",
+          "other_order_identity_withheld",
+          "history_not_in_scope",
+          "customer_exposure_not_shown"
+        ]
+      }
+    },
+    {
+      "id": "R06",
+      "title": "Broad caller with the identity switch ON (access owner approval simulated locally)",
+      "variantOf": "C01",
+      "trace": [
+        "EL-P01",
+        "EL-P05",
+        "P05-B1"
+      ],
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad_identity_approved"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conflict_confirmed",
+        "otherOrderIdentity": "shown",
+        "reference": {
+          "orderNumber": "TP5-RO-02",
+          "href": "/rental-orders/f5400000-0000-4000-8000-000000000002"
+        },
+        "customerIdentity": "never shown"
+      }
+    },
+    {
+      "id": "R07",
+      "title": "No extension permission",
+      "variantOf": "C01",
+      "trace": [
+        "EL-P01"
+      ],
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "no_feature_permission"
+      },
+      "expected": {
+        "http": 403
+      }
+    },
+    {
+      "id": "R08",
+      "title": "Extension permission but no Sales.RentalOrders.View",
+      "variantOf": "C01",
+      "trace": [
+        "EL-P01"
+      ],
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "feature_only"
+      },
+      "expected": {
+        "http": 404,
+        "problem": "not_found"
+      }
+    },
+    {
+      "id": "R09",
+      "title": "Evaluator unavailable / commitment read failed",
+      "variantOf": "C01",
+      "trace": [
+        "contract \u00a78"
+      ],
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 503,
+        "problem": "temporarily_unavailable"
+      }
+    },
+    {
+      "id": "R10",
+      "title": "Repeated previews (3x) and different proposed days write nothing",
+      "variantOf": "C01",
+      "trace": [
+        "EL-T17",
+        "EL-T30"
+      ],
+      "request": {
+        "proposedLastDay": [
+          "2027-02-15",
+          "2027-02-09",
+          "2027-02-15"
+        ],
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "sameAnswerForSameDay": true,
+        "orderStampUnchanged": true,
+        "rowCountsUnchanged": true
+      }
+    }
+  ]
+}

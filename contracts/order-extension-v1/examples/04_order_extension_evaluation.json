@@ -1,0 +1,80 @@
+{
+  "kind": "order_extension_evaluation",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-EXT-1.0",
+  "correlationId": "5e1f0c2a-7b3d-4c9e-8f21-0a1b2c3d4e51",
+  "outcome": "conflict_confirmed",
+  "outcomeReasons": [
+    "confirmed_commitment_overlaps"
+  ],
+  "lines": [
+    {
+      "obligationKey": "obl-1",
+      "state": "conflict_confirmed",
+      "reasonCodes": [
+        "confirmed_commitment_overlaps"
+      ],
+      "conditions": [
+        "readiness_unverified"
+      ],
+      "conflicts": [
+        {
+          "commitmentKey": "cmt-1",
+          "overlap": {
+            "startDate": "2027-02-10",
+            "endDateExclusive": "2027-02-16"
+          }
+        }
+      ],
+      "otherHolds": [],
+      "adjacentCommitmentKeys": [],
+      "lastFreeDay": "2027-02-09",
+      "nextCheck": "review_conflicting_commitment",
+      "evidenceKeys": [
+        "ev-2",
+        "ev-3",
+        "ev-4"
+      ]
+    }
+  ],
+  "alternatives": {
+    "shortenedExtension": {
+      "proposedLastDay": "2027-02-09",
+      "additionalWindow": {
+        "startDate": "2027-02-01",
+        "endDateExclusive": "2027-02-10"
+      },
+      "conditions": [
+        "readiness_unverified",
+        "adjacent_commitment"
+      ],
+      "evidenceKeys": [
+        "ev-4"
+      ]
+    },
+    "shortenedNotOfferedReason": null,
+    "replacements": [
+      {
+        "obligationKey": "obl-1",
+        "swapWindow": {
+          "startDate": "2027-02-10",
+          "endDateExclusive": "2027-02-16"
+        },
+        "candidates": [
+          {
+            "unitKey": "unit-2",
+            "conditions": [
+              "fit_unverified",
+              "readiness_unverified",
+              "unit_swap_required"
+            ],
+            "evidenceKeys": [
+              "ev-5"
+            ]
+          }
+        ],
+        "noneFound": false
+      }
+    ]
+  }
+}

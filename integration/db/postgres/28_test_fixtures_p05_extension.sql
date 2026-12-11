@@ -1,0 +1,147 @@
+-- =====================================================================================
+-- EasyLift Intelligence - P05 test fixtures (order extension, EL-S11 / EL-T30 oracle cases C01 - C13)
+-- SYNTHETIC TEST DATA ONLY. Run ONLY on the disposable database easylift_intel_test.
+-- Mirrors contracts/order-extension-v1/fixtures/EL-S11_oracle_cases.json (one case = own order, unit and category).
+-- ISOLATED from P01 - P04 fixtures: own customers (TSTP05 ...), own categories (one per case) and units (TP5-...),
+--   own ID prefixes f51 ... f59, so the P01 / P02 quotation decisions, the P02 customer exposure (EL-T11, 6,000.00)
+--   and the P04 order-performance results do not change. Uses the TST supplier from 08_test_fixtures_p02.sql.
+-- Valid for any assessment date from 2026-12-11 to 2027-01-31 (no case depends on "today" inside that range).
+-- Rerunnable: deletes only the rows with these fixed ID prefixes, then inserts them again.
+-- Not used before EL-W05-03 (no endpoint exists yet). Does not change any existing row.
+-- Enums: RentalOrderStatus Draft=0, Confirmed=1, Active=4, Returned=6, Cancelled=9; RateBasis Monthly=2;
+--        Equipment Status Available=0, Rented=4; SourceType Own=0, Supplier=1; OwnershipType Owned=0, ThirdParty=2;
+--        MobilizationStatus Mobilized=0; InvoiceSourceType RentalOrder=2; InvoiceStatus Confirmed=1;
+--        SubRentalOrderStatus Confirmed=1.
+-- =====================================================================================
+DO $$
+BEGIN
+  IF current_database() <> 'easylift_intel_test' THEN
+    RAISE EXCEPTION 'STOP: this script may only run on easylift_intel_test (current: %)', current_database();
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM "Suppliers" WHERE "Id" = '90000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'STOP: TST supplier from 08_test_fixtures_p02.sql not found';
+  END IF;
+END $$;
+
+BEGIN;
+
+-- Reset (fixed ID prefixes only, children first) ----------------------------------------
+DELETE FROM "InvoiceLines"        WHERE "Id"::text LIKE 'f5800000-%';
+DELETE FROM "Invoices"            WHERE "Id"::text LIKE 'f5700000-%';
+DELETE FROM "SubRentalOrders"     WHERE "Id"::text LIKE 'f5900000-%';
+DELETE FROM "Mobilizations"       WHERE "Id"::text LIKE 'f5600000-%';
+DELETE FROM "RentalOrderLines"    WHERE "Id"::text LIKE 'f5500000-%';
+DELETE FROM "RentalOrders"        WHERE "Id"::text LIKE 'f5400000-%';
+DELETE FROM "Equipment"           WHERE "Id"::text LIKE 'f5300000-%';
+DELETE FROM "EquipmentCategories" WHERE "Id"::text LIKE 'f5200000-%';
+DELETE FROM "Customers"           WHERE "Id"::text LIKE 'f5100000-%';
+
+INSERT INTO "Customers" ("Id","CreatedDate","CustomerType","IsActive","IsDeleted","Name") VALUES
+('f5100000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00',0,true,false,'TSTP05 Customer - extension'),
+('f5100000-0000-4000-8000-000000000002','2026-12-11 00:00:00+00',0,true,false,'TSTP05 Other customer - later bookings');
+
+INSERT INTO "EquipmentCategories" ("Id","CreatedDate","IsActive","IsDeleted","Name") VALUES
+('f5200000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C01 (extension only)'),
+('f5200000-0000-4000-8000-000000000002','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C02 (extension only)'),
+('f5200000-0000-4000-8000-000000000003','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C03 (extension only)'),
+('f5200000-0000-4000-8000-000000000004','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C04 (extension only)'),
+('f5200000-0000-4000-8000-000000000005','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C05 (extension only)'),
+('f5200000-0000-4000-8000-000000000006','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C06 (extension only)'),
+('f5200000-0000-4000-8000-000000000007','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C07 (extension only)'),
+('f5200000-0000-4000-8000-000000000008','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C08 (extension only)'),
+('f5200000-0000-4000-8000-000000000009','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C09 (extension only)'),
+('f5200000-0000-4000-8000-000000000010','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C10 (extension only)'),
+('f5200000-0000-4000-8000-000000000011','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C11 (extension only)'),
+('f5200000-0000-4000-8000-000000000012','2026-12-11 00:00:00+00',true,false,'TSTP05 Category C12 (extension only)');
+
+INSERT INTO "Equipment" ("Id","CreatedDate","EquipmentCode","IsActive","IsDeleted","Name","OwnershipType","SourceType","Status","CategoryId","SourceSupplierId","PlateNumber","SourceReferenceName") VALUES
+('f5300000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00','TP5-U01',true,false,'TP5-U01 unit',0,0,4,'f5200000-0000-4000-8000-000000000001',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000101','2026-12-11 00:00:00+00','TP5-U01R',true,false,'TP5-U01R unit',0,0,0,'f5200000-0000-4000-8000-000000000001',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000002','2026-12-11 00:00:00+00','TP5-U02',true,false,'TP5-U02 unit',0,0,4,'f5200000-0000-4000-8000-000000000002',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000003','2026-12-11 00:00:00+00','TP5-U03',true,false,'TP5-U03 unit',0,0,4,'f5200000-0000-4000-8000-000000000003',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000004','2026-12-11 00:00:00+00','TP5-U04',true,false,'TP5-U04 unit',0,0,4,'f5200000-0000-4000-8000-000000000004',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000005','2026-12-11 00:00:00+00','TP5-U05',true,false,'TP5-U05 unit',0,0,4,'f5200000-0000-4000-8000-000000000005',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000006','2026-12-11 00:00:00+00','TP5-U06',true,false,'TP5-U06 unit',0,0,4,'f5200000-0000-4000-8000-000000000006',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000007','2026-12-11 00:00:00+00','TP5-U07',true,false,'TP5-U07 unit',0,0,4,'f5200000-0000-4000-8000-000000000007',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000008','2026-12-11 00:00:00+00','TP5-U08',true,false,'TP5-U08 supplier unit',2,1,4,'f5200000-0000-4000-8000-000000000008','90000000-0000-4000-8000-000000000001','TP5-PLT-08',NULL),
+('f5300000-0000-4000-8000-000000000009','2026-12-11 00:00:00+00','TP5-U09',true,false,'TP5-U09 supplier unit',2,1,4,'f5200000-0000-4000-8000-000000000009','90000000-0000-4000-8000-000000000001','TP5-PLT-09',NULL),
+('f5300000-0000-4000-8000-000000000010','2026-12-11 00:00:00+00','TP5-U10',true,false,'TP5-U10 unit',0,0,4,'f5200000-0000-4000-8000-000000000010',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000110','2026-12-11 00:00:00+00','TP5-U10R',true,false,'TP5-U10R unit',0,0,0,'f5200000-0000-4000-8000-000000000010',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000011','2026-12-11 00:00:00+00','TP5-U11',true,false,'TP5-U11 unit',0,0,0,'f5200000-0000-4000-8000-000000000011',NULL,NULL,NULL),
+('f5300000-0000-4000-8000-000000000012','2026-12-11 00:00:00+00','TP5-U12',true,false,'TP5-U12 unit',0,0,0,'f5200000-0000-4000-8000-000000000012',NULL,NULL,NULL);
+
+-- Rental orders: RentalEndDate = last rental day (inclusive); PlannedReturnDate = the same day
+INSERT INTO "RentalOrders" ("Id","CreatedDate","CustomerId","GrandTotal","InstallationRequired","IsDeleted","OrderNumber","RateBasis","Status","SubTotal","TaxAmount","TotalDiscount","RentalStartDate","RentalEndDate","PlannedReturnDate") VALUES
+('f5400000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-01',2,4,0,0,0,'2026-11-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C01 EL-S11 order to extend (history from November)
+('f5400000-0000-4000-8000-000000000002','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-02',2,1,0,0,0,'2027-02-10 00:00:00+00','2027-02-28 00:00:00+00','2027-02-28 00:00:00+00'), -- C01 independent CONFIRMED booking of TP5-U01, 10 - 28 Feb
+('f5400000-0000-4000-8000-000000000003','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-03',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C02 order to extend
+('f5400000-0000-4000-8000-000000000004','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-04',2,0,0,0,0,'2027-02-10 00:00:00+00','2027-02-28 00:00:00+00','2027-02-28 00:00:00+00'), -- C02 DRAFT booking of TP5-U02 (provisional hold)
+('f5400000-0000-4000-8000-000000000005','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-05',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C03 order to extend
+('f5400000-0000-4000-8000-000000000006','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-06',2,1,0,0,0,'2027-02-16 00:00:00+00','2027-02-28 00:00:00+00','2027-02-28 00:00:00+00'), -- C03 confirmed booking starting 16 Feb (adjacent)
+('f5400000-0000-4000-8000-000000000007','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-07',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C04 order to extend
+('f5400000-0000-4000-8000-000000000008','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-08',2,1,0,0,0,'2027-02-15 00:00:00+00','2027-02-28 00:00:00+00','2027-02-28 00:00:00+00'), -- C04 confirmed booking starting 15 Feb (1-day conflict)
+('f5400000-0000-4000-8000-000000000009','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-09',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C05 order to extend
+('f5400000-0000-4000-8000-000000000010','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-10',2,9,0,0,0,'2027-02-10 00:00:00+00','2027-02-28 00:00:00+00','2027-02-28 00:00:00+00'), -- C05 CANCELLED booking (ignored)
+('f5400000-0000-4000-8000-000000000011','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-11',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C06 order to extend
+('f5400000-0000-4000-8000-000000000012','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-12',2,6,0,0,0,'2026-11-01 00:00:00+00','2026-11-20 00:00:00+00','2026-11-20 00:00:00+00'), -- C06 RETURNED earlier order (released)
+('f5400000-0000-4000-8000-000000000013','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-13',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C07 order to extend
+('f5400000-0000-4000-8000-000000000015','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-15',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C08 order to extend (supplier unit)
+('f5400000-0000-4000-8000-000000000016','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-16',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C09 order to extend (supplier unit, covered)
+('f5400000-0000-4000-8000-000000000017','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-17',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C10 order to extend
+('f5400000-0000-4000-8000-000000000018','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-18',2,1,0,0,0,'2027-02-10 00:00:00+00','2027-02-28 00:00:00+00','2027-02-28 00:00:00+00'), -- C10 confirmed booking of TP5-U10, 10 - 28 Feb
+('f5400000-0000-4000-8000-000000000019','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000002',0,false,false,'TP5-RO-19',2,1,0,0,0,'2027-02-12 00:00:00+00','2027-02-20 00:00:00+00','2027-02-20 00:00:00+00'), -- C10 confirmed booking of the only replacement TP5-U10R, 12 - 20 Feb
+('f5400000-0000-4000-8000-000000000020','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-20',2,0,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C11 this order is a DRAFT
+('f5400000-0000-4000-8000-000000000021','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-21',2,6,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'), -- C12 this order is RETURNED
+('f5400000-0000-4000-8000-000000000022','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',0,false,false,'TP5-RO-22',2,4,0,0,0,'2027-01-01 00:00:00+00','2027-01-31 00:00:00+00','2027-01-31 00:00:00+00'); -- C13 line without a unit
+
+-- One line per order; every UnitRate is unique (no P04 line copy can match another TP5 order)
+INSERT INTO "RentalOrderLines" ("Id","CreatedDate","Description","DiscountAmount","IsDeleted","LineTotal","Quantity","RentalOrderId","SortOrder","TaxPercent","UnitRate","EquipmentId") VALUES
+('f5500000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-01)',0,false,41001,1,'f5400000-0000-4000-8000-000000000001',1,5,41001,'f5300000-0000-4000-8000-000000000001'),
+('f5500000-0000-4000-8000-000000000002','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-02)',0,false,42002,1,'f5400000-0000-4000-8000-000000000002',1,5,42002,'f5300000-0000-4000-8000-000000000001'),
+('f5500000-0000-4000-8000-000000000003','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-03)',0,false,41003,1,'f5400000-0000-4000-8000-000000000003',1,5,41003,'f5300000-0000-4000-8000-000000000002'),
+('f5500000-0000-4000-8000-000000000004','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-04)',0,false,42004,1,'f5400000-0000-4000-8000-000000000004',1,5,42004,'f5300000-0000-4000-8000-000000000002'),
+('f5500000-0000-4000-8000-000000000005','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-05)',0,false,41005,1,'f5400000-0000-4000-8000-000000000005',1,5,41005,'f5300000-0000-4000-8000-000000000003'),
+('f5500000-0000-4000-8000-000000000006','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-06)',0,false,42006,1,'f5400000-0000-4000-8000-000000000006',1,5,42006,'f5300000-0000-4000-8000-000000000003'),
+('f5500000-0000-4000-8000-000000000007','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-07)',0,false,41007,1,'f5400000-0000-4000-8000-000000000007',1,5,41007,'f5300000-0000-4000-8000-000000000004'),
+('f5500000-0000-4000-8000-000000000008','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-08)',0,false,42008,1,'f5400000-0000-4000-8000-000000000008',1,5,42008,'f5300000-0000-4000-8000-000000000004'),
+('f5500000-0000-4000-8000-000000000009','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-09)',0,false,41009,1,'f5400000-0000-4000-8000-000000000009',1,5,41009,'f5300000-0000-4000-8000-000000000005'),
+('f5500000-0000-4000-8000-000000000010','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-10)',0,false,42010,1,'f5400000-0000-4000-8000-000000000010',1,5,42010,'f5300000-0000-4000-8000-000000000005'),
+('f5500000-0000-4000-8000-000000000011','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-11)',0,false,41011,1,'f5400000-0000-4000-8000-000000000011',1,5,41011,'f5300000-0000-4000-8000-000000000006'),
+('f5500000-0000-4000-8000-000000000012','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-12)',0,false,42012,1,'f5400000-0000-4000-8000-000000000012',1,5,42012,'f5300000-0000-4000-8000-000000000006'),
+('f5500000-0000-4000-8000-000000000013','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-13)',0,false,41013,1,'f5400000-0000-4000-8000-000000000013',1,5,41013,'f5300000-0000-4000-8000-000000000007'),
+('f5500000-0000-4000-8000-000000000015','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-15)',0,false,41015,1,'f5400000-0000-4000-8000-000000000015',1,5,41015,'f5300000-0000-4000-8000-000000000008'),
+('f5500000-0000-4000-8000-000000000016','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-16)',0,false,41016,1,'f5400000-0000-4000-8000-000000000016',1,5,41016,'f5300000-0000-4000-8000-000000000009'),
+('f5500000-0000-4000-8000-000000000017','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-17)',0,false,41017,1,'f5400000-0000-4000-8000-000000000017',1,5,41017,'f5300000-0000-4000-8000-000000000010'),
+('f5500000-0000-4000-8000-000000000018','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-18)',0,false,42018,1,'f5400000-0000-4000-8000-000000000018',1,5,42018,'f5300000-0000-4000-8000-000000000010'),
+('f5500000-0000-4000-8000-000000000019','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-19)',0,false,42019,1,'f5400000-0000-4000-8000-000000000019',1,5,42019,'f5300000-0000-4000-8000-000000000110'),
+('f5500000-0000-4000-8000-000000000020','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-20)',0,false,41020,1,'f5400000-0000-4000-8000-000000000020',1,5,41020,'f5300000-0000-4000-8000-000000000011'),
+('f5500000-0000-4000-8000-000000000021','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-21)',0,false,41021,1,'f5400000-0000-4000-8000-000000000021',1,5,41021,'f5300000-0000-4000-8000-000000000012'),
+('f5500000-0000-4000-8000-000000000022','2026-12-11 00:00:00+00','TP5 monthly unit line (RO-22)',0,false,41022,1,'f5400000-0000-4000-8000-000000000022',1,5,41022,NULL);
+
+INSERT INTO "Mobilizations" ("Id","CreatedDate","EquipmentId","IsDeleted","IsDriverRequired","MobilizationDate","DemobilizationDate","Status","CustomerId","RentalOrderId","Remarks") VALUES
+('f5600000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00','f5300000-0000-4000-8000-000000000001',false,false,'2026-11-01 00:00:00+00',NULL,0,'f5100000-0000-4000-8000-000000000001','f5400000-0000-4000-8000-000000000001','TP5 C01 deployment of TP5-U01 to TP5-RO-01'),
+('f5600000-0000-4000-8000-000000000007','2026-12-11 00:00:00+00','f5300000-0000-4000-8000-000000000007',false,false,'2027-01-03 00:00:00+00',NULL,0,'f5100000-0000-4000-8000-000000000002',NULL,'TP5 C07 open mobilization of TP5-U07, not linked to an order');
+
+-- Supplier cover for the supplier units of C08 (January only) and C09 (to 20 Feb; end day not included, P02 reading)
+INSERT INTO "SubRentalOrders" ("Id","CreatedDate","IsDeleted","SubRentalOrderNumber","SupplierId","Status","OrderDate","RentalStartDate","RentalEndDate","ExpectedReturnDate","ActualReturnDate","LinkedQuotationId","LinkedSalesOrderId","LinkedRentalOrderId","CustomerId","EquipmentCategoryId","EquipmentDescription","PlateNumber","DriverIncluded","RateBasis","Quantity","UnitRate","TaxPercent","GrandTotal") VALUES
+('f5900000-0000-4000-8000-000000000008','2026-12-11 00:00:00+00',false,'TP5-SR-08','90000000-0000-4000-8000-000000000001',1,'2026-12-11 00:00:00+00','2027-01-01 00:00:00+00','2027-01-31 00:00:00+00',NULL,NULL,NULL,NULL,'f5400000-0000-4000-8000-000000000015','f5100000-0000-4000-8000-000000000001','f5200000-0000-4000-8000-000000000008','TP5 supplier unit C08 (January only)','TP5-PLT-08',false,2,1,3008,5,0),
+('f5900000-0000-4000-8000-000000000009','2026-12-11 00:00:00+00',false,'TP5-SR-09','90000000-0000-4000-8000-000000000001',1,'2026-12-11 00:00:00+00','2027-01-01 00:00:00+00','2027-02-20 00:00:00+00',NULL,NULL,NULL,NULL,'f5400000-0000-4000-8000-000000000016','f5100000-0000-4000-8000-000000000001','f5200000-0000-4000-8000-000000000009','TP5 supplier unit C09 (to 20 Feb)','TP5-PLT-09',false,2,1,3009,5,0);
+
+-- C01 history (EL-S11 "known billing"): confirmed rental-order invoice for November with an unaltered copy of the line
+INSERT INTO "Invoices" ("Id","CreatedDate","CustomerId","GrandTotal","InvoiceDate","InvoiceNumber","IsDeleted","SourceType","Status","SubTotal","TaxAmount","DueDate","SourceId","RentalStartDate","RentalEndDate") VALUES
+('f5700000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00','f5100000-0000-4000-8000-000000000001',43051.05,'2026-12-01 00:00:00+00','TP5-INV-01',false,2,1,41001,2050.05,'2026-12-31 00:00:00+00','f5400000-0000-4000-8000-000000000001','2026-11-01 00:00:00+00','2026-11-30 00:00:00+00');
+INSERT INTO "InvoiceLines" ("Id","CreatedDate","IsDeleted","InvoiceId","SortOrder","Description","Quantity","UnitRate","TaxPercent","LineTotal") VALUES
+('f5800000-0000-4000-8000-000000000001','2026-12-11 00:00:00+00',false,'f5700000-0000-4000-8000-000000000001',1,'TP5 monthly unit line (RO-01)',1,41001,5,41001);
+
+COMMIT;
+
+-- Check: expected 2 / 12 / 14 / 21 / 21 / 2 / 2 / 1 / 1
+SELECT 'Customers' AS t, count(*) FROM "Customers" WHERE "Id"::text LIKE 'f5100000-%'
+UNION ALL SELECT 'Categories', count(*) FROM "EquipmentCategories" WHERE "Id"::text LIKE 'f5200000-%'
+UNION ALL SELECT 'Equipment', count(*) FROM "Equipment" WHERE "Id"::text LIKE 'f5300000-%'
+UNION ALL SELECT 'RentalOrders', count(*) FROM "RentalOrders" WHERE "Id"::text LIKE 'f5400000-%'
+UNION ALL SELECT 'RentalOrderLines', count(*) FROM "RentalOrderLines" WHERE "Id"::text LIKE 'f5500000-%'
+UNION ALL SELECT 'Mobilizations', count(*) FROM "Mobilizations" WHERE "Id"::text LIKE 'f5600000-%'
+UNION ALL SELECT 'SubRentalOrders', count(*) FROM "SubRentalOrders" WHERE "Id"::text LIKE 'f5900000-%'
+UNION ALL SELECT 'Invoices', count(*) FROM "Invoices" WHERE "Id"::text LIKE 'f5700000-%'
+UNION ALL SELECT 'InvoiceLines', count(*) FROM "InvoiceLines" WHERE "Id"::text LIKE 'f5800000-%';

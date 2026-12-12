@@ -20,10 +20,13 @@ Same rules as `docs/P01/Change_Manifest.md` and `docs/P04/P04_Change_Manifest.md
 | `…/Extensions/IExtensionEvaluatorClient.cs`, `EvaluatorHttpClient.cs` (`ExtensionEvaluatorHttpClient`) | 3 | Private evaluator call (bounded, token) |
 | `IntelligenceReadStore.cs`, `IntelligenceServiceCollectionExtensions.cs` (additive) | 3 | The four reads; registration of the read interface and the evaluator client |
 | `EasyLift.Intelligence.Tests/Extension*.cs` | 3 | Scenario, hold-class, input, validator and database read tests |
+| `…/Contracts/OrderExtensionPublicContracts.cs` | 4 | C# shapes of the public request and result (contract §2, §6) |
+| `…/Extensions/ExtensionHistoryBuilder.cs` | 4 | History = the accepted P04 result of the same order and caller, summarised, never recomputed (§3.10) |
+| `EasyLift.Intelligence.Tests/ExtensionHistoryTests.cs` | 4 | History scope, P04 reuse, failure isolation |
 | `integration/db/postgres/28_test_fixtures_p05_extension.sql` | 2 | Fixtures C01 – C15 (disposable DB only) |
 
 **Reader grants:** none added — every P05 read uses columns already granted in P01 / P02 (`RentalOrders.PlannedReturnDate`, `Mobilizations.*` read columns incl. `Status`, `SubRentalOrders` linked-order and plate columns).
 
 ## B. Existing EasyLift files touched (private clone only)
 
-None in EL-W05-03. The endpoint, permission and page host lines follow in EL-W05-05.
+None in EL-W05-03 or EL-W05-04. The endpoint, permission and page host lines follow in EL-W05-05.

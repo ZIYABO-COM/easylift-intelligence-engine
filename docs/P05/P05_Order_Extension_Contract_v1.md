@@ -1,6 +1,7 @@
 # P05 — `order-extension v1` contract (EL-W05-02)
 
-**Status:** submitted for the mandatory contract review **before implementation**. No endpoint, read, rule or UI exists yet (EL-W05-03 … 05).
+**Status:** accepted in the EL-W05-02 review with one required clarification (release evidence, §3.4), recorded in this revision. No endpoint, read, rule or UI exists yet (EL-W05-03 … 05).
+**Revision 1.1 (EL-W05-02 review §4):** an earlier Returned / FinalBilling order is released only on **release evidence**, never on an expired period alone (§3.4); oracle C06 changed to `conditional`, cases C14 / C15 added (§9).
 **Delivered in this step:** this document; JSON Schema `contracts/order-extension-v1/order-extension-v1.schema.json` (+ identical packaged copy in the evaluator); four examples; the independent oracle `contracts/order-extension-v1/fixtures/EL-S11_oracle_cases.json`; contract checks `evaluator/src/easylift_evaluator/extension_contract.py` and tests `evaluator/tests/test_extension_contract.py`; database fixtures `integration/db/postgres/28_test_fixtures_p05_extension.sql` (disposable DB only).
 **Rules:** EL-R01 – EL-R04, EL-R07 – EL-R09; scenario EL-S11; acceptance EL-T30 (EL-A03, EL-A05, EL-A07); permissions EL-P01, EL-P02, EL-P05. Fallbacks: entry review §5 and `docs/Customer_Validation_Queue/P05_Business_Questions.md` — **engineering fallbacks, not customer-approved policy** (limitation `rules_unconfirmed` on every result).
 **Unchanged:** quotation contract v1 / `EL-QUOTE-1.0`; order-performance contract v1 / `EL-ORDER-1.0`; their endpoints, views and behaviour; source permissions; ERP transactional authority.
@@ -60,10 +61,15 @@ Read exactly as P01 reads them (`GetOrderCommitmentsAsync`, `GetOpenMobilization
 | Draft order | `provisional` | `conditional` (`provisional_hold_overlaps`) — never a confirmed conflict, never free (P05-A2) |
 | Mobilization (status Mobilized) of the unit not linked to this order (another order or none): with a demobilization date not yet passed | `confirmed`, interval `[start, demobilization)` | `conflict_confirmed` |
 | Same, with no demobilization date or one already passed, started before the additional window | `release_unverified` | `conditional` (`release_not_evidenced`) |
-| Returned / FinalBilling order | **released** (not sent) when the unit is Available **or** that order's period ended on or before this order's start (the unit was since handed to this order); otherwise `release_unverified` | — |
+| Returned / FinalBilling order | **released** (not sent) **only on release evidence** (below); otherwise `release_unverified`, interval `[start, open)` | `conditional` (`release_not_evidenced`) |
 | Closed, Cancelled, deleted | not read (P01) | — |
 
-The P01 rule "released only when Returned / FinalBilling **and** the unit is Available" is kept; the second release condition is a **P05-only reading** for the order being extended, because its own unit is on rent and therefore never Available (case C06). P01 – P04 code and results are not changed.
+**Release evidence for a Returned / FinalBilling order (review §4).** The P01 rule "released only when Returned / FinalBilling **and** the unit is Available" is kept unchanged. Because the unit of the order being extended is on rent (never Available), P05 accepts release only on one of these source facts — all read-only, existing ERP records:
+1. the unit's current status is **Available** (P01 rule); or
+2. **completed return:** a mobilization of the unit linked to **that** order has status Demobilized or ReturnedToSupplier and a `DemobilizationDate` on or before the additional window start; or
+3. **supported subsequent handover:** a mobilization of the unit linked to **this** order has a `MobilizationDate` on or after that order's recorded end date (the unit was deployed to this order after the earlier rental).
+
+**An expired order period alone is never release evidence.** Without one of these facts the order stays `release_unverified` → line `conditional` (`release_not_evidenced`, next check `confirm_unit_return`) — the existing conservative outcome (cases C06, C14, C15). This is a P05 contract-level reading only; P01 – P04 code and results are not changed and no ERP workflow is added.
 
 **Boundary (P05-A1).** Own last day inclusive; other commitments end on their handover day. So a booking that starts the day **after** the proposed last day does not conflict (C03, condition `adjacent_commitment`); one that starts **on** the proposed last day conflicts for that day (C04).
 
@@ -147,7 +153,7 @@ Never shown at any level in v1: the other order's **customer** (name or ID), sit
 
 ## 9. Independent oracle (hand-calculated before implementation)
 
-`contracts/order-extension-v1/fixtures/EL-S11_oracle_cases.json` (23 cases) and the matching database rows `28_test_fixtures_p05_extension.sql` (cases C01 – C13; one order, unit and category per case; prefixes `f51…f59`; customers TSTP05). Valid for any assessment date 11 Dec 2026 – 31 Jan 2027.
+`contracts/order-extension-v1/fixtures/EL-S11_oracle_cases.json` (25 cases) and the matching database rows `28_test_fixtures_p05_extension.sql` (cases C01 – C15; one order, unit and category per case; prefixes `f51…f59`; customers TSTP05). Valid for any assessment date 11 Dec 2026 – 31 Jan 2027.
 
 | Case | Facts (proposed last day 15 Feb 2027 unless stated; current last day 31 Jan) | Expected |
 |---|---|---|
@@ -156,7 +162,9 @@ Never shown at any level in v1: the other order's **customer** (name or ID), sit
 | C03 | other booking starts **16 Feb** | `no_conflict_found`, `adjacent_commitment` |
 | C04 | other booking starts **15 Feb** | `conflict_confirmed` 15 Feb (1 day); shortened to 14 Feb; no replacement found |
 | C05 | other booking **Cancelled** | `no_conflict_found` |
-| C06 | earlier order **Returned** (Nov 2026) | `no_conflict_found` (released, §3.4) |
+| C06 | earlier order **Returned** (Nov 2026), unit on this order, **no** demobilization or later deployment record | `conditional` (`release_not_evidenced`), 1 – 15 Feb (15 days) — expired period is not evidence |
+| C14 | as C06, plus the unit's **deployment to this order** on 1 Jan 2027 (after the earlier order ended) | `no_conflict_found` (released by subsequent handover) |
+| C15 | as C06, plus the earlier order's mobilization **Demobilized** on 20 Nov 2026 | `no_conflict_found` (released by completed return) |
 | C07 | **open mobilization** of the unit (from 3 Jan), not linked to this order | `conditional` (`release_not_evidenced`), 1 – 15 Feb |
 | C08 | **supplier unit**, sub-rental covers January only | `conditional` (`supplier_cover_unconfirmed`) |
 | C09 | supplier unit, confirmed sub-rental to 20 Feb | `no_conflict_found` (narrow caller without sub-rental view: `conditional`) |
@@ -193,7 +201,7 @@ The 12 negatives of the entry review map to C02, C03, C04, C05, C06, C07, C08, R
 ## 11. Review questions for this contract
 
 1. Is the boundary reading acceptable — own last day **inclusive**, other commitments ending on their **handover day** (P01, unchanged), so a booking starting the day after the proposed last day is `no_conflict_found` with `adjacent_commitment` (P05-A1)?
-2. Is the P05-only release reading for a Returned / FinalBilling order (§3.4: released when its period ended before this order started) acceptable?
+2. ~~P05-only release reading for a Returned / FinalBilling order based on an expired period~~ — **resolved in review §4**: release only on evidence (§3.4).
 3. Is the three-level visibility rule (§7), with the default-off identity switch until the access owner answers P05-B1, the right reading of EL-P01 / EL-P02 / EL-P05?
 4. Is "history failure does not block the conflict result" (§3.10) acceptable, given history is a separate section?
 5. Is a new permission `Intelligence.OrderExtension.View` (default deny) the right fallback, or should the P04 permission be reused (P05-B1)?

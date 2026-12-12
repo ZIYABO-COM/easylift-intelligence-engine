@@ -489,11 +489,12 @@
     },
     {
       "id": "C06",
-      "title": "Negative: an earlier order of the same unit is RETURNED (ended before this rental began)",
+      "title": "Negative: an earlier order of the same unit is RETURNED, but only its expired period is known (no release evidence)",
       "negativeOf": "C01",
       "trace": [
         "EL-T30",
-        "contract \u00a73.4 release rule"
+        "contract \u00a73.4 release evidence",
+        "EL-W05-02 review \u00a74"
       ],
       "facts": {
         "own": {
@@ -517,8 +518,189 @@
             "rentalStartDate": "2026-11-01",
             "rentalEndDate": "2026-11-20",
             "derived": {
+              "holdClass": "release_unverified",
+              "interval": {
+                "startDate": "2026-11-01",
+                "endDateExclusive": null
+              },
+              "note": "unit not Available (it is on this order); no demobilization of that order; no deployment of the unit to this order; an expired period alone is not release evidence"
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "conditional",
+        "outcomeReasons": [
+          "release_not_evidenced"
+        ],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "conditional",
+            "reasons": [
+              "release_not_evidenced"
+            ],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [
+              {
+                "overlap": {
+                  "startDate": "2027-02-01",
+                  "endDateExclusive": "2027-02-16"
+                },
+                "days": 15,
+                "holdClass": "release_unverified"
+              }
+            ],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_return"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C14",
+      "title": "Released by evidence: the unit was later DEPLOYED to this order (subsequent handover)",
+      "negativeOf": "C06",
+      "trace": [
+        "EL-T30",
+        "contract \u00a73.4 release evidence",
+        "EL-W05-02 review \u00a74"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-23",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U14",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-24",
+            "status": "Returned",
+            "unit": "TP5-U14",
+            "rentalStartDate": "2026-11-01",
+            "rentalEndDate": "2026-11-20",
+            "derived": {
               "holdClass": null,
-              "note": "released: Returned and its period ended before this order's start (unit not Available because it is on this order)"
+              "note": "released: mobilization of TP5-U14 linked to TP5-RO-23 on 2027-01-01, after TP5-RO-24 ended (2026-11-20)"
+            }
+          }
+        ],
+        "mobilizations": [
+          {
+            "unit": "TP5-U14",
+            "status": "Mobilized",
+            "rentalOrder": "TP5-RO-23",
+            "mobilizationDate": "2027-01-01",
+            "demobilizationDate": null,
+            "derived": {
+              "holdClass": null,
+              "note": "this order's own deployment: excluded as a commitment, used as handover evidence"
+            }
+          }
+        ]
+      },
+      "request": {
+        "proposedLastDay": "2027-02-15",
+        "caller": "broad"
+      },
+      "expected": {
+        "http": 200,
+        "outcome": "no_conflict_found",
+        "outcomeReasons": [],
+        "additionalWindow": {
+          "startDate": "2027-02-01",
+          "endDateExclusive": "2027-02-16"
+        },
+        "lines": [
+          {
+            "state": "no_conflict_found",
+            "reasons": [],
+            "conditions": [
+              "readiness_unverified"
+            ],
+            "conflicts": [],
+            "otherHolds": [],
+            "adjacentCommitment": false,
+            "lastFreeDay": null,
+            "nextCheck": "confirm_unit_readiness"
+          }
+        ],
+        "shortenedExtension": null,
+        "shortenedNotOfferedReason": "no_confirmed_conflict",
+        "replacements": [],
+        "otherOrderIdentity": "withheld"
+      }
+    },
+    {
+      "id": "C15",
+      "title": "Released by evidence: the earlier order's mobilization is DEMOBILIZED (completed return)",
+      "negativeOf": "C06",
+      "trace": [
+        "EL-T30",
+        "contract \u00a73.4 release evidence",
+        "EL-W05-02 review \u00a74"
+      ],
+      "facts": {
+        "own": {
+          "order": "TP5-RO-25",
+          "status": "Active",
+          "rentalStartDate": "2027-01-01",
+          "rentalEndDate": "2027-01-31",
+          "lines": [
+            {
+              "unit": "TP5-U15",
+              "ownership": "owned",
+              "unitStatus": "Rented"
+            }
+          ]
+        },
+        "commitments": [
+          {
+            "order": "TP5-RO-26",
+            "status": "Returned",
+            "unit": "TP5-U15",
+            "rentalStartDate": "2026-11-01",
+            "rentalEndDate": "2026-11-20",
+            "derived": {
+              "holdClass": null,
+              "note": "released: its mobilization of TP5-U15 is Demobilized on 2026-11-20 (on or before the additional window start)"
+            }
+          }
+        ],
+        "mobilizations": [
+          {
+            "unit": "TP5-U15",
+            "status": "Demobilized",
+            "rentalOrder": "TP5-RO-26",
+            "mobilizationDate": "2026-11-01",
+            "demobilizationDate": "2026-11-20",
+            "derived": {
+              "holdClass": null,
+              "note": "completed return evidence"
             }
           }
         ]

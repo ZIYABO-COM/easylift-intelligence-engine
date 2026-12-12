@@ -313,3 +313,41 @@ def test_oracle_case_arithmetic_and_vocabulary(case):
         assert set(short["conditions"]) <= conditions
     for r in exp["replacements"]:
         assert r["noneFound"] == (not r["candidates"])
+
+
+# ---------------------------------------------------------------- release evidence (EL-W05-02 review §4)
+
+def _case(case_id: str) -> dict:
+    return next(c for c in oracle()["cases"] if c["id"] == case_id)
+
+
+def test_expired_period_alone_is_not_release_evidence():
+    """C06: a Returned order whose period has ended, with no demobilization or later deployment, stays unverified."""
+    c06 = _case("C06")
+    assert c06["facts"]["commitments"][0]["status"] == "Returned"
+    assert "mobilizations" not in c06["facts"]
+    assert c06["facts"]["commitments"][0]["derived"]["holdClass"] == "release_unverified"
+    assert c06["expected"]["outcome"] == "conditional"
+    line = c06["expected"]["lines"][0]
+    assert line["reasons"] == ["release_not_evidenced"] and line["nextCheck"] == "confirm_unit_return"
+    assert line["otherHolds"] == [{"overlap": {"startDate": "2027-02-01", "endDateExclusive": "2027-02-16"},
+                                   "days": 15, "holdClass": "release_unverified"}]
+
+
+@pytest.mark.parametrize("case_id,evidence", [
+    ("C14", lambda m: m["status"] == "Mobilized" and m["rentalOrder"] == "TP5-RO-23"
+     and d(m["mobilizationDate"]) >= d("2026-11-20")),                       # subsequent handover to this order
+    ("C15", lambda m: m["status"] == "Demobilized" and m["rentalOrder"] == "TP5-RO-26"
+     and d(m["demobilizationDate"]) <= d("2027-02-01")),                     # completed return of that order
+])
+def test_release_only_with_source_evidence(case_id, evidence):
+    case = _case(case_id)
+    assert case["facts"]["commitments"][0]["status"] == "Returned"
+    assert case["facts"]["commitments"][0]["derived"]["holdClass"] is None   # released, not sent
+    assert any(evidence(m) for m in case["facts"]["mobilizations"])
+    assert case["expected"]["outcome"] == "no_conflict_found"
+
+
+def test_contract_states_release_evidence_rule():
+    text = (REPO_ROOT / "docs" / "P05" / "P05_Order_Extension_Contract_v1.md").read_text(encoding="utf-8")
+    assert "An expired order period alone is never release evidence" in text

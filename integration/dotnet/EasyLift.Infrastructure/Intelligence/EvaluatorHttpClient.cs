@@ -96,3 +96,20 @@ public sealed class OrderEvaluatorHttpClient : EasyLift.Application.Features.Int
     public Task<OrderPerformanceEvaluation> EvaluateAsync(OrderPerformanceInput input, CancellationToken ct)
         => EvaluatorHttpClient.PostAsync<OrderPerformanceInput, OrderPerformanceEvaluation>(_http, _serviceToken, EvaluatePath, input, ct);
 }
+
+/// <summary>P05 (EL-W05-03): POST /internal/v1/order-extension:evaluate, same token, timeout and size bound.</summary>
+public sealed class ExtensionEvaluatorHttpClient : EasyLift.Application.Features.Intelligence.Extensions.IExtensionEvaluatorClient
+{
+    private static readonly Uri EvaluatePath = new("/internal/v1/order-extension:evaluate", UriKind.Relative);
+    private readonly HttpClient _http;
+    private readonly string _serviceToken;
+
+    public ExtensionEvaluatorHttpClient(HttpClient http, string serviceToken)
+    {
+        _http = http;
+        _serviceToken = serviceToken;
+    }
+
+    public Task<OrderExtensionEvaluation> EvaluateAsync(OrderExtensionInput input, CancellationToken ct)
+        => EvaluatorHttpClient.PostAsync<OrderExtensionInput, OrderExtensionEvaluation>(_http, _serviceToken, EvaluatePath, input, ct);
+}

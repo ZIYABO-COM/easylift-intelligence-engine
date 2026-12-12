@@ -26,6 +26,9 @@ from .contract import ContractError, check_input_semantics, check_result_semanti
 from .engine import evaluate
 from .order_contract import check_order_evaluation_semantics, check_order_input_semantics, check_order_shape
 from .order_engine import evaluate_order
+from .extension_contract import (check_extension_evaluation_semantics, check_extension_input_semantics,
+                                 check_extension_shape)
+from .extension_engine import evaluate_extension
 
 MAX_BODY_BYTES = 256 * 1024  # bounded request size
 
@@ -107,6 +110,30 @@ async def evaluate_order_endpoint(request: Request) -> JSONResponse:
         result = evaluate_order(message)
         check_order_shape(result, "order_performance_evaluation")   # our own output must obey the contract
         check_order_evaluation_semantics(result, message)
+    except ContractError:
+        return _problem(503, "temporarily_unavailable", "Evaluator produced an invalid result.", correlation_id)
+
+    return JSONResponse(status_code=200, content=result, headers={"Cache-Control": "no-store"})
+
+
+# P05 (EL-W05-03): order extension. Separate route and contract; the quotation and order routes above are unchanged.
+@app.post("/internal/v1/order-extension:evaluate")
+async def evaluate_extension_endpoint(request: Request) -> JSONResponse:
+    message, problem = await _read_json(request)
+    if problem is not None:
+        return problem
+
+    correlation_id = message.get("correlationId") if isinstance(message, dict) else None
+    try:
+        check_extension_shape(message, "order_extension_input")
+        check_extension_input_semantics(message)
+    except ContractError as exc:
+        return _problem(400, "invalid_request", "; ".join(exc.errors)[:2000], correlation_id)
+
+    try:
+        result = evaluate_extension(message)
+        check_extension_shape(result, "order_extension_evaluation")   # our own output must obey the contract
+        check_extension_evaluation_semantics(result, message)
     except ContractError:
         return _problem(503, "temporarily_unavailable", "Evaluator produced an invalid result.", correlation_id)
 

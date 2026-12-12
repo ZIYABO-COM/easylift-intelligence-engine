@@ -9,7 +9,8 @@ namespace EasyLift.Infrastructure.Intelligence;
 /// Reads the data for the Intelligence preview, using ONLY the read-only
 /// IntelligenceReadDbContext. Never uses EasyLiftDbContext. Never saves.
 /// </summary>
-public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore, IIntelligenceFinanceReadStore, IIntelligenceOrderReadStore
+public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenceSupplyReadStore, IIntelligenceFinanceReadStore, IIntelligenceOrderReadStore,
+    IIntelligenceExtensionReadStore
 {
     private readonly IntelligenceReadDbContext _db;
 
@@ -347,6 +348,61 @@ public sealed class IntelligenceReadStore : IIntelligenceReadStore, IIntelligenc
             subRentals.Select(id => new OrderSubRentalSnapshot(id)).ToList(),
             bills.Select(b => new OrderVendorBillSnapshot(b.Id, b.SubRentalOrderId!.Value, b.Amount, b.Status)).ToList(),
             owned.OrderBy(i => i).ToList());
+    }
+
+    // ── P05 (EL-W05-03): order extension. Columns already granted to the reader (P01 / P02); nothing is written. ──
+
+    public async Task<DateTime?> GetPlannedReturnDateAsync(Guid orderId, CancellationToken ct)
+    {
+        var planned = await _db.RentalOrders
+            .Where(o => o.Id == orderId && !o.IsDeleted)
+            .Select(o => o.PlannedReturnDate)
+            .FirstOrDefaultAsync(ct);
+        return AsUtc(planned);
+    }
+
+    public async Task<IReadOnlyList<MobilizationSnapshot>> GetCompletedMobilizationsAsync(
+        IReadOnlyCollection<Guid> equipmentIds, IReadOnlyCollection<Guid> orderIds, CancellationToken ct)
+    {
+        if (equipmentIds.Count == 0 || orderIds.Count == 0) return Array.Empty<MobilizationSnapshot>();
+        var units = equipmentIds.Distinct().ToList();
+        var orders = orderIds.Distinct().Select(i => (Guid?)i).ToList();
+
+        var rows = await _db.Mobilizations
+            .Where(m => units.Contains(m.EquipmentId) && orders.Contains(m.RentalOrderId) && !m.IsDeleted
+                        && (m.Status == MobilizationStatus.Demobilized || m.Status == MobilizationStatus.ReturnedToSupplier))
+            .OrderBy(m => m.MobilizationDate).ThenBy(m => m.Id)
+            .ToListAsync(ct);
+        return rows.Select(m => new MobilizationSnapshot(
+            m.Id, m.EquipmentId, m.RentalOrderId, AsUtc(m.MobilizationDate), AsUtc(m.DemobilizationDate), m.Status)).ToList();
+    }
+
+    public async Task<IReadOnlyList<MobilizationSnapshot>> GetOrderMobilizationsAsync(
+        Guid orderId, IReadOnlyCollection<Guid> equipmentIds, CancellationToken ct)
+    {
+        if (equipmentIds.Count == 0) return Array.Empty<MobilizationSnapshot>();
+        var units = equipmentIds.Distinct().ToList();
+
+        var rows = await _db.Mobilizations
+            .Where(m => m.RentalOrderId == orderId && units.Contains(m.EquipmentId) && !m.IsDeleted)
+            .OrderBy(m => m.MobilizationDate).ThenBy(m => m.Id)
+            .ToListAsync(ct);
+        return rows.Select(m => new MobilizationSnapshot(
+            m.Id, m.EquipmentId, m.RentalOrderId, AsUtc(m.MobilizationDate), AsUtc(m.DemobilizationDate), m.Status)).ToList();
+    }
+
+    public async Task<IReadOnlyList<SubRentalSnapshot>> GetSubRentalsForRentalOrderAsync(Guid orderId, CancellationToken ct)
+    {
+        var rows = await _db.SubRentalOrders
+            .Where(s => s.LinkedRentalOrderId == orderId && !s.IsDeleted)
+            .OrderBy(s => s.SubRentalOrderNumber).ThenBy(s => s.Id)
+            .ToListAsync(ct);
+        return rows.Select(s => new SubRentalSnapshot(
+                s.Id, s.SubRentalOrderNumber, s.SupplierId, s.Status,
+                AsUtc(s.RentalStartDate), AsUtc(s.RentalEndDate), AsUtc(s.ExpectedReturnDate), AsUtc(s.ActualReturnDate),
+                s.LinkedQuotationId, s.LinkedSalesOrderId, s.LinkedRentalOrderId,
+                s.EquipmentCategoryId, s.PlateNumber, s.DriverIncluded, s.Quantity))
+            .ToList();
     }
 
     public Task<string?> GetCompanyCurrencyAsync(CancellationToken ct)

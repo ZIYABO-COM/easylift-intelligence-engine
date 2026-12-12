@@ -37,6 +37,8 @@ public static class IntelligenceServiceCollectionExtensions
             new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));
         services.AddSingleton<EasyLift.Application.Features.Intelligence.Orders.IOrderEvaluatorClient>(_ => new OrderEvaluatorHttpClient(
             new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P04
+        services.AddSingleton<EasyLift.Application.Features.Intelligence.Extensions.IExtensionEvaluatorClient>(_ => new ExtensionEvaluatorHttpClient(
+            new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P05
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IQuotationPreviewService, QuotationPreviewService>();
         services.AddScoped<EasyLift.Application.Features.Intelligence.Orders.IOrderPerformancePreviewService,
@@ -86,6 +88,7 @@ public static class IntelligenceServiceCollectionExtensions
         services.AddScoped<IIntelligenceSupplyReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
         services.AddScoped<IIntelligenceFinanceReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
         services.AddScoped<IIntelligenceOrderReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());   // P04
+        services.AddScoped<IIntelligenceExtensionReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());   // P05
         return services;
     }
 }

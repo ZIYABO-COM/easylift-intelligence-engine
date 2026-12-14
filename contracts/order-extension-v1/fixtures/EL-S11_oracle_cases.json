@@ -153,13 +153,13 @@
           "availability": "shown",
           "window": {
             "startDate": "2026-11-01",
-            "endDateExclusive": "2027-02-01"
+            "endDateExclusive": "2027-01-01"
           },
+          "note": "Equal to the P04 result for TP5-RO-01 at the same moment (no recomputation). P04's default window runs from the order start to the end of the assessment month, so in December 2026 it is Nov - Dec 2026 (corrected in EL-W05-05 after the live run; the first hand figure assumed the full order period). Costs only in the P04 cost scope: known 0.00, missing owned_unit_cost_unattributed + expense_not_allocated",
           "billingCountsWhenAssessedInDecember2026": {
             "covered_alternate": 1,
-            "period_open": 2
-          },
-          "note": "Equal to the P04 result for TP5-RO-01 at the same moment (no recomputation); costs only in the P04 cost scope: known 0.00, missing owned_unit_cost_unattributed + expense_not_allocated"
+            "period_open": 1
+          }
         }
       }
     },

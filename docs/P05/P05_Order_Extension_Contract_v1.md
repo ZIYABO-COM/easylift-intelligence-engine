@@ -157,7 +157,7 @@ Never shown at any level in v1: the other order's **customer** (name or ID), sit
 
 | Case | Facts (proposed last day 15 Feb 2027 unless stated; current last day 31 Jan) | Expected |
 |---|---|---|
-| **C01 EL-S11** | TP5-RO-02 **confirmed**, same unit, 10 – 28 Feb; same-category TP5-U01R free | `conflict_confirmed` **10 – 15 Feb (6 days)**; 1 – 9 Feb free; last free day 9 Feb; shortened to **9 Feb** (9 days, conditional); replacement TP5-U01R (conditional); history = P04 result (Nov covered_alternate, Dec / Jan period_open when assessed in Dec 2026) |
+| **C01 EL-S11** | TP5-RO-02 **confirmed**, same unit, 10 – 28 Feb; same-category TP5-U01R free | `conflict_confirmed` **10 – 15 Feb (6 days)**; 1 – 9 Feb free; last free day 9 Feb; shortened to **9 Feb** (9 days, conditional); replacement TP5-U01R (conditional); history = P04 result (window to the end of the assessment month: Nov covered_alternate, Dec period_open when assessed in Dec 2026) |
 | C02 | other booking **Draft** | `conditional` (`provisional_hold_overlaps`), 10 – 15 Feb provisional; no alternatives |
 | C03 | other booking starts **16 Feb** | `no_conflict_found`, `adjacent_commitment` |
 | C04 | other booking starts **15 Feb** | `conflict_confirmed` 15 Feb (1 day); shortened to 14 Feb; no replacement found |

@@ -109,11 +109,11 @@
     "basis": "current_term_only",
     "window": {
       "startDate": "2026-11-01",
-      "endDateExclusive": "2027-02-01"
+      "endDateExclusive": "2027-01-01"
     },
     "billingCounts": {
       "not_assessable": 0,
-      "period_open": 2,
+      "period_open": 1,
       "reconciliation_required": 0,
       "covered_confirmed": 0,
       "covered_alternate": 1,

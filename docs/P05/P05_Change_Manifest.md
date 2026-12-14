@@ -23,10 +23,26 @@ Same rules as `docs/P01/Change_Manifest.md` and `docs/P04/P04_Change_Manifest.md
 | `…/Contracts/OrderExtensionPublicContracts.cs` | 4 | C# shapes of the public request and result (contract §2, §6) |
 | `…/Extensions/ExtensionHistoryBuilder.cs` | 4 | History = the accepted P04 result of the same order and caller, summarised, never recomputed (§3.10) |
 | `EasyLift.Intelligence.Tests/ExtensionHistoryTests.cs` | 4 | History scope, P04 reuse, failure isolation |
+| `…/Extensions/ExtensionResultMapper.cs` (+ `ExtensionAccess`) | 5 | Public result with field scope levels A / B / C, gap-free evidence numbering, links only to approved screens (§6 – §7) |
+| `…/Extensions/OrderExtensionPreviewService.cs` | 5 | Request check (400), scope (404), one read snapshot, stamp (409), not-assessable without the evaluator, evaluator + validation (503), history, mapping |
+| `EasyLift.API/Controllers/Intelligence/IntelligenceOrderExtensionController.cs` | 5 | `POST /api/intelligence/v1/rental-orders/{id}/extension:preview`; feature flag; 4 KB body limit; `no-store`; access built from permissions and the default-off switch `Intelligence:OrderExtension:OtherOrderIdentityApproved` |
+| `IntelligenceServiceCollectionExtensions.cs` (additive) | 5 | Registers the preview service |
+| `integration/react/src/features/intelligence/OrderExtensionPanel.tsx`, `orderExtensionApi.ts`, `orderExtensionTypes.ts` | 5 | Extension check panel on the rental order page (date picker, result per line, options, history, limitations) |
+| `EasyLift.Intelligence.Tests/ExtensionPreviewServiceTests.cs` | 5 | 400 / 404 / 409 / 503, not assessable, field scope levels A / B, narrow caller, history failure, repeated previews |
+| `scripts/p05_host_lines.ps1` | 5 | Adds the three host lines (section B) to the private clone; idempotent; refuses the original ERP folder |
+| `scripts/p05_api_checks.ps1` | 5 | Live API checks A – L (+ R06 with the identity switch on) on the disposable database |
+| `integration/db/postgres/29_test_fixtures_p05_api.sql` | 5 | Three TST extension roles and users (disposable DB only) |
+| `docs/P05/Gap_Register.md`, `docs/Post_P06_Deferred_Validation/P04_P06_Deferred_Items.md` (DV-P05-01 – 05) | 5 | Technical gaps and deferred validations |
 | `integration/db/postgres/28_test_fixtures_p05_extension.sql` | 2 | Fixtures C01 – C15 (disposable DB only) |
 
 **Reader grants:** none added — every P05 read uses columns already granted in P01 / P02 (`RentalOrders.PlannedReturnDate`, `Mobilizations.*` read columns incl. `Status`, `SubRentalOrders` linked-order and plate columns).
 
-## B. Existing EasyLift files touched (private clone only)
+## B. Existing EasyLift files touched (private clone only, by `scripts/p05_host_lines.ps1`)
 
-None in EL-W05-03 or EL-W05-04. The endpoint, permission and page host lines follow in EL-W05-05.
+| File | Change | Lines |
+|---|---|---|
+| `EasyLift-Server/EasyLift.Application/Common/Permissions/EndpointPermissionMap.cs` | `["IntelligenceOrderExtension.Preview"] = "Intelligence.OrderExtension.View"` (never `*`) | +1 |
+| `EasyLift-Server/EasyLift.Application/Common/Permissions/PermissionCatalog.cs` | Screen "Order extension (extension check)" with `Intelligence.OrderExtension.View` (no role gets it automatically) | +5 |
+| `EasyLift-Client/src/pages/orders/RentalOrderDetailPage.tsx` | Import + `<OrderExtensionPanel orderId={order.id} />` below the order performance panel | +2 |
+
+No ERP handler, query, transaction, existing permission or existing role is changed. EL-W05-03 and EL-W05-04 touched no ERP file.

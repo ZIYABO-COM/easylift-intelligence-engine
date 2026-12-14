@@ -1,0 +1,13 @@
+# P05 Gap Register (technical)
+
+Technical findings and nonblocking improvements for P05 (Extension and Renewal). Business questions stay in `docs/Customer_Validation_Queue/P05_Business_Questions.md`. Items deferred to after P06: `docs/Post_P06_Deferred_Validation/P04_P06_Deferred_Items.md` (DV-P05-xx).
+
+| ID | Step | Item | Owner | Status |
+|---|---|---|---|---|
+| G-P05-01 | Step 3 | Units of source type Sponsor, C/O Sponsor or Muroor have no approved supply mapping (EL-D04). The extension check treats them like a supplier unit without cover: the line is never better than `conditional` (`supplier_cover_unconfirmed`) and the unit is shown as `supplier` | Product owner (EL-D04) | Nonblocking — conservative fallback; recorded |
+| G-P05-02 | Step 3 | The same unit on two lines of one order is rejected by the evaluator input check (`unit … is on more than one line`), so such an order answers 503 instead of a result | Developer | Nonblocking — rare data shape; recorded |
+| G-P05-03 | Step 3 | An open mobilization of the unit to another order is listed in addition to that order's own booking (both are evidence; no de-duplication), so one real booking can appear as a conflict and an unverified hold on the same days | Developer | Nonblocking — states and alternatives are unaffected (conflict wins); recorded |
+| G-P05-04 | Step 4 | History comes from a separate P04 call pinned to the same order stamp (its own read snapshot). A change of the order between the two calls gives P04's 409 → history `unavailable`, never a mixed answer | Developer | Implemented — recorded |
+| G-P05-05 | Step 5 | Level-B identity (contract §7) depends on the default-off switch because the ERP has no record-level scope for rental orders at `273a07b`; when such a scope exists, it must be added to `OtherOrderIdentityAllowed` before the switch is turned on | Access owner + Mubashira (P05-B1) | Open — switch stays off |
+| G-P05-06 | Step 5 | The panel does not know the order's current last day before the first check (it only receives the order ID), so the date picker has no minimum; the server answers `proposed_not_after_current_end` for an earlier day | Product owner | Nonblocking — UI scope kept minimal |
+| G-P05-07 | Step 5 (live run) | The hand-written history figures of oracle C01 assumed the full order period (Nov 2026 - Jan 2027). The accepted P04 default window ends at the end of the assessment month, so the live answer (copied unchanged from P04) is Nov - Dec 2026: 1 billed by order invoice, 1 period open. Oracle C01, example 02 and contract §9 corrected; no code change | Developer | **Fixed in EL-W05-05** (expectation only) |

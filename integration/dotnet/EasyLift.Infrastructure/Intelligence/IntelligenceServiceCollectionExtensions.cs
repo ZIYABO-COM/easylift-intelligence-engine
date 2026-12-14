@@ -43,6 +43,8 @@ public static class IntelligenceServiceCollectionExtensions
         services.AddScoped<IQuotationPreviewService, QuotationPreviewService>();
         services.AddScoped<EasyLift.Application.Features.Intelligence.Orders.IOrderPerformancePreviewService,
             EasyLift.Application.Features.Intelligence.Orders.OrderPerformancePreviewService>();   // P04
+        services.AddScoped<EasyLift.Application.Features.Intelligence.Extensions.IOrderExtensionPreviewService,
+            EasyLift.Application.Features.Intelligence.Extensions.OrderExtensionPreviewService>();   // P05
         return services;
     }
 

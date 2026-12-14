@@ -286,6 +286,19 @@ def check_extension_result_semantics(result: dict) -> None:
     if withheld and "other_order_identity_withheld" not in limits:
         errors.append("limitation other_order_identity_withheld is required when an order reference is withheld")
 
+    # EL-W05-05 review §6 (G-P05-08): only evidence that supports the returned result is published (plus the order).
+    referenced = {i for line in result["lines"] for i in line["evidenceIds"]}
+    referenced |= {h["evidenceId"] for line in result["lines"] for h in line["conflicts"] + line["otherHolds"]}
+    if result["alternatives"]["shortenedExtension"] is not None:
+        referenced |= set(result["alternatives"]["shortenedExtension"]["evidenceIds"])
+    referenced |= {c["evidenceId"] for r in result["alternatives"]["replacements"] for c in r["candidates"]}
+    for e in result["evidence"]:
+        if e["id"] not in referenced and e["kind"] != "order":
+            errors.append(f"evidence {e['id']} ({e['kind']}) is not referenced by the result and must not be published")
+    for c in (c for r in result["alternatives"]["replacements"] for c in r["candidates"]):
+        if c["evidenceId"] not in known:
+            errors.append(f"replacement candidate: unknown evidence {c['evidenceId']}")
+
     short = result["alternatives"]["shortenedExtension"]
     if short is not None:
         current = result["order"]["currentLastDay"]

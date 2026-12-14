@@ -1,4 +1,4 @@
-# P05 Step 5 - Order extension endpoint (direct API)  Run: 2026-12-12 16:03:56 UTC, API http://localhost:5160/api, disposable database easylift_intel_test  | Id | Check | Expected | Actual | Result | Note | |---|---|---|---|---|---|
+# P05 Step 5 - Order extension endpoint (direct API)  Run: 2026-12-14 12:39:47 UTC, API http://localhost:5160/api, disposable database easylift_intel_test  | Id | Check | Expected | Actual | Result | Note | |---|---|---|---|---|---|
 | A | No sign-in -> preview | 401 | 401 | Pass |  |
 | B | Order-only user (no extension permission) -> preview | 403 | 403 | Pass |  |
 | B2 | 403 names the extension permission | Intelligence.OrderExtension.View | Intelligence.OrderExtension.View | Pass |  |
@@ -32,6 +32,9 @@
 | F-C15 | Broad, oracle C15 -> outcome / reason | no_conflict_found/ | no_conflict_found/ | Pass | HTTP 200 |
 | F-C04b | C04: one conflict day (15 Feb), shortened to 14 Feb | 1/2027-02-14 | 1/2027-02-14 | Pass |  |
 | F-C10b | C10: no eligible replacement (other unit booked 12-20 Feb) | True | True | Pass |  |
+| F-C10c | C10 broad: only evidence used by the result (order, line, unit, 1 booking) | order,order_line,unit,other_order_line | order,order_line,unit,other_order_line | Pass | G-P05-08 |
+| F-C10d | C10 broad: ineligible unit TP5-U10R not in the answer | False | False | Pass | G-P05-08 |
+| F-C10e | C10 narrow: only evidence used by the result | order,order_line,unit,other_order_line | order,order_line,unit,other_order_line | Pass | G-P05-08 |
 | G | Narrow (no sub-rental view), C09 supplier unit | conditional/supplier_cover_unconfirmed | conditional/supplier_cover_unconfirmed | Pass | HTTP 200 |
 | H1 | R01: proposed day = current last day | not_assessable/proposed_not_after_current_end | not_assessable/proposed_not_after_current_end | Pass |  |
 | H2 | R02: more than 366 extra days | not_assessable/extension_too_long | not_assessable/extension_too_long | Pass |  |

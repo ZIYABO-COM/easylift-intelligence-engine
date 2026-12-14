@@ -6,7 +6,7 @@
 #   C   tst.extonly (extension permission, no order view)            -> 404 (same as a missing order)
 #   D*  tst.extnarrow, EL-S11 (TP5-RO-01): conflict 10-15 Feb (6 days), identity withheld, no links, no history
 #   E*  tst.extbroad, EL-S11: shortened to 9 Feb, replacement TP5-U01R, history shown, unit link present
-#   F*  tst.extbroad, oracle cases C02 - C15 (outcome and first line state / reason)
+#   F*  tst.extbroad, oracle cases C02 - C15 (outcome and first line state / reason); F-C10c-e only used evidence (G-P05-08)
 #   G   tst.extnarrow, C09 supplier unit without sub-rental view      -> conditional (supplier_cover_unconfirmed)
 #   H*  R01 / R02 not assessable, R03 400, R04 409, current stamp 200, unknown order 404, no-store header
 #   I*  R10: three previews, same answer, order stamp unchanged (EL-T17)
@@ -159,7 +159,12 @@ if ($IdentitySwitchOn) {
   Check "F-C04b" "C04: one conflict day (15 Feb), shortened to 14 Feb" "1/2027-02-14" "$((P $c04 "lines.0.conflicts.0.days"))/$((P $c04 "alternatives.shortenedExtension.proposedLastDay"))" ""
   $c10 = J (Preview (OrderId 17) $broad (Body "2027-02-15" $null))
   Check "F-C10b" "C10: no eligible replacement (other unit booked 12-20 Feb)" "True" "$((P $c10 "alternatives.replacements.0.noneFound"))" ""
+  # EL-W05-05 review section 6 (G-P05-08): unused evaluator input (ineligible candidate + its booking) is not published.
+  Check "F-C10c" "C10 broad: only evidence used by the result (order, line, unit, 1 booking)" "order,order_line,unit,other_order_line" "$((@(P $c10 "evidence") | ForEach-Object { $_.kind }) -join ',')" "G-P05-08"
+  Check "F-C10d" "C10 broad: ineligible unit TP5-U10R not in the answer" "False" "$((ConvertTo-Json $c10 -Depth 20) -match 'TP5-U10R')" "G-P05-08"
 
+  $c10n = J (Preview (OrderId 17) $narrow (Body "2027-02-15" $null))
+  Check "F-C10e" "C10 narrow: only evidence used by the result" "order,order_line,unit,other_order_line" "$((@(P $c10n "evidence") | ForEach-Object { $_.kind }) -join ',')" "G-P05-08"
   $g = Preview (OrderId 16) $narrow (Body "2027-02-15" $null)
   $x = J $g
   Check "G" "Narrow (no sub-rental view), C09 supplier unit" "conditional/supplier_cover_unconfirmed" "$((P $x "outcome"))/$((P $x "outcomeReasons") -join ',')" "HTTP $($g.Status)"

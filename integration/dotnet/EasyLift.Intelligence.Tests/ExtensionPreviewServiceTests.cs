@@ -229,6 +229,63 @@ public sealed class ExtensionPreviewServiceTests
         Assert.False(store.SubRentalsRead);    // not read without Purchase.SubRentalOrders.View (P02 rule)
     }
 
+    // ── EL-W05-05 review §6 (G-P05-08): only evidence used by the result is published ──
+
+    /// <summary>The C10 evaluator answer: confirmed conflict 10 - 15 Feb, no eligible replacement (TP5-U10R booked 12 - 20 Feb).</summary>
+    private static OrderExtensionEvaluation C10Answer(OrderExtensionInput input)
+    {
+        var json = """
+        {"kind": "order_extension_evaluation", "schemaVersion": "1.0", "ruleVersion": "EL-EXT-1.0", "correlationId": "CID",
+         "outcome": "conflict_confirmed", "outcomeReasons": ["confirmed_commitment_overlaps"],
+         "lines": [{"obligationKey": "obl-1", "state": "conflict_confirmed", "reasonCodes": ["confirmed_commitment_overlaps"],
+           "conditions": ["readiness_unverified"],
+           "conflicts": [{"commitmentKey": "cmt-1", "overlap": {"startDate": "2027-02-10", "endDateExclusive": "2027-02-16"}}],
+           "otherHolds": [], "adjacentCommitmentKeys": [], "lastFreeDay": "2027-02-09",
+           "nextCheck": "review_conflicting_commitment", "evidenceKeys": ["ev-2", "ev-3", "ev-4"]}],
+         "alternatives": {"shortenedExtension": {"proposedLastDay": "2027-02-09",
+             "additionalWindow": {"startDate": "2027-02-01", "endDateExclusive": "2027-02-10"},
+             "conditions": ["readiness_unverified", "adjacent_commitment"], "evidenceKeys": ["ev-4"]},
+           "shortenedNotOfferedReason": null,
+           "replacements": [{"obligationKey": "obl-1", "swapWindow": {"startDate": "2027-02-10", "endDateExclusive": "2027-02-16"},
+             "candidates": [], "noneFound": true}]}}
+        """.Replace("CID", input.CorrelationId);
+        return JsonSerializer.Deserialize<OrderExtensionEvaluation>(json, IntelligenceJson.Options)!;
+    }
+
+    private static void AllReferencesResolve(OrderExtensionResultDto r)
+    {
+        var ids = r.Evidence.Select(e => e.Id).ToList();
+        Assert.Equal(Enumerable.Range(1, ids.Count).Select(i => $"E{i}"), ids);
+        var used = r.Lines.SelectMany(l => l.EvidenceIds.Concat(l.Conflicts.Concat(l.OtherHolds).Select(h => h.EvidenceId)))
+            .Concat(r.Alternatives.ShortenedExtension?.EvidenceIds ?? new List<string>())
+            .Concat(r.Alternatives.Replacements.SelectMany(x => x.Candidates).Select(c => c.EvidenceId))
+            .ToHashSet();
+        Assert.All(used, id => Assert.Contains(id, ids));
+        Assert.All(r.Evidence.Where(e => e.Kind != "order"), e => Assert.Contains(e.Id, used));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_evidence_used_by_the_result_is_published(bool broad)
+    {
+        // C10: the evaluator input holds 6 evidence entries (order, line, unit, booking TP5-RO-18, candidate TP5-U10R and
+        // its booking TP5-RO-19); the result uses only the first four.
+        var access = broad ? Broad : Narrow;
+        var (o, _, ev, _) = await Run("C10", Body(), access, e => e.Answer = C10Answer);
+        var r = Result(o);
+        Assert.Equal(1, ev.Calls);
+        Assert.True(Assert.Single(r.Alternatives.Replacements).NoneFound);
+        Assert.Equal(new[] { "order", "order_line", "unit", "other_order_line" }, r.Evidence.Select(e => e.Kind));
+        AllReferencesResolve(r);
+        Assert.DoesNotContain("TP5-U10R", JsonSerializer.Serialize(r, IntelligenceJson.Options));
+
+        // C01: the returned candidate TP5-U01R keeps its evidence (an authorized alternative is still supported).
+        var c01 = Result((await Run("C01", Body(), access)).Outcome);
+        Assert.Equal(new[] { "order", "order_line", "unit", "other_order_line", "unit" }, c01.Evidence.Select(e => e.Kind));
+        AllReferencesResolve(c01);
+    }
+
     // ── failures (503) and history separation ──
 
     [Fact]

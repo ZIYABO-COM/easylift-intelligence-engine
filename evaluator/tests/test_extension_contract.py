@@ -351,3 +351,17 @@ def test_release_only_with_source_evidence(case_id, evidence):
 def test_contract_states_release_evidence_rule():
     text = (REPO_ROOT / "docs" / "P05" / "P05_Order_Extension_Contract_v1.md").read_text(encoding="utf-8")
     assert "An expired order period alone is never release evidence" in text
+
+
+# ---------------------------------------------------------------- unused evidence (EL-W05-05 review §6, G-P05-08)
+
+def test_unreferenced_evidence_is_rejected():
+    """C10 shape: a candidate that was not returned (and its booking) must not appear in the public evidence."""
+    msg = example("02_order_extension_result.json")
+    msg["alternatives"]["replacements"][0]["candidates"] = []
+    msg["alternatives"]["replacements"][0]["noneFound"] = True
+    with pytest.raises(ContractError) as e:
+        check_extension_result_semantics(msg)
+    assert any("E5 (unit) is not referenced" in err for err in e.value.errors)
+    msg["evidence"].pop()                                  # remove the unused candidate entry -> valid again
+    check_extension_result_semantics(msg)

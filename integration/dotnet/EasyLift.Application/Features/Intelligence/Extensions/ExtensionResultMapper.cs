@@ -21,8 +21,8 @@ public sealed record ExtensionAccess(
 
 /// <summary>
 /// P05 (EL-W05-05, contract §6 - §7): validated evaluation -> public order_extension_result. Opaque keys become public
-/// evidence IDs (ev-n -> En: every input evidence entry is listed, so numbering has no gaps and a withheld identity
-/// cannot be counted from a gap). Links only to approved EasyLift screens and only within the caller's scope. Another
+/// evidence IDs: only the evidence that supports the returned result is listed, renumbered E1..En without gaps, so
+/// neither a withheld identity nor unused evaluator input can be counted. Links only to approved EasyLift screens and only within the caller's scope. Another
 /// order's number and link only at level B; its customer, site, rates and full period never.
 /// </summary>
 public static class ExtensionResultMapper
@@ -40,8 +40,27 @@ public static class ExtensionResultMapper
     {
         var keys = built.Keys;
         var input = built.Input;
-        string Pub(string evidenceKey) => "E" + evidenceKey["ev-".Length..];
         var withheld = false;
+
+        // EL-W05-05 review §6 (G-P05-08): publish ONLY the evidence that supports what this caller receives — the order
+        // itself, the line evidence, the conflict / hold evidence, the shortened-extension evidence and the evidence of
+        // replacement candidates actually returned. Evidence that was only evaluator input (for example a candidate
+        // that was not eligible, and that candidate's own bookings) is never published, so its existence or count cannot
+        // be learnt. Public IDs are renumbered E1..En in input order, without gaps (same rule as P04 G-P04-16).
+        var used = new HashSet<string>(StringComparer.Ordinal) { input.Evidence[0].EvidenceKey };   // ev-1 = this order
+        string FirstKey(string commitmentKey) => input.Commitments.First(x => x.CommitmentKey == commitmentKey).EvidenceKeys[0];
+        foreach (var l in ev.Lines)
+        {
+            used.UnionWith(l.EvidenceKeys);
+            foreach (var h in l.Conflicts) used.Add(FirstKey(h.CommitmentKey));
+            foreach (var h in l.OtherHolds) used.Add(FirstKey(h.CommitmentKey));
+        }
+        if (ev.Alternatives.ShortenedExtension is ShortenedExtensionDto sx) used.UnionWith(sx.EvidenceKeys);
+        foreach (var c in ev.Alternatives.Replacements.SelectMany(r => r.Candidates)) used.Add(c.EvidenceKeys[0]);
+        var publicIds = input.Evidence.Where(e => used.Contains(e.EvidenceKey))
+            .Select((e, i) => (e.EvidenceKey, Id: $"E{i + 1}"))
+            .ToDictionary(x => x.EvidenceKey, x => x.Id, StringComparer.Ordinal);
+        string Pub(string evidenceKey) => publicIds[evidenceKey];
 
         PublicHoldDto Hold(string commitmentKey, string holdClass, DateWindowDto overlap)
         {
@@ -56,7 +75,7 @@ public static class ExtensionResultMapper
             {
                 Overlap = overlap, Days = e.DayNumber - s.DayNumber, HoldClass = holdClass, CommitmentKind = c.Kind,
                 Reference = reference,
-                EvidenceId = Pub(input.Commitments.First(x => x.CommitmentKey == commitmentKey).EvidenceKeys[0])
+                EvidenceId = Pub(FirstKey(commitmentKey))
             };
         }
 
@@ -122,7 +141,7 @@ public static class ExtensionResultMapper
             NoneFound = r.NoneFound
         }).ToList();
 
-        var evidence = input.Evidence.Select(e =>
+        var evidence = input.Evidence.Where(e => publicIds.ContainsKey(e.EvidenceKey)).Select(e =>
         {
             var src = keys.Evidence[e.EvidenceKey];
             string? href = src.Kind switch

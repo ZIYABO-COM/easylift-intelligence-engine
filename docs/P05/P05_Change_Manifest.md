@@ -1,4 +1,4 @@
-# P05 Change Manifest — Extension and Renewal (EL-W05-03 … EL-W05-05)
+# P05 Change Manifest — Extension and Renewal (EL-W05-03 … EL-W05-06)
 
 Same rules as `docs/P01/Change_Manifest.md` and `docs/P04/P04_Change_Manifest.md`: the public repository is the source of truth; `integration/dotnet` and `integration/react` are copied into the private clone with `scripts/sync_to_clone.ps1`; ERP files are touched only through listed host lines, in the private clone only, never in the original ERP folder. No ERP handler, transaction, permission of an existing role, or shared database is changed. Nothing is deployed.
 
@@ -33,6 +33,10 @@ Same rules as `docs/P01/Change_Manifest.md` and `docs/P04/P04_Change_Manifest.md
 | `scripts/p05_api_checks.ps1` | 5 | Live API checks A – L (+ R06 with the identity switch on) on the disposable database |
 | `integration/db/postgres/29_test_fixtures_p05_api.sql` | 5 | Three TST extension roles and users (disposable DB only) |
 | `docs/P05/Gap_Register.md`, `docs/Post_P06_Deferred_Validation/P04_P06_Deferred_Items.md` (DV-P05-01 – 05) | 5 | Technical gaps and deferred validations |
+| `…/Extensions/ExtensionResultMapper.cs` (correction) | 6 | G-P05-08: only evidence used by the result is published, renumbered without gaps |
+| `evaluator/src/easylift_evaluator/extension_contract.py` (check added) | 6 | Public-result semantic check rejects evidence not referenced by the result |
+| `integration/db/postgres/p05_state_snapshot.sql`, `scripts/p05_step6_regression.ps1` | 6 | EL-T17 before / after record checksums (10 tables + write counters, read-only session), repeated / concurrent previews, evaluator-down and feature-off modes |
+| `docs/P05/P05_Closure_Summary.md` | 6 | Closure summary and acceptance matrix |
 | `integration/db/postgres/28_test_fixtures_p05_extension.sql` | 2 | Fixtures C01 – C15 (disposable DB only) |
 
 **Reader grants:** none added — every P05 read uses columns already granted in P01 / P02 (`RentalOrders.PlannedReturnDate`, `Mobilizations.*` read columns incl. `Status`, `SubRentalOrders` linked-order and plate columns).

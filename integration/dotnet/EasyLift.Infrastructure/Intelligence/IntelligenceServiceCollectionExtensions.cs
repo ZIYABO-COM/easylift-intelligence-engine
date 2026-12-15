@@ -39,12 +39,19 @@ public static class IntelligenceServiceCollectionExtensions
             new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P04
         services.AddSingleton<EasyLift.Application.Features.Intelligence.Extensions.IExtensionEvaluatorClient>(_ => new ExtensionEvaluatorHttpClient(
             new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P05
+        services.AddSingleton<EasyLift.Application.Features.Intelligence.Queue.IQueueEvaluatorClient>(_ => new QueueEvaluatorHttpClient(
+            new HttpClient { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(timeoutSeconds) }, token));   // P06
+        // P06: page-token key derived from a server-only secret (the reader connection string), never sent to the evaluator.
+        services.AddSingleton(EasyLift.Application.Features.Intelligence.Queue.QueuePageTokens.FromServerSecret(
+            configuration.GetConnectionString("IntelligenceReader")!));
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IQuotationPreviewService, QuotationPreviewService>();
         services.AddScoped<EasyLift.Application.Features.Intelligence.Orders.IOrderPerformancePreviewService,
             EasyLift.Application.Features.Intelligence.Orders.OrderPerformancePreviewService>();   // P04
         services.AddScoped<EasyLift.Application.Features.Intelligence.Extensions.IOrderExtensionPreviewService,
             EasyLift.Application.Features.Intelligence.Extensions.OrderExtensionPreviewService>();   // P05
+        services.AddScoped<EasyLift.Application.Features.Intelligence.Queue.IPortfolioQueueService,
+            EasyLift.Application.Features.Intelligence.Queue.PortfolioQueueService>();   // P06
         return services;
     }
 
@@ -91,6 +98,7 @@ public static class IntelligenceServiceCollectionExtensions
         services.AddScoped<IIntelligenceFinanceReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());
         services.AddScoped<IIntelligenceOrderReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());   // P04
         services.AddScoped<IIntelligenceExtensionReadStore>(sp => sp.GetRequiredService<IntelligenceReadStore>());   // P05
+        services.AddScoped<IIntelligenceQueueReadStore, IntelligenceQueueReadStore>();   // P06 (same scoped DbContext = same snapshot)
         return services;
     }
 }

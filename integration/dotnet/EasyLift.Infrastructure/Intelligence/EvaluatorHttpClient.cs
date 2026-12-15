@@ -113,3 +113,20 @@ public sealed class ExtensionEvaluatorHttpClient : EasyLift.Application.Features
     public Task<OrderExtensionEvaluation> EvaluateAsync(OrderExtensionInput input, CancellationToken ct)
         => EvaluatorHttpClient.PostAsync<OrderExtensionInput, OrderExtensionEvaluation>(_http, _serviceToken, EvaluatePath, input, ct);
 }
+
+/// <summary>P06 (EL-W06-03): POST /internal/v1/portfolio-queue:evaluate, same token, timeout and size bound.</summary>
+public sealed class QueueEvaluatorHttpClient : EasyLift.Application.Features.Intelligence.Queue.IQueueEvaluatorClient
+{
+    private static readonly Uri EvaluatePath = new("/internal/v1/portfolio-queue:evaluate", UriKind.Relative);
+    private readonly HttpClient _http;
+    private readonly string _serviceToken;
+
+    public QueueEvaluatorHttpClient(HttpClient http, string serviceToken)
+    {
+        _http = http;
+        _serviceToken = serviceToken;
+    }
+
+    public Task<PortfolioQueueEvaluation> EvaluateAsync(PortfolioQueueInput input, CancellationToken ct)
+        => EvaluatorHttpClient.PostAsync<PortfolioQueueInput, PortfolioQueueEvaluation>(_http, _serviceToken, EvaluatePath, input, ct);
+}

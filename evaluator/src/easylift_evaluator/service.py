@@ -29,6 +29,8 @@ from .order_engine import evaluate_order
 from .extension_contract import (check_extension_evaluation_semantics, check_extension_input_semantics,
                                  check_extension_shape)
 from .extension_engine import evaluate_extension
+from .queue_contract import check_queue_evaluation_semantics, check_queue_input_semantics, check_queue_shape
+from .queue_engine import evaluate_queue
 
 MAX_BODY_BYTES = 256 * 1024  # bounded request size
 
@@ -134,6 +136,31 @@ async def evaluate_extension_endpoint(request: Request) -> JSONResponse:
         result = evaluate_extension(message)
         check_extension_shape(result, "order_extension_evaluation")   # our own output must obey the contract
         check_extension_evaluation_semantics(result, message)
+    except ContractError:
+        return _problem(503, "temporarily_unavailable", "Evaluator produced an invalid result.", correlation_id)
+
+    return JSONResponse(status_code=200, content=result, headers={"Cache-Control": "no-store"})
+
+
+# P06 (EL-W06-03): portfolio review queue. Separate route and contract; the quotation, order and extension routes above
+# are unchanged.
+@app.post("/internal/v1/portfolio-queue:evaluate")
+async def evaluate_queue_endpoint(request: Request) -> JSONResponse:
+    message, problem = await _read_json(request)
+    if problem is not None:
+        return problem
+
+    correlation_id = message.get("correlationId") if isinstance(message, dict) else None
+    try:
+        check_queue_shape(message, "portfolio_queue_input")
+        check_queue_input_semantics(message)
+    except ContractError as exc:
+        return _problem(400, "invalid_request", "; ".join(exc.errors)[:2000], correlation_id)
+
+    try:
+        result = evaluate_queue(message)
+        check_queue_shape(result, "portfolio_queue_evaluation")   # our own output must obey the contract
+        check_queue_evaluation_semantics(result, message)
     except ContractError:
         return _problem(503, "temporarily_unavailable", "Evaluator produced an invalid result.", correlation_id)
 

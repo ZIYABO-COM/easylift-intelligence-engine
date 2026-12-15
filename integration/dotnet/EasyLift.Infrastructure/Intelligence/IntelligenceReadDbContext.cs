@@ -38,6 +38,7 @@ public sealed class IntelligenceReadDbContext : DbContext
     internal DbSet<OrderInvoiceRow> OrderInvoices => Set<OrderInvoiceRow>();       // P04 Step 3
     internal DbSet<InvoiceLineRow> InvoiceLines => Set<InvoiceLineRow>();          // P04 Step 3
     internal DbSet<VendorBillRow> VendorBills => Set<VendorBillRow>();             // P04 Step 4
+    internal DbSet<QueueQuotationRow> QueueQuotations => Set<QueueQuotationRow>();  // P06 Step 3
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -129,6 +130,9 @@ public sealed class IntelligenceReadDbContext : DbContext
             e.ToView("VendorBills");
             e.Property(x => x.Amount).HasPrecision(18, 2);
         });
+        // P06 (EL-W06-03): queue candidate read of Quotations as a SEPARATE keyless row (adds ValidUntil), so the P01 / P02
+        // quotation read (QuotationRow) selects exactly the same columns as before.
+        modelBuilder.Entity<QueueQuotationRow>(e => { e.HasNoKey(); e.ToView("Quotations"); });
     }
 
     // Saving is never allowed in this context (the database user cannot write either).
@@ -366,5 +370,19 @@ internal sealed class VendorBillRow
     public Guid? SubRentalOrderId { get; set; }
     public decimal Amount { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool IsDeleted { get; set; }
+}
+
+// ── P06 (EL-W06-03): portfolio-queue candidate row (keys, status, chain link, Valid Until; no customer, no amounts) ──
+
+internal sealed class QueueQuotationRow
+{
+    public Guid Id { get; set; }
+    public string QuotationNumber { get; set; } = string.Empty;
+    public int RevisionNumber { get; set; }
+    public QuotationStatus Status { get; set; }
+    public QuotationType QuotationType { get; set; }
+    public Guid? OriginalQuotationId { get; set; }
+    public DateTime? ValidUntil { get; set; }
     public bool IsDeleted { get; set; }
 }

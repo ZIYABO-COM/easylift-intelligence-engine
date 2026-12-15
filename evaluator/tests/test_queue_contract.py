@@ -313,3 +313,37 @@ def test_token_binding_cases_are_defined_for_the_api_tests():
     sel = {s["id"]: s["expect"] for s in oracle()["selectionCases"]}
     assert "other user" in sel["S09"] and "filters" in sel["S10"] and "permission" in sel["S11"]
     assert "modified" in sel["S12"] and "skipped" in sel["S13"]
+
+
+# ---------------------------------------------------------------- EL-W06-05 review: findings only from the decision plan
+
+def _q01_with_first_quote_finding(finding: dict, sales: int, operations: int) -> tuple[dict, dict]:
+    c = case("Q01")
+    ev = as_evaluation(c)
+    q_group = next(g for g in ev["groups"] if g["anchorKey"] == "A1")
+    q_group["findings"][0] = finding                                     # was return_unconfirmed (operations)
+    ev["counts"]["byReviewerFunction"].update(sales=sales, operations=operations)
+    return ev, c["input"]
+
+
+def test_reason_found_only_in_an_unselected_plan_is_rejected():
+    # Q1: decision plan P2 (next action confirm_return); equipment_conflict exists only in P1 (not selected).
+    ev, msg = _q01_with_first_quote_finding({"source": "quotation_assessment", "code": "equipment_conflict",
+                                             "nextCheck": "review_alternatives", "reviewerFunction": "sales"}, 1, 0)
+    with pytest.raises(ContractError) as err:
+        check_queue_evaluation_semantics(ev, msg)
+    assert any("decision plan P2" in e for e in err.value.errors)
+
+
+def test_summary_finding_outside_its_case_is_rejected():
+    ev, msg = _q01_with_first_quote_finding({"source": "quotation_assessment", "code": "no_feasible_plan",
+                                             "nextCheck": "review_alternatives", "reviewerFunction": "sales"}, 1, 0)
+    with pytest.raises(ContractError) as err:
+        check_queue_evaluation_semantics(ev, msg)
+    assert any("summary finding no_feasible_plan" in e for e in err.value.errors)
+
+
+def test_all_plans_and_summary_cases_are_still_accepted():
+    for cid in ("Q11", "Q12"):                                           # every plan infeasible / summary finding
+        c = case(cid)
+        check_queue_evaluation_semantics(as_evaluation(c), c["input"])

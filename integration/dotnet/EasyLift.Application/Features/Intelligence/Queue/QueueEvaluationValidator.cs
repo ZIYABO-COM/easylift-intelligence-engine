@@ -47,10 +47,7 @@ public static class QueueEvaluationValidator
                     errors.Add($"{where}: a quotation with no next action or a supported plan is not actionable");
                 if (q.LimitationCodes.Any(QueueCodes.QuoteDegraded.Contains))
                     errors.Add($"{where}: a degraded quotation result is not assessed, never a finding");
-                var reasons = q.Plans.SelectMany(p => p.ReasonCodes).ToHashSet(StringComparer.Ordinal);
-                foreach (var f in g.Findings)
-                    if (!QueueCodes.QuoteSummaryCodes.Contains(f.Code) && !reasons.Contains(f.Code))
-                        errors.Add($"{where}: finding {f.Code} is not a reason of this quotation's result");
+                CheckQuotationFindings(where, q, g.Findings, errors);
             }
             else
             {
@@ -91,6 +88,41 @@ public static class QueueEvaluationValidator
         if (c != 0) return c;
         c = a.Type.CompareTo(b.Type);
         return c != 0 ? c : a.Rank.CompareTo(b.Rank);
+    }
+
+    /// <summary>Contract §4.2: a quotation finding comes from the decision plan (the plan named by the next action), or -
+    /// only when no plan is named - from any plan; a summary finding only in its documented case.</summary>
+    private static void CheckQuotationFindings(string where, QueueQuotationSignalsDto q, List<QueueFindingDto> findings, List<string> errors)
+    {
+        if (q.NextAction is null) return;                       // already rejected as not actionable
+        HashSet<string> allowed;
+        string summary, from;
+        if (q.NextAction.PlanRef is not null)
+        {
+            var plan = q.Plans.FirstOrDefault(p => p.PlanRef == q.NextAction.PlanRef);
+            allowed = plan is null ? new HashSet<string>(StringComparer.Ordinal) : plan.ReasonCodes.ToHashSet(StringComparer.Ordinal);
+            summary = "plan_conditions_unconfirmed";
+            from = $"the decision plan {q.NextAction.PlanRef}";
+        }
+        else
+        {
+            allowed = q.Plans.SelectMany(p => p.ReasonCodes).ToHashSet(StringComparer.Ordinal);
+            summary = "no_feasible_plan";
+            from = "any plan (no plan named by the next action)";
+        }
+        var mapped = allowed.Any(QueueCodes.QuoteReasonNextCheck.ContainsKey);
+        foreach (var f in findings)
+        {
+            if (QueueCodes.QuoteSummaryCodes.Contains(f.Code))
+            {
+                if (f.Code != summary || mapped)
+                    errors.Add($"{where}: summary finding {f.Code} is not allowed for this result");
+                else if (f.Code == "plan_conditions_unconfirmed" && f.NextCheck != q.NextAction.Code)
+                    errors.Add($"{where}: plan_conditions_unconfirmed takes the result's own next action");
+            }
+            else if (!allowed.Contains(f.Code))
+                errors.Add($"{where}: finding {f.Code} is not a reason of {from}");
+        }
     }
 
     private static void CheckFindings(string where, List<QueueFindingDto> findings, string anchorType, List<string> errors)

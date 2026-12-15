@@ -166,6 +166,29 @@ public sealed class QueueUnitTests
     }
 
     [Fact]
+    public void Reason_found_only_in_an_unselected_plan_is_rejected()
+    {
+        // Q1: decision plan = mixed (next action confirm_return); equipment_conflict exists only in the owned plan.
+        var (input, answer) = Q01Pair();
+        const string from = "{\"source\": \"quotation_assessment\", \"code\": \"return_unconfirmed\", \"nextCheck\": \"confirm_return\", \"reviewerFunction\": \"operations\"}";
+        const string to = "{\"source\": \"quotation_assessment\", \"code\": \"equipment_conflict\", \"nextCheck\": \"review_alternatives\", \"reviewerFunction\": \"sales\"}";
+        Assert.Contains(from, answer);
+        var mutated = answer.Replace(from, to).Replace("\"sales\": 0, \"operations\": 1", "\"sales\": 1, \"operations\": 0");
+        var errors = QueueEvaluationValidator.Validate(input, Parse(mutated));
+        Assert.Contains(errors, e => e.Contains("decision plan"));
+    }
+
+    [Fact]
+    public void Summary_finding_outside_its_case_is_rejected()
+    {
+        var (input, answer) = Q01Pair();
+        const string from = "{\"source\": \"quotation_assessment\", \"code\": \"return_unconfirmed\", \"nextCheck\": \"confirm_return\", \"reviewerFunction\": \"operations\"}";
+        const string to = "{\"source\": \"quotation_assessment\", \"code\": \"no_feasible_plan\", \"nextCheck\": \"review_alternatives\", \"reviewerFunction\": \"sales\"}";
+        var mutated = answer.Replace(from, to).Replace("\"sales\": 0, \"operations\": 1", "\"sales\": 1, \"operations\": 0");
+        Assert.Contains(QueueEvaluationValidator.Validate(input, Parse(mutated)), e => e.Contains("summary finding no_feasible_plan"));
+    }
+
+    [Fact]
     public void Groups_out_of_order_are_rejected()
     {
         var (input, answer) = Q01Pair();

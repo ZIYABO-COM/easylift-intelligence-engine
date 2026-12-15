@@ -244,6 +244,32 @@ def _count(groups: list[dict]) -> dict:
             "byReviewerFunction": by}
 
 
+def _check_quotation_findings(where: str, q: dict, findings: list[dict], errors: list[str]) -> None:
+    """Contract section 4.2: a quotation finding must come from the decision plan (the plan named by the next action),
+    or - only when no plan is named - from any plan; summary findings only in their documented case."""
+    na = q["nextAction"]
+    if na is None:
+        return                                     # already rejected as not actionable
+    plans = {p["planRef"]: p for p in q["plans"]}
+    if na["planRef"] is not None:
+        allowed = set(plans[na["planRef"]]["reasonCodes"]) if na["planRef"] in plans else set()
+        summary = "plan_conditions_unconfirmed"
+        where_from = f"the decision plan {na['planRef']}"
+    else:
+        allowed = {r for p in q["plans"] for r in p["reasonCodes"]}
+        summary = "no_feasible_plan"
+        where_from = "any plan (no plan named by the next action)"
+    mapped = allowed & set(QUOTE_REASON_NEXT_CHECK)
+    for f in findings:
+        if f["code"] in QUOTE_SUMMARY_CODES:
+            if f["code"] != summary or mapped:
+                errors.append(f"{where}: summary finding {f['code']} is not allowed for this result")
+            elif f["code"] == "plan_conditions_unconfirmed" and f["nextCheck"] != na["code"]:
+                errors.append(f"{where}: plan_conditions_unconfirmed takes the result's own next action")
+        elif f["code"] not in allowed:
+            errors.append(f"{where}: finding {f['code']} is not a reason of {where_from}")
+
+
 def check_queue_evaluation_semantics(ev: dict, msg: dict) -> None:
     """Rules an evaluation must meet against the input it answers. The full EL-QUEUE-1.0 derivation (which signals
     are findings) is implemented and tested in EL-W06-03; this check rejects anything the input cannot support."""
@@ -281,10 +307,7 @@ def check_queue_evaluation_semantics(ev: dict, msg: dict) -> None:
                 errors.append(f"{where}: a quotation with no next action or a supported plan is not actionable")
             if set(q["limitationCodes"]) & QUOTE_DEGRADED:
                 errors.append(f"{where}: a degraded quotation result is not assessed, never a finding")
-            reasons = {r for p in q["plans"] for r in p["reasonCodes"]}
-            for f in g["findings"]:
-                if f["code"] not in QUOTE_SUMMARY_CODES and f["code"] not in reasons:
-                    errors.append(f"{where}: finding {f['code']} is not a reason of this quotation's result")
+            _check_quotation_findings(where, q, g["findings"], errors)
         else:
             actionable = [s for s in c["order"]["segments"] if s["nextCheck"] not in ORDER_NOT_ACTIONABLE_CHECKS]
             if not actionable:

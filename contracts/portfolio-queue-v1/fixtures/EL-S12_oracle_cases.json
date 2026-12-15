@@ -1,0 +1,2588 @@
+{
+  "title": "P06 portfolio-queue v1 - independent EL-S12 / EL-T31 oracle (hand-calculated)",
+  "ruleVersion": "EL-QUEUE-1.0",
+  "assessmentDate": "2027-01-20",
+  "note": "Expected values are typed by hand from the contract (sections 4 - 6), not produced by code under test. path = end_to_end: reproducible on the disposable database through the real services. path = service_level_canned_quotation: needs a DATED quotation result; the ERP stores no quotation service dates (contract 2.3), so these cases use a canned quotation result in the .NET service tests and are reproduced end to end only if the owner approves a date basis (P06-A5).",
+  "records": {
+    "Q1": "Quotation TP6-QT-01 rev 1, Sent, Valid Until 2027-01-31; canned dated result 25 Jan - mixed plan conditional (return_unconfirmed, supplier_unconfirmed), owned plan infeasible (equipment_conflict)",
+    "O1": "Rental order TP6-RO-01, Active; ended weeks covered by confirmed invoices; current week open",
+    "O2": "Rental order TP6-RO-02, Active; week 4 - 10 Jan 2027 verified unbilled"
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "trace": "EL-T31, EL-S12, EL-A06",
+      "path": "service_level_canned_quotation",
+      "description": "Broad caller. Q1 has two actionable findings under one group; O1 is not actionable and is omitted; O2 has a verified billing gap. Decision-date order: O2 (4 Jan) before Q1 (25 Jan).",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000001",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 2,
+            "candidatesSent": 2,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-01-25",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "conditional",
+                  "reasonCodes": [
+                    "return_unconfirmed",
+                    "supplier_unconfirmed"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_return",
+                "planRef": "P2"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-01",
+                  "endDateExclusive": "2027-01-08",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-08",
+                  "endDateExclusive": "2027-01-15",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-15",
+                  "endDateExclusive": "2027-01-22",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          },
+          {
+            "anchorKey": "A3",
+            "anchorType": "rental_order",
+            "tieBreakRank": 2,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A3",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-25",
+            "decisionDateBasis": "service_window_start",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "return_unconfirmed",
+                "nextCheck": "confirm_return",
+                "reviewerFunction": "operations"
+              },
+              {
+                "source": "quotation_assessment",
+                "code": "supplier_unconfirmed",
+                "nextCheck": "confirm_supplier",
+                "reviewerFunction": "procurement"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 2,
+          "findings": 3,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 1,
+            "procurement": 1,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 3,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed"
+        ]
+      }
+    },
+    {
+      "id": "Q02",
+      "trace": "EL-T31, EL-A07, EL-P02",
+      "path": "service_level_canned_quotation",
+      "description": "Narrow caller without the order capability. The order source is not queried: no trace of O1 or O2 in groups, counts, positions or limitations other than the caller's own missing source. Q1's group equals case Q01.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000002",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-01-25",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "conditional",
+                  "reasonCodes": [
+                    "return_unconfirmed",
+                    "supplier_unconfirmed"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_return",
+                "planRef": "P2"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-25",
+            "decisionDateBasis": "service_window_start",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "return_unconfirmed",
+                "nextCheck": "confirm_return",
+                "reviewerFunction": "operations"
+              },
+              {
+                "source": "quotation_assessment",
+                "code": "supplier_unconfirmed",
+                "nextCheck": "confirm_supplier",
+                "reviewerFunction": "procurement"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 2,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 1,
+            "procurement": 1,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "rental_order"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope"
+        ]
+      }
+    },
+    {
+      "id": "Q03",
+      "trace": "EL-T31, EL-A07",
+      "path": "end_to_end",
+      "description": "Caller with the queue permission only: no source in scope. Distinct from a verified empty queue.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000003",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          }
+        },
+        "candidates": []
+      },
+      "expected": {
+        "groups": [],
+        "counts": {
+          "groups": 0,
+          "findings": 0,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "no_sources_in_scope",
+          "candidatesAssessed": 0,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "quotation",
+            "rental_order"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope"
+        ]
+      }
+    },
+    {
+      "id": "Q04",
+      "trace": "EL-T31, EL-A06",
+      "path": "end_to_end",
+      "description": "Verified empty: both sources in scope, no open quotation, O1 only (not actionable).",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000004",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-01",
+                  "endDateExclusive": "2027-01-08",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-08",
+                  "endDateExclusive": "2027-01-15",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-15",
+                  "endDateExclusive": "2027-01-22",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [],
+        "counts": {
+          "groups": 0,
+          "findings": 0,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed"
+        ]
+      }
+    },
+    {
+      "id": "Q05",
+      "trace": "EL-T31, contract 2.3",
+      "path": "end_to_end",
+      "description": "Undated quotation (the real ERP path): every plan insufficient_evidence with dates_unverified; next action confirm_requirements. One Sales finding; decision date = Valid Until.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000005",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-31",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 1,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "rental_order"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope",
+          "quotation_dates_not_stored"
+        ]
+      }
+    },
+    {
+      "id": "Q06",
+      "trace": "EL-T31, contract 4.5",
+      "path": "end_to_end",
+      "description": "Undated quotation without Valid Until sorts after every dated group (decision date missing).",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000006",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A2",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A1",
+            "decisionDate": null,
+            "decisionDateBasis": "none",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 2,
+          "findings": 2,
+          "byReviewerFunction": {
+            "sales": 1,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 2,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "quotation_dates_not_stored"
+        ]
+      }
+    },
+    {
+      "id": "Q07",
+      "trace": "EL-T31, EL-S12 negative",
+      "path": "service_level_canned_quotation",
+      "description": "A quotation with a feasible plan (next action review_supported_plan) is not actionable.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000007",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-01-25",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A2",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 2,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed"
+        ]
+      }
+    },
+    {
+      "id": "Q08",
+      "trace": "EL-T20, P06 section 16",
+      "path": "end_to_end",
+      "description": "Quotation result with stale data is sent as not_assessed (source_degraded): never a finding, never 'empty'.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000008",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "not_assessed",
+            "notAssessedReason": "source_degraded",
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": null,
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A2",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "partial",
+          "candidatesAssessed": 1,
+          "notAssessed": 1,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "candidates_not_assessed"
+        ]
+      }
+    },
+    {
+      "id": "Q09",
+      "trace": "EL-T20",
+      "path": "end_to_end",
+      "description": "Evaluator unavailable for one order: that order is not assessed; the result is partial.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000009",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 2,
+            "candidatesSent": 2,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "not_assessed",
+            "notAssessedReason": "evaluator_unavailable",
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 2,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A2",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "partial",
+          "candidatesAssessed": 1,
+          "notAssessed": 1,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "candidates_not_assessed"
+        ]
+      }
+    },
+    {
+      "id": "Q10",
+      "trace": "P06 section 16, EL-K03",
+      "path": "end_to_end",
+      "description": "Bound reached: 23 open quotations found, 20 assessed (none actionable). Partial, never 'nothing to review'.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000010",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 23,
+            "candidatesSent": 20,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "quotation",
+            "tieBreakRank": 2,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A3",
+            "anchorType": "quotation",
+            "tieBreakRank": 3,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A4",
+            "anchorType": "quotation",
+            "tieBreakRank": 4,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A5",
+            "anchorType": "quotation",
+            "tieBreakRank": 5,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A6",
+            "anchorType": "quotation",
+            "tieBreakRank": 6,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A7",
+            "anchorType": "quotation",
+            "tieBreakRank": 7,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A8",
+            "anchorType": "quotation",
+            "tieBreakRank": 8,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A9",
+            "anchorType": "quotation",
+            "tieBreakRank": 9,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A10",
+            "anchorType": "quotation",
+            "tieBreakRank": 10,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A11",
+            "anchorType": "quotation",
+            "tieBreakRank": 11,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A12",
+            "anchorType": "quotation",
+            "tieBreakRank": 12,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A13",
+            "anchorType": "quotation",
+            "tieBreakRank": 13,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A14",
+            "anchorType": "quotation",
+            "tieBreakRank": 14,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A15",
+            "anchorType": "quotation",
+            "tieBreakRank": 15,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A16",
+            "anchorType": "quotation",
+            "tieBreakRank": 16,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A17",
+            "anchorType": "quotation",
+            "tieBreakRank": 17,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A18",
+            "anchorType": "quotation",
+            "tieBreakRank": 18,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A19",
+            "anchorType": "quotation",
+            "tieBreakRank": 19,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A20",
+            "anchorType": "quotation",
+            "tieBreakRank": 20,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-28",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "feasible",
+                  "reasonCodes": []
+                }
+              ],
+              "nextAction": {
+                "code": "review_supported_plan",
+                "planRef": "P1"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [],
+        "counts": {
+          "groups": 0,
+          "findings": 0,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "partial",
+          "candidatesAssessed": 20,
+          "notAssessed": 0,
+          "boundReached": true,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "bound_reached"
+        ]
+      }
+    },
+    {
+      "id": "Q11",
+      "trace": "EL-R07, contract 4.2",
+      "path": "service_level_canned_quotation",
+      "description": "Every plan infeasible (next action review_alternatives, no plan named): the mapped reasons of all plans.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000011",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-15",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "incomplete_coverage"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "review_alternatives",
+                "planRef": null
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-02-01",
+            "decisionDateBasis": "service_window_start",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "equipment_conflict",
+                "nextCheck": "review_alternatives",
+                "reviewerFunction": "sales"
+              },
+              {
+                "source": "quotation_assessment",
+                "code": "incomplete_coverage",
+                "nextCheck": "review_alternatives",
+                "reviewerFunction": "sales"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 2,
+          "byReviewerFunction": {
+            "sales": 2,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "rental_order"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope"
+        ]
+      }
+    },
+    {
+      "id": "Q12",
+      "trace": "contract 4.2",
+      "path": "service_level_canned_quotation",
+      "description": "Decision plan conditional only for an unsupported supply class (not a finding by itself): one summary finding plan_conditions_unconfirmed with the result's own next action.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000012",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-15",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-02-01",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "conditional",
+                  "reasonCodes": [
+                    "unsupported_supply_class"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P2"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-02-01",
+            "decisionDateBasis": "service_window_start",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "plan_conditions_unconfirmed",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 1,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "rental_order"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope"
+        ]
+      }
+    },
+    {
+      "id": "Q13",
+      "trace": "contract 4.3",
+      "path": "end_to_end",
+      "description": "Order: two weeks need the same timesheet approval (one finding) and a line without a unit; decision date = earliest actionable period start.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000013",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "reconciliation_required",
+                  "nextCheck": "approve_timesheet"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "reconciliation_required",
+                  "nextCheck": "approve_timesheet"
+                },
+                {
+                  "startDate": "2027-01-01",
+                  "endDateExclusive": "2027-02-01",
+                  "state": "not_assessable",
+                  "nextCheck": "select_unit_on_order"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-01",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "not_assessable",
+                "nextCheck": "select_unit_on_order",
+                "reviewerFunction": "operations"
+              },
+              {
+                "source": "order_performance",
+                "code": "reconciliation_required",
+                "nextCheck": "approve_timesheet",
+                "reviewerFunction": "operations"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 2,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 2,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "quotation"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope"
+        ]
+      }
+    },
+    {
+      "id": "Q14",
+      "trace": "contract 4.5, P06 section 16",
+      "path": "service_level_canned_quotation",
+      "description": "Same decision date: quotation before rental order; two orders by tie-break rank (document number, then id).",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000014",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 2,
+            "candidatesSent": 2,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-01-04",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "conditional",
+                  "reasonCodes": [
+                    "return_unconfirmed",
+                    "supplier_unconfirmed"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_return",
+                "planRef": "P2"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                }
+              ]
+            }
+          },
+          {
+            "anchorKey": "A3",
+            "anchorType": "rental_order",
+            "tieBreakRank": 2,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "service_window_start",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "return_unconfirmed",
+                "nextCheck": "confirm_return",
+                "reviewerFunction": "operations"
+              },
+              {
+                "source": "quotation_assessment",
+                "code": "supplier_unconfirmed",
+                "nextCheck": "confirm_supplier",
+                "reviewerFunction": "procurement"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A2",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A3",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 3,
+          "findings": 4,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 1,
+            "procurement": 1,
+            "finance": 2,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 3,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed"
+        ]
+      }
+    },
+    {
+      "id": "Q15",
+      "trace": "EL-T31 filter, EL-P02",
+      "path": "service_level_canned_quotation",
+      "description": "Same records as Q01 with the reviewer-function filter Finance: only O2; counts follow the filter.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000015",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": [
+            "finance"
+          ]
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 2,
+            "candidatesSent": 2,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-01-25",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "conditional",
+                  "reasonCodes": [
+                    "return_unconfirmed",
+                    "supplier_unconfirmed"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_return",
+                "planRef": "P2"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-01",
+                  "endDateExclusive": "2027-01-08",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-08",
+                  "endDateExclusive": "2027-01-15",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-15",
+                  "endDateExclusive": "2027-01-22",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          },
+          {
+            "anchorKey": "A3",
+            "anchorType": "rental_order",
+            "tieBreakRank": 2,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "verified_gap",
+                  "nextCheck": "check_billing_record"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "covered_confirmed",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-18",
+                  "endDateExclusive": "2027-01-25",
+                  "state": "period_open",
+                  "nextCheck": "await_period_end"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A3",
+            "decisionDate": "2027-01-04",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "verified_gap",
+                "nextCheck": "check_billing_record",
+                "reviewerFunction": "finance"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 3,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed"
+        ]
+      }
+    },
+    {
+      "id": "Q16",
+      "trace": "EL-T31 filter",
+      "path": "service_level_canned_quotation",
+      "description": "Anchor-type filter Quotation by a caller who holds both sources: the order source is not queried; this is a filter, not missing access (no source_not_in_scope).",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000016",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [
+            "quotation"
+          ],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-01-31",
+            "quotation": {
+              "assessmentState": "assessed",
+              "serviceWindowStart": "2027-01-25",
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "infeasible",
+                  "reasonCodes": [
+                    "equipment_conflict"
+                  ]
+                },
+                {
+                  "planRef": "P2",
+                  "state": "conditional",
+                  "reasonCodes": [
+                    "return_unconfirmed",
+                    "supplier_unconfirmed"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_return",
+                "planRef": "P2"
+              },
+              "limitationCodes": []
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-25",
+            "decisionDateBasis": "service_window_start",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "return_unconfirmed",
+                "nextCheck": "confirm_return",
+                "reviewerFunction": "operations"
+              },
+              {
+                "source": "quotation_assessment",
+                "code": "supplier_unconfirmed",
+                "nextCheck": "confirm_supplier",
+                "reviewerFunction": "procurement"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 2,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 1,
+            "procurement": 1,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed"
+        ]
+      }
+    },
+    {
+      "id": "Q17",
+      "trace": "contract 4.3",
+      "path": "end_to_end",
+      "description": "Order: alternate coverage with next check none is not a finding; a draft invoice to confirm is.",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000017",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "not_in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 40
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 1,
+            "candidatesSent": 1,
+            "bound": 40
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "rental_order",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": null,
+            "quotation": null,
+            "order": {
+              "segments": [
+                {
+                  "startDate": "2027-01-04",
+                  "endDateExclusive": "2027-01-11",
+                  "state": "covered_alternate",
+                  "nextCheck": "none"
+                },
+                {
+                  "startDate": "2027-01-11",
+                  "endDateExclusive": "2027-01-18",
+                  "state": "pending_draft",
+                  "nextCheck": "confirm_draft_invoice"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-01-11",
+            "decisionDateBasis": "earliest_actionable_period",
+            "findings": [
+              {
+                "source": "order_performance",
+                "code": "pending_draft",
+                "nextCheck": "confirm_draft_invoice",
+                "reviewerFunction": "finance"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "groups": 1,
+          "findings": 1,
+          "byReviewerFunction": {
+            "sales": 0,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 1,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "complete",
+          "candidatesAssessed": 1,
+          "notAssessed": 0,
+          "boundReached": false,
+          "sourcesNotInScope": [
+            "quotation"
+          ]
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "source_not_in_scope"
+        ]
+      }
+    }
+  ],
+  "selectionCases": [
+    {
+      "id": "S01",
+      "trace": "contract 3.2",
+      "expect": "A Converted, Rejected, SalesRejected, Expired, Cancelled or Revised (superseded) quotation, or a revision that is not the latest, is never a candidate (Q1 converted -> disappears)."
+    },
+    {
+      "id": "S02",
+      "trace": "contract 3.2",
+      "expect": "A non-rental quotation, a deleted quotation and a quotation whose Valid Until is before the assessment date are never candidates."
+    },
+    {
+      "id": "S03",
+      "trace": "contract 3.2",
+      "expect": "Only billable orders (Active, ReturnDue, Returned, FinalBilling; not deleted) are candidates; Draft, Confirmed, EquipmentReserved, Dispatched, Closed and Cancelled are not."
+    },
+    {
+      "id": "S04",
+      "trace": "EL-T14, EL-A07",
+      "expect": "Changing only a restricted value (invoice amount, unit rate, customer exposure, supplier identity) changes nothing in the narrow or broad queue: the queue carries no amounts or identities."
+    },
+    {
+      "id": "S05",
+      "trace": "EL-T15",
+      "expect": "Links are built by the server from the anchor id; a guessed or altered page token is rejected with 400; a token from another rule version is rejected."
+    },
+    {
+      "id": "S06",
+      "trace": "EL-T17",
+      "expect": "Repeated and concurrent queue requests give identical groups, order and pages, and change no ERP record (checksum comparison)."
+    },
+    {
+      "id": "S07",
+      "trace": "EL-T13",
+      "expect": "401 without sign-in; 403 without Intelligence.PortfolioQueue.View; 404 with the feature switched off; native quotation and order pages unaffected."
+    },
+    {
+      "id": "S08",
+      "trace": "contract 6",
+      "expect": "23 actionable groups, page size 20: page 1 = positions 1-20 with a nextPageToken; page 2 = positions 21-23 without a token; counts identical on both pages."
+    }
+  ],
+  "differentialPairs": [
+    {
+      "broad": "Q01",
+      "narrow": "Q02",
+      "invariant": "Q1's group (findings, decision date) is identical; the narrow result has no group, count, position or token derived from O1 or O2"
+    },
+    {
+      "broad": "Q01",
+      "narrow": "Q15",
+      "invariant": "a reviewer-function filter recomputes counts from the filtered findings only"
+    }
+  ]
+}

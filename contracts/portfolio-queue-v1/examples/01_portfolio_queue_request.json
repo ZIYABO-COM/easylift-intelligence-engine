@@ -1,0 +1,10 @@
+{
+  "kind": "portfolio_queue_request",
+  "schemaVersion": "1.0",
+  "filters": {
+    "anchorTypes": [],
+    "reviewerFunctions": []
+  },
+  "pageSize": 20,
+  "pageToken": null
+}

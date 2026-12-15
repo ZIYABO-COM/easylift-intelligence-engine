@@ -1,0 +1,124 @@
+{
+  "kind": "portfolio_queue_input",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-QUEUE-1.0",
+  "correlationId": "6c000000-0000-4000-8000-000000000001",
+  "assessmentDate": "2027-01-20",
+  "filters": {
+    "anchorTypes": [],
+    "reviewerFunctions": []
+  },
+  "sources": {
+    "quotation": {
+      "scope": "in_scope",
+      "candidatesFound": 1,
+      "candidatesSent": 1,
+      "bound": 20
+    },
+    "rental_order": {
+      "scope": "in_scope",
+      "candidatesFound": 2,
+      "candidatesSent": 2,
+      "bound": 20
+    }
+  },
+  "candidates": [
+    {
+      "anchorKey": "A1",
+      "anchorType": "quotation",
+      "tieBreakRank": 1,
+      "assessment": "assessed",
+      "notAssessedReason": null,
+      "fallbackDecisionDate": "2027-01-31",
+      "quotation": {
+        "assessmentState": "assessed",
+        "serviceWindowStart": "2027-01-25",
+        "plans": [
+          {
+            "planRef": "P1",
+            "state": "infeasible",
+            "reasonCodes": [
+              "equipment_conflict"
+            ]
+          },
+          {
+            "planRef": "P2",
+            "state": "conditional",
+            "reasonCodes": [
+              "return_unconfirmed",
+              "supplier_unconfirmed"
+            ]
+          }
+        ],
+        "nextAction": {
+          "code": "confirm_return",
+          "planRef": "P2"
+        },
+        "limitationCodes": []
+      },
+      "order": null
+    },
+    {
+      "anchorKey": "A2",
+      "anchorType": "rental_order",
+      "tieBreakRank": 1,
+      "assessment": "assessed",
+      "notAssessedReason": null,
+      "fallbackDecisionDate": null,
+      "quotation": null,
+      "order": {
+        "segments": [
+          {
+            "startDate": "2027-01-01",
+            "endDateExclusive": "2027-01-08",
+            "state": "covered_confirmed",
+            "nextCheck": "none"
+          },
+          {
+            "startDate": "2027-01-08",
+            "endDateExclusive": "2027-01-15",
+            "state": "covered_confirmed",
+            "nextCheck": "none"
+          },
+          {
+            "startDate": "2027-01-15",
+            "endDateExclusive": "2027-01-22",
+            "state": "period_open",
+            "nextCheck": "await_period_end"
+          }
+        ]
+      }
+    },
+    {
+      "anchorKey": "A3",
+      "anchorType": "rental_order",
+      "tieBreakRank": 2,
+      "assessment": "assessed",
+      "notAssessedReason": null,
+      "fallbackDecisionDate": null,
+      "quotation": null,
+      "order": {
+        "segments": [
+          {
+            "startDate": "2027-01-04",
+            "endDateExclusive": "2027-01-11",
+            "state": "verified_gap",
+            "nextCheck": "check_billing_record"
+          },
+          {
+            "startDate": "2027-01-11",
+            "endDateExclusive": "2027-01-18",
+            "state": "covered_confirmed",
+            "nextCheck": "none"
+          },
+          {
+            "startDate": "2027-01-18",
+            "endDateExclusive": "2027-01-25",
+            "state": "period_open",
+            "nextCheck": "await_period_end"
+          }
+        ]
+      }
+    }
+  ]
+}

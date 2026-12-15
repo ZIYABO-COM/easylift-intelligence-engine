@@ -1,0 +1,61 @@
+{
+  "kind": "portfolio_queue_evaluation",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-QUEUE-1.0",
+  "correlationId": "6c000000-0000-4000-8000-000000000001",
+  "groups": [
+    {
+      "anchorKey": "A3",
+      "decisionDate": "2027-01-04",
+      "decisionDateBasis": "earliest_actionable_period",
+      "findings": [
+        {
+          "source": "order_performance",
+          "code": "verified_gap",
+          "nextCheck": "check_billing_record",
+          "reviewerFunction": "finance"
+        }
+      ]
+    },
+    {
+      "anchorKey": "A1",
+      "decisionDate": "2027-01-25",
+      "decisionDateBasis": "service_window_start",
+      "findings": [
+        {
+          "source": "quotation_assessment",
+          "code": "return_unconfirmed",
+          "nextCheck": "confirm_return",
+          "reviewerFunction": "operations"
+        },
+        {
+          "source": "quotation_assessment",
+          "code": "supplier_unconfirmed",
+          "nextCheck": "confirm_supplier",
+          "reviewerFunction": "procurement"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "groups": 2,
+    "findings": 3,
+    "byReviewerFunction": {
+      "sales": 0,
+      "operations": 1,
+      "procurement": 1,
+      "finance": 1,
+      "commercial_review": 0
+    }
+  },
+  "completeness": {
+    "state": "complete",
+    "candidatesAssessed": 3,
+    "notAssessed": 0,
+    "boundReached": false,
+    "sourcesNotInScope": []
+  },
+  "limitations": [
+    "rules_unconfirmed"
+  ]
+}

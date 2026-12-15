@@ -1,0 +1,87 @@
+{
+  "kind": "portfolio_queue_result",
+  "schemaVersion": "1.0",
+  "ruleVersion": "EL-QUEUE-1.0",
+  "correlationId": "6c000000-0000-4000-8000-000000000001",
+  "assessedAt": "2027-01-20T06:00:00Z",
+  "assessmentDate": "2027-01-20",
+  "timezone": "Asia/Dubai",
+  "filters": {
+    "anchorTypes": [],
+    "reviewerFunctions": []
+  },
+  "groups": [
+    {
+      "position": 1,
+      "anchor": {
+        "type": "rental_order",
+        "number": "TP6-RO-02",
+        "revision": null,
+        "status": "Active",
+        "link": "/rental-orders/62000000-0000-4000-8000-000000000002"
+      },
+      "decisionDate": "2027-01-04",
+      "decisionDateBasis": "earliest_actionable_period",
+      "findings": [
+        {
+          "source": "order_performance",
+          "code": "verified_gap",
+          "nextCheck": "check_billing_record",
+          "reviewerFunction": "finance"
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "anchor": {
+        "type": "quotation",
+        "number": "TP6-QT-01",
+        "revision": 1,
+        "status": "Sent",
+        "link": "/quotations/61000000-0000-4000-8000-000000000001"
+      },
+      "decisionDate": "2027-01-25",
+      "decisionDateBasis": "service_window_start",
+      "findings": [
+        {
+          "source": "quotation_assessment",
+          "code": "return_unconfirmed",
+          "nextCheck": "confirm_return",
+          "reviewerFunction": "operations"
+        },
+        {
+          "source": "quotation_assessment",
+          "code": "supplier_unconfirmed",
+          "nextCheck": "confirm_supplier",
+          "reviewerFunction": "procurement"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "groups": 2,
+    "findings": 3,
+    "byReviewerFunction": {
+      "sales": 0,
+      "operations": 1,
+      "procurement": 1,
+      "finance": 1,
+      "commercial_review": 0
+    }
+  },
+  "completeness": {
+    "state": "complete",
+    "candidatesAssessed": 3,
+    "notAssessed": 0,
+    "boundReached": false,
+    "sourcesNotInScope": []
+  },
+  "page": {
+    "pageSize": 20,
+    "returned": 2,
+    "nextPageToken": null
+  },
+  "limitations": [
+    "rules_unconfirmed"
+  ]
+}

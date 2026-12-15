@@ -1,0 +1,1183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easylift.local/contracts/portfolio-queue-v1.schema.json",
+  "title": "EasyLift portfolio-queue v1 (P06, EL-C04) - request, input, evaluation, result, problem",
+  "$defs": {
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "problem"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unauthenticated",
+            "forbidden",
+            "not_found",
+            "revision_conflict",
+            "throttled",
+            "temporarily_unavailable"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "correlationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "code",
+        "message",
+        "correlationId"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byReviewerFunction": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sales": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "operations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "procurement": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "finance": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "commercial_review": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "sales",
+            "operations",
+            "procurement",
+            "finance",
+            "commercial_review"
+          ]
+        }
+      },
+      "required": [
+        "groups",
+        "findings",
+        "byReviewerFunction"
+      ]
+    },
+    "completeness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "no_sources_in_scope"
+          ]
+        },
+        "candidatesAssessed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notAssessed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boundReached": {
+          "type": "boolean"
+        },
+        "sourcesNotInScope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "quotation",
+              "rental_order"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "state",
+        "candidatesAssessed",
+        "notAssessed",
+        "boundReached",
+        "sourcesNotInScope"
+      ]
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "anchorTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "quotation",
+              "rental_order"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2
+        },
+        "reviewerFunctions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "operations",
+              "procurement",
+              "finance",
+              "commercial_review"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 5
+        }
+      },
+      "required": [
+        "anchorTypes",
+        "reviewerFunctions"
+      ]
+    },
+    "portfolio_queue_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "portfolio_queue_request"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "filters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "anchorTypes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "quotation",
+                  "rental_order"
+                ]
+              },
+              "uniqueItems": true,
+              "maxItems": 2
+            },
+            "reviewerFunctions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "sales",
+                  "operations",
+                  "procurement",
+                  "finance",
+                  "commercial_review"
+                ]
+              },
+              "uniqueItems": true,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "anchorTypes",
+            "reviewerFunctions"
+          ]
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "pageToken": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion"
+      ]
+    },
+    "portfolio_queue_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "portfolio_queue_input"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-QUEUE-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "assessmentDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "filters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "anchorTypes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "quotation",
+                  "rental_order"
+                ]
+              },
+              "uniqueItems": true,
+              "maxItems": 2
+            },
+            "reviewerFunctions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "sales",
+                  "operations",
+                  "procurement",
+                  "finance",
+                  "commercial_review"
+                ]
+              },
+              "uniqueItems": true,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "anchorTypes",
+            "reviewerFunctions"
+          ]
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "quotation": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "in_scope",
+                    "not_in_scope"
+                  ]
+                },
+                "candidatesFound": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "candidatesSent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 40
+                },
+                "bound": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40
+                }
+              },
+              "required": [
+                "scope",
+                "candidatesFound",
+                "candidatesSent",
+                "bound"
+              ]
+            },
+            "rental_order": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "in_scope",
+                    "not_in_scope"
+                  ]
+                },
+                "candidatesFound": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "candidatesSent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 40
+                },
+                "bound": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40
+                }
+              },
+              "required": [
+                "scope",
+                "candidatesFound",
+                "candidatesSent",
+                "bound"
+              ]
+            }
+          },
+          "required": [
+            "quotation",
+            "rental_order"
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "anchorKey": {
+                "type": "string",
+                "pattern": "^A[1-9][0-9]{0,2}$"
+              },
+              "anchorType": {
+                "type": "string",
+                "enum": [
+                  "quotation",
+                  "rental_order"
+                ]
+              },
+              "tieBreakRank": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "assessment": {
+                "type": "string",
+                "enum": [
+                  "assessed",
+                  "not_assessed"
+                ]
+              },
+              "notAssessedReason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "source_degraded",
+                      "evaluator_unavailable",
+                      "source_unavailable",
+                      "deadline_exceeded",
+                      "revision_conflict"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fallbackDecisionDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "quotation": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "assessmentState": {
+                        "type": "string",
+                        "enum": [
+                          "assessed",
+                          "insufficient_evidence"
+                        ]
+                      },
+                      "serviceWindowStart": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "plans": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "planRef": {
+                              "type": "string",
+                              "pattern": "^P[1-9][0-9]?$"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "feasible",
+                                "conditional",
+                                "insufficient_evidence",
+                                "infeasible"
+                              ]
+                            },
+                            "reasonCodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "equipment_conflict",
+                                  "requirement_unresolved",
+                                  "dates_unverified",
+                                  "incomplete_coverage",
+                                  "return_unconfirmed",
+                                  "supplier_unconfirmed",
+                                  "equipment_fit_unconfirmed",
+                                  "maintenance_unconfirmed",
+                                  "driver_readiness_unconfirmed",
+                                  "site_clearance_unconfirmed",
+                                  "commercial_basis_unconfirmed",
+                                  "material_cost_missing",
+                                  "data_stale",
+                                  "source_unavailable",
+                                  "unsupported_supply_class"
+                                ]
+                              },
+                              "uniqueItems": true,
+                              "maxItems": 15
+                            }
+                          },
+                          "required": [
+                            "planRef",
+                            "state",
+                            "reasonCodes"
+                          ]
+                        },
+                        "maxItems": 10
+                      },
+                      "nextAction": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "review_supported_plan",
+                                  "confirm_requirements",
+                                  "confirm_supplier",
+                                  "confirm_return",
+                                  "verify_operations",
+                                  "verify_commercial_terms",
+                                  "review_alternatives"
+                                ]
+                              },
+                              "planRef": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^P[1-9][0-9]?$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "planRef"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "limitationCodes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "equipment_conflict",
+                            "requirement_unresolved",
+                            "dates_unverified",
+                            "incomplete_coverage",
+                            "return_unconfirmed",
+                            "supplier_unconfirmed",
+                            "equipment_fit_unconfirmed",
+                            "maintenance_unconfirmed",
+                            "driver_readiness_unconfirmed",
+                            "site_clearance_unconfirmed",
+                            "commercial_basis_unconfirmed",
+                            "material_cost_missing",
+                            "data_stale",
+                            "source_unavailable",
+                            "unsupported_supply_class"
+                          ]
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 15
+                      }
+                    },
+                    "required": [
+                      "assessmentState",
+                      "serviceWindowStart",
+                      "plans",
+                      "nextAction",
+                      "limitationCodes"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "segments": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "startDate": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "endDateExclusive": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "not_assessable",
+                                "period_open",
+                                "reconciliation_required",
+                                "covered_confirmed",
+                                "covered_alternate",
+                                "pending_draft",
+                                "verified_gap"
+                              ]
+                            },
+                            "nextCheck": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "select_unit_on_order",
+                                "link_deployment_to_order",
+                                "approve_timesheet",
+                                "confirm_draft_invoice",
+                                "review_overlapping_invoices",
+                                "verify_alternate_coverage",
+                                "check_billing_record",
+                                "await_period_end"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "startDate",
+                            "endDateExclusive",
+                            "state",
+                            "nextCheck"
+                          ]
+                        },
+                        "maxItems": 400
+                      }
+                    },
+                    "required": [
+                      "segments"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "anchorKey",
+              "anchorType",
+              "tieBreakRank",
+              "assessment",
+              "notAssessedReason",
+              "fallbackDecisionDate",
+              "quotation",
+              "order"
+            ]
+          },
+          "maxItems": 40
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "assessmentDate",
+        "filters",
+        "sources",
+        "candidates"
+      ]
+    },
+    "portfolio_queue_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "portfolio_queue_evaluation"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-QUEUE-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "anchorKey": {
+                "type": "string",
+                "pattern": "^A[1-9][0-9]{0,2}$"
+              },
+              "decisionDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decisionDateBasis": {
+                "type": "string",
+                "enum": [
+                  "service_window_start",
+                  "valid_until",
+                  "earliest_actionable_period",
+                  "none"
+                ]
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "quotation_assessment",
+                        "order_performance"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "dates_unverified",
+                        "requirement_unresolved",
+                        "return_unconfirmed",
+                        "supplier_unconfirmed",
+                        "equipment_fit_unconfirmed",
+                        "maintenance_unconfirmed",
+                        "driver_readiness_unconfirmed",
+                        "site_clearance_unconfirmed",
+                        "equipment_conflict",
+                        "incomplete_coverage",
+                        "no_feasible_plan",
+                        "plan_conditions_unconfirmed",
+                        "not_assessable",
+                        "reconciliation_required",
+                        "covered_alternate",
+                        "pending_draft",
+                        "verified_gap"
+                      ]
+                    },
+                    "nextCheck": {
+                      "type": "string",
+                      "enum": [
+                        "confirm_requirements",
+                        "confirm_supplier",
+                        "confirm_return",
+                        "verify_operations",
+                        "review_alternatives",
+                        "verify_commercial_terms",
+                        "select_unit_on_order",
+                        "link_deployment_to_order",
+                        "approve_timesheet",
+                        "confirm_draft_invoice",
+                        "review_overlapping_invoices",
+                        "verify_alternate_coverage",
+                        "check_billing_record"
+                      ]
+                    },
+                    "reviewerFunction": {
+                      "type": "string",
+                      "enum": [
+                        "sales",
+                        "operations",
+                        "procurement",
+                        "finance",
+                        "commercial_review"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "code",
+                    "nextCheck",
+                    "reviewerFunction"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 40
+              }
+            },
+            "required": [
+              "anchorKey",
+              "decisionDate",
+              "decisionDateBasis",
+              "findings"
+            ]
+          },
+          "maxItems": 40
+        },
+        "counts": {
+          "$ref": "#/$defs/counts"
+        },
+        "completeness": {
+          "$ref": "#/$defs/completeness"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "rules_unconfirmed",
+              "source_not_in_scope",
+              "bound_reached",
+              "candidates_not_assessed",
+              "quotation_dates_not_stored"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "groups",
+        "counts",
+        "completeness",
+        "limitations"
+      ]
+    },
+    "portfolio_queue_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "portfolio_queue_result"
+          ]
+        },
+        "schemaVersion": {
+          "type": "string",
+          "enum": [
+            "1.0"
+          ]
+        },
+        "ruleVersion": {
+          "type": "string",
+          "enum": [
+            "EL-QUEUE-1.0"
+          ]
+        },
+        "correlationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "assessedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        },
+        "assessmentDate": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timezone": {
+          "type": "string",
+          "enum": [
+            "Asia/Dubai"
+          ]
+        },
+        "filters": {
+          "$ref": "#/$defs/filters"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "position": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "anchor": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "quotation",
+                      "rental_order"
+                    ]
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "revision": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Active",
+                      "Approved",
+                      "Draft",
+                      "FinalBilling",
+                      "PendingSalesReview",
+                      "ReturnDue",
+                      "Returned",
+                      "SalesApproved",
+                      "Sent"
+                    ]
+                  },
+                  "link": {
+                    "type": "string",
+                    "pattern": "^/(quotations|rental-orders)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "number",
+                  "revision",
+                  "status",
+                  "link"
+                ]
+              },
+              "decisionDate": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decisionDateBasis": {
+                "type": "string",
+                "enum": [
+                  "service_window_start",
+                  "valid_until",
+                  "earliest_actionable_period",
+                  "none"
+                ]
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "quotation_assessment",
+                        "order_performance"
+                      ]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "dates_unverified",
+                        "requirement_unresolved",
+                        "return_unconfirmed",
+                        "supplier_unconfirmed",
+                        "equipment_fit_unconfirmed",
+                        "maintenance_unconfirmed",
+                        "driver_readiness_unconfirmed",
+                        "site_clearance_unconfirmed",
+                        "equipment_conflict",
+                        "incomplete_coverage",
+                        "no_feasible_plan",
+                        "plan_conditions_unconfirmed",
+                        "not_assessable",
+                        "reconciliation_required",
+                        "covered_alternate",
+                        "pending_draft",
+                        "verified_gap"
+                      ]
+                    },
+                    "nextCheck": {
+                      "type": "string",
+                      "enum": [
+                        "confirm_requirements",
+                        "confirm_supplier",
+                        "confirm_return",
+                        "verify_operations",
+                        "review_alternatives",
+                        "verify_commercial_terms",
+                        "select_unit_on_order",
+                        "link_deployment_to_order",
+                        "approve_timesheet",
+                        "confirm_draft_invoice",
+                        "review_overlapping_invoices",
+                        "verify_alternate_coverage",
+                        "check_billing_record"
+                      ]
+                    },
+                    "reviewerFunction": {
+                      "type": "string",
+                      "enum": [
+                        "sales",
+                        "operations",
+                        "procurement",
+                        "finance",
+                        "commercial_review"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "code",
+                    "nextCheck",
+                    "reviewerFunction"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 40
+              }
+            },
+            "required": [
+              "position",
+              "anchor",
+              "decisionDate",
+              "decisionDateBasis",
+              "findings"
+            ]
+          },
+          "maxItems": 20
+        },
+        "counts": {
+          "$ref": "#/$defs/counts"
+        },
+        "completeness": {
+          "$ref": "#/$defs/completeness"
+        },
+        "page": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pageSize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "returned": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "nextPageToken": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[A-Za-z0-9_-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "pageSize",
+            "returned",
+            "nextPageToken"
+          ]
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "rules_unconfirmed",
+              "source_not_in_scope",
+              "bound_reached",
+              "candidates_not_assessed",
+              "quotation_dates_not_stored"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "kind",
+        "schemaVersion",
+        "ruleVersion",
+        "correlationId",
+        "assessedAt",
+        "assessmentDate",
+        "timezone",
+        "filters",
+        "groups",
+        "counts",
+        "completeness",
+        "page",
+        "limitations"
+      ]
+    }
+  }
+}

@@ -174,6 +174,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 2,
           "findings": 3,
           "byReviewerFunction": {
@@ -286,6 +287,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 2,
           "byReviewerFunction": {
@@ -345,6 +347,7 @@
       "expected": {
         "groups": [],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 0,
           "findings": 0,
           "byReviewerFunction": {
@@ -437,6 +440,7 @@
       "expected": {
         "groups": [],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 0,
           "findings": 0,
           "byReviewerFunction": {
@@ -544,6 +548,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -692,6 +697,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 2,
           "findings": 2,
           "byReviewerFunction": {
@@ -820,6 +826,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -932,6 +939,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -1045,6 +1053,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -1603,6 +1612,7 @@
       "expected": {
         "groups": [],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 0,
           "findings": 0,
           "byReviewerFunction": {
@@ -1715,6 +1725,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 2,
           "byReviewerFunction": {
@@ -1823,6 +1834,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -1934,6 +1946,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 2,
           "byReviewerFunction": {
@@ -2125,6 +2138,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 3,
           "findings": 4,
           "byReviewerFunction": {
@@ -2295,6 +2309,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -2409,6 +2424,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 2,
           "byReviewerFunction": {
@@ -2505,6 +2521,7 @@
           }
         ],
         "counts": {
+          "basis": "assessed_candidate_set",
           "groups": 1,
           "findings": 1,
           "byReviewerFunction": {
@@ -2527,6 +2544,907 @@
         "limitations": [
           "rules_unconfirmed",
           "source_not_in_scope"
+        ]
+      }
+    },
+    {
+      "id": "Q18",
+      "trace": "Clarification 02, P06 section 16",
+      "path": "end_to_end",
+      "description": "Bound reached WITH actionable groups: 25 open undated quotations found, 20 assessed, all actionable. Counts and positions describe the 20 assessed candidates only (basis assessed_candidate_set), never the portfolio total; the result is partial. Paged at 7: positions 1-7, 8-14, 15-20 over the same evaluated set (S13).",
+      "input": {
+        "kind": "portfolio_queue_input",
+        "schemaVersion": "1.0",
+        "ruleVersion": "EL-QUEUE-1.0",
+        "correlationId": "6c000000-0000-4000-8000-000000000018",
+        "assessmentDate": "2027-01-20",
+        "filters": {
+          "anchorTypes": [],
+          "reviewerFunctions": []
+        },
+        "sources": {
+          "quotation": {
+            "scope": "in_scope",
+            "candidatesFound": 25,
+            "candidatesSent": 20,
+            "bound": 20
+          },
+          "rental_order": {
+            "scope": "in_scope",
+            "candidatesFound": 0,
+            "candidatesSent": 0,
+            "bound": 20
+          }
+        },
+        "candidates": [
+          {
+            "anchorKey": "A1",
+            "anchorType": "quotation",
+            "tieBreakRank": 1,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-01",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A2",
+            "anchorType": "quotation",
+            "tieBreakRank": 2,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-02",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A3",
+            "anchorType": "quotation",
+            "tieBreakRank": 3,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-03",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A4",
+            "anchorType": "quotation",
+            "tieBreakRank": 4,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-04",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A5",
+            "anchorType": "quotation",
+            "tieBreakRank": 5,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-05",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A6",
+            "anchorType": "quotation",
+            "tieBreakRank": 6,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-06",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A7",
+            "anchorType": "quotation",
+            "tieBreakRank": 7,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-07",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A8",
+            "anchorType": "quotation",
+            "tieBreakRank": 8,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-08",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A9",
+            "anchorType": "quotation",
+            "tieBreakRank": 9,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-09",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A10",
+            "anchorType": "quotation",
+            "tieBreakRank": 10,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-10",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A11",
+            "anchorType": "quotation",
+            "tieBreakRank": 11,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-01",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A12",
+            "anchorType": "quotation",
+            "tieBreakRank": 12,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-02",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A13",
+            "anchorType": "quotation",
+            "tieBreakRank": 13,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-03",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A14",
+            "anchorType": "quotation",
+            "tieBreakRank": 14,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-04",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A15",
+            "anchorType": "quotation",
+            "tieBreakRank": 15,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-05",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A16",
+            "anchorType": "quotation",
+            "tieBreakRank": 16,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-06",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A17",
+            "anchorType": "quotation",
+            "tieBreakRank": 17,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-07",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A18",
+            "anchorType": "quotation",
+            "tieBreakRank": 18,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-08",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A19",
+            "anchorType": "quotation",
+            "tieBreakRank": 19,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-09",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          },
+          {
+            "anchorKey": "A20",
+            "anchorType": "quotation",
+            "tieBreakRank": 20,
+            "assessment": "assessed",
+            "notAssessedReason": null,
+            "fallbackDecisionDate": "2027-02-10",
+            "quotation": {
+              "assessmentState": "insufficient_evidence",
+              "serviceWindowStart": null,
+              "plans": [
+                {
+                  "planRef": "P1",
+                  "state": "insufficient_evidence",
+                  "reasonCodes": [
+                    "dates_unverified"
+                  ]
+                }
+              ],
+              "nextAction": {
+                "code": "confirm_requirements",
+                "planRef": "P1"
+              },
+              "limitationCodes": [
+                "dates_unverified"
+              ]
+            },
+            "order": null
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "anchorKey": "A1",
+            "decisionDate": "2027-02-01",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A11",
+            "decisionDate": "2027-02-01",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A2",
+            "decisionDate": "2027-02-02",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A12",
+            "decisionDate": "2027-02-02",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A3",
+            "decisionDate": "2027-02-03",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A13",
+            "decisionDate": "2027-02-03",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A4",
+            "decisionDate": "2027-02-04",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A14",
+            "decisionDate": "2027-02-04",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A5",
+            "decisionDate": "2027-02-05",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A15",
+            "decisionDate": "2027-02-05",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A6",
+            "decisionDate": "2027-02-06",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A16",
+            "decisionDate": "2027-02-06",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A7",
+            "decisionDate": "2027-02-07",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A17",
+            "decisionDate": "2027-02-07",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A8",
+            "decisionDate": "2027-02-08",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A18",
+            "decisionDate": "2027-02-08",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A9",
+            "decisionDate": "2027-02-09",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A19",
+            "decisionDate": "2027-02-09",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A10",
+            "decisionDate": "2027-02-10",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          },
+          {
+            "anchorKey": "A20",
+            "decisionDate": "2027-02-10",
+            "decisionDateBasis": "valid_until",
+            "findings": [
+              {
+                "source": "quotation_assessment",
+                "code": "dates_unverified",
+                "nextCheck": "confirm_requirements",
+                "reviewerFunction": "sales"
+              }
+            ]
+          }
+        ],
+        "counts": {
+          "basis": "assessed_candidate_set",
+          "groups": 20,
+          "findings": 20,
+          "byReviewerFunction": {
+            "sales": 20,
+            "operations": 0,
+            "procurement": 0,
+            "finance": 0,
+            "commercial_review": 0
+          }
+        },
+        "completeness": {
+          "state": "partial",
+          "candidatesAssessed": 20,
+          "notAssessed": 0,
+          "boundReached": true,
+          "sourcesNotInScope": []
+        },
+        "limitations": [
+          "rules_unconfirmed",
+          "bound_reached",
+          "quotation_dates_not_stored"
         ]
       }
     }
@@ -2571,6 +3489,41 @@
       "id": "S08",
       "trace": "contract 6",
       "expect": "23 actionable groups, page size 20: page 1 = positions 1-20 with a nextPageToken; page 2 = positions 21-23 without a token; counts identical on both pages."
+    },
+    {
+      "id": "S09",
+      "trace": "Clarification 01, EL-P05",
+      "expect": "A page token issued to caller X and presented by caller Y (any other user, even with the same permissions) -> 400 invalid_request; nothing from X's queue is returned."
+    },
+    {
+      "id": "S10",
+      "trace": "Clarification 01",
+      "expect": "A token presented with different filters (anchor types or reviewer functions, after normalisation) -> 400."
+    },
+    {
+      "id": "S11",
+      "trace": "Clarification 01, EL-A07",
+      "expect": "A token presented after a relevant permission or approval-switch change of the same caller (a source gained or lost, a P02 scope switch changed) -> 400; a fresh first page reflects the new scope."
+    },
+    {
+      "id": "S12",
+      "trace": "Clarification 01, EL-T15",
+      "expect": "A modified, truncated, re-signed or random token, or one from another rule version or assessment date -> 400; the API never echoes token contents."
+    },
+    {
+      "id": "S13",
+      "trace": "Clarification 02",
+      "expect": "Bound reached (Q18), page size 7: pages give positions 1-7, 8-14, 15-20; with unchanged data, permissions and filters no group is skipped or repeated; counts and completeness identical on every page and labelled as the assessed set."
+    },
+    {
+      "id": "S14",
+      "trace": "Clarification 02, EL-T31",
+      "expect": "Narrow caller pages through only the quotation source: counts, positions, links and tokens are derived from the narrow set; comparing narrow pages before and after a broad caller's paging shows no difference."
+    },
+    {
+      "id": "S15",
+      "trace": "Clarification 02",
+      "expect": "A record that changes between page requests may move (no frozen snapshot is claimed); a token that is no longer valid gives 400 and the UI restarts at page 1 with a short notice, without losing the native pages."
     }
   ],
   "differentialPairs": [

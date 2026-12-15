@@ -130,7 +130,7 @@ def test_failed_or_bounded_reads_are_never_an_empty_portfolio():
 
 def test_every_case_names_its_path():
     assert {c["path"] for c in oracle()["cases"]} == {"end_to_end", "service_level_canned_quotation"}
-    assert len(oracle()["selectionCases"]) == 8
+    assert [s["id"] for s in oracle()["selectionCases"]] == [f"S{i:02d}" for i in range(1, 16)]
 
 
 # ---------------------------------------------------------------- negative cases: shape
@@ -276,3 +276,40 @@ def test_result_completeness_and_limitations_must_agree():
     _result_error(lambda r: r.update(limitations=[]))
     _result_error(lambda r: r["completeness"].update(notAssessed=1))
     _result_error(lambda r: r.update(limitations=["rules_unconfirmed", "source_not_in_scope"]))
+
+
+# ---------------------------------------------------------------- review clarifications (EL-W06-02 review sections 5, 6)
+
+def test_counts_always_name_their_scope_the_assessed_candidate_set():
+    for c in oracle()["cases"]:
+        assert c["expected"]["counts"]["basis"] == "assessed_candidate_set"
+    res = example("02_portfolio_queue_result.json")
+    del res["counts"]["basis"]
+    with pytest.raises(ContractError):
+        check_queue_shape(res, "portfolio_queue_result")
+
+
+def test_bound_reached_counts_are_the_assessed_set_and_the_result_is_partial_not_a_total():
+    c = case("Q18")
+    src = c["input"]["sources"]["quotation"]
+    assert src["candidatesFound"] == 25 and src["candidatesSent"] == 20
+    assert c["expected"]["counts"]["groups"] == 20                       # not 25: never a portfolio total
+    assert c["expected"]["completeness"] == {"state": "partial", "candidatesAssessed": 20, "notAssessed": 0,
+                                             "boundReached": True, "sourcesNotInScope": []}
+    assert "bound_reached" in c["expected"]["limitations"]
+
+
+def test_bound_reached_paging_neither_skips_nor_repeats_within_the_evaluated_set():
+    groups = case("Q18")["expected"]["groups"]
+    pages = [groups[i:i + 7] for i in range(0, len(groups), 7)]
+    assert [len(p) for p in pages] == [7, 7, 6]
+    seen = [g["anchorKey"] for p in pages for g in p]
+    assert len(seen) == len(set(seen)) == 20
+    keys = [(g["decisionDate"], int(g["anchorKey"][1:])) for g in groups]
+    assert keys == sorted(keys)                                            # same-day tie: lower rank first
+
+
+def test_token_binding_cases_are_defined_for_the_api_tests():
+    sel = {s["id"]: s["expect"] for s in oracle()["selectionCases"]}
+    assert "other user" in sel["S09"] and "filters" in sel["S10"] and "permission" in sel["S11"]
+    assert "modified" in sel["S12"] and "skipped" in sel["S13"]

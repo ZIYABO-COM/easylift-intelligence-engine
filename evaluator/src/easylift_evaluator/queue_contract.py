@@ -240,7 +240,8 @@ def _count(groups: list[dict]) -> dict:
     for g in groups:
         for f in g["findings"]:
             by[f["reviewerFunction"]] += 1
-    return {"groups": len(groups), "findings": sum(by.values()), "byReviewerFunction": by}
+    return {"basis": "assessed_candidate_set", "groups": len(groups), "findings": sum(by.values()),
+            "byReviewerFunction": by}
 
 
 def check_queue_evaluation_semantics(ev: dict, msg: dict) -> None:

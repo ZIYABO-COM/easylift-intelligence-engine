@@ -59,6 +59,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "basis": {
+          "type": "string",
+          "enum": [
+            "assessed_candidate_set"
+          ]
+        },
         "groups": {
           "type": "integer",
           "minimum": 0
@@ -102,6 +108,7 @@
         }
       },
       "required": [
+        "basis",
         "groups",
         "findings",
         "byReviewerFunction"

@@ -43,3 +43,13 @@ Same rules as `docs/P05/P05_Change_Manifest.md`: the public repository is the so
 | `EasyLift-Client/src/layouts/AppLayout.tsx` | Navigation entry "Review queue" (copied from the Rental Orders entry) | +1 |
 
 No ERP handler, query, transaction, existing permission or existing role is changed. P01 – P05 contracts, rules, services and views are unchanged (the queue calls them).
+
+## EL-W06-06 — closure changes
+
+| File | Change |
+|---|---|
+| `evaluator/src/easylift_evaluator/queue_contract.py` | `_check_quotation_findings`: findings only from the decision plan (G-P06-07) |
+| `…/Queue/QueueEvaluationValidator.cs` | `CheckQuotationFindings`: same rule in .NET (G-P06-07) |
+| `evaluator/tests/test_queue_contract.py`, `EasyLift.Intelligence.Tests/QueueUnitTests.cs` | +3 Python, +2 .NET negative tests |
+| `integration/react/src/features/intelligence/PortfolioQueuePage.tsx` | Page wrapped in `<AppLayout>` (G-P06-05) |
+| `docs/P06/P06_Closure_Summary.md`, `Gap_Register.md`, `docs/Post_P06_Deferred_Validation/P06_Deferred_Items.md` | Closure records |

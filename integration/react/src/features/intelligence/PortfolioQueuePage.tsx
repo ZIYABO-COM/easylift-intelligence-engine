@@ -5,6 +5,7 @@
 // everything again on every request (feature flag, permissions, scope, filters, page token).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AppLayout } from '../../layouts/AppLayout';
 import { can } from '../../utils/permissions';
 import { isIntelligenceUiEnabled } from './RentalDecisionPanel';
 import { queryPortfolioQueue, PortfolioQueueResponse } from './portfolioQueueApi';
@@ -138,7 +139,7 @@ export function PortfolioQueuePage() {
   }, [filters, load]);
 
   if (!canSeePortfolioQueue()) {
-    return <div className="el-card" style={{ margin: 16 }}>The review queue is not available for your account.</div>;
+    return <AppLayout><div className="el-card" style={{ margin: 16 }}>The review queue is not available for your account.</div></AppLayout>;
   }
 
   function toggle<T extends string>(list: T[], value: T): T[] {
@@ -150,6 +151,7 @@ export function PortfolioQueuePage() {
   const firstPosition = groups.length ? groups[0].position : 0;
 
   return (
+    <AppLayout>
     <div style={{ padding: 16 }} data-testid="portfolio-queue-page" aria-busy={loading}>
       <h2 style={{ marginTop: 0, marginBottom: 4 }}>Review queue</h2>
       <div style={{ fontSize: 13, color: '#57606a', marginBottom: 12 }}>
@@ -284,6 +286,7 @@ export function PortfolioQueuePage() {
         </>
       )}
     </div>
+    </AppLayout>
   );
 }
 

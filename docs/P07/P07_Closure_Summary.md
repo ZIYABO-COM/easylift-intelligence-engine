@@ -9,7 +9,9 @@
 | EL-W07-01 entry review | `8045d81` | — |
 | EL-W07-02 lightbulb + drawer; detail pages | `9362832` | `50a7b16` |
 | EL-W07-03 / 04 truthful empty states | `c689bd5` | `35c9c40` |
-| **EL-W07-05 list-page queue drawers, menu switch — final tested source** | `cf34d7c` | `677c5f7` |
+| EL-W07-05 list-page queue drawers, menu switch | `cf34d7c` | `677c5f7` |
+| EL-W07-06 closure records | `a9345f5` | — |
+| **EL-W07-06 evidence reconciliation: empty-state predicates, run guide, handover — final tested source** | `60f690c` | `a05463b` |
 
 Contracts and rules unchanged: `assessment v1` / EL-QUOTE-1.0, `order-performance v1` / EL-ORDER-1.0, `order-extension v1` / EL-EXT-1.0, `portfolio-queue v1` rev 1.1 / EL-QUEUE-1.0. No backend change, so the P06 test base (Python 376, .NET 467) is carried forward unchanged.
 
@@ -44,3 +46,20 @@ Gaps G-P07-01 … 06; owner decisions P07-D1, P07-D2; deferred DV-P07-01 … 05;
 
 ## Handover
 After acceptance: integrated application verification with Mubashira on her machine with the latest authorized ERP source (reapply the host lines in the P07 change manifest), then customer validation and release approval.
+
+## Evidence reconciliation (final review, 21 Dec 2026)
+
+All results below are developer-executed on the disposable local environment. Python 376 / .NET 467 are carried from P06 (no backend change in P07); they are not new P07 test counts.
+
+| Review item | Check | Result |
+|---|---|---|
+| VA-04 / VA-06 empty-state predicates | R1a TP6-RO-01 (alternate coverage, "please verify") — no "nothing to act on" sentence; R1b TP6-RO-02 (not billed) and TP5-RO-12 (needs review) — none; R1c quotation with insufficient evidence — none | Pass after G-P07-07 fix |
+| VA-08 actual narrow width | DevTools responsive 390 px (drawer full width, readable, Close reachable) and 768 px (drawer beside menu; page buttons wrap) | Pass |
+| VA-09 no-write | DevTools Network while opening the drawers: only GET reads of the page; intelligence checks call only `POST /api/intelligence/v1/…` previews. EL-T17 record / write-counter evidence reused from P06 (`58f3a46`, 22 / 17 / 16) — backend unchanged | Pass |
+| VA-09 native ERP flow | New quotation QT-000001: create, Mark as Sent, Approve (Override). Conversion: TP6-QB-21 → RO-000004 (EquipmentReserved, unit allocated); Insights available on the new order | Pass (after the G-P07-08 test-DB numbering fix, not P07) |
+| VA-09 regression | P06 API checks 42 / 43 (host-reference count, G-P07-04); accepted P06 evidence files restored unchanged | Pass with note |
+| Client build | `npm run build` | Built (chunk-size warning only) |
+| §11 instructions | `docs/P07/P07_Local_Run_and_Test.md` | Provided |
+| Integration handover | `docs/P07/Integration_Handover_Mubashira.md` | Provided |
+
+Owner decisions recorded: **P07-D1** — keep the feature-controlled P06 route as a compatibility fallback during integrated verification; **P07-D2** — lightbulb position accepted as the working design.

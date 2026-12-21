@@ -95,9 +95,10 @@ function problemText(r: Extract<PortfolioQueueResponse, { ok: false }>): string 
   }
 }
 
-export function PortfolioQueuePage() {
-  const [filters, setFilters] = useState<QueueFilters>({ anchorTypes: [], reviewerFunctions: [] });
-  const [draft, setDraft] = useState<QueueFilters>({ anchorTypes: [], reviewerFunctions: [] });
+/** P06 queue content. P07: also shown inside the list-page insight drawer, fixed to one record type. */
+export function PortfolioQueueView({ fixedType, embedded = false }: { fixedType?: AnchorType; embedded?: boolean }) {
+  const [filters, setFilters] = useState<QueueFilters>({ anchorTypes: fixedType ? [fixedType] : [], reviewerFunctions: [] });
+  const [draft, setDraft] = useState<QueueFilters>({ anchorTypes: fixedType ? [fixedType] : [], reviewerFunctions: [] });
   const [result, setResult] = useState<PortfolioQueueResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<{ text: string; reference?: string } | null>(null);
@@ -139,7 +140,7 @@ export function PortfolioQueuePage() {
   }, [filters, load]);
 
   if (!canSeePortfolioQueue()) {
-    return <AppLayout><div className="el-card" style={{ margin: 16 }}>The review queue is not available for your account.</div></AppLayout>;
+    return <div className="el-card" style={{ margin: embedded ? 0 : 16 }}>The review queue is not available for your account.</div>;
   }
 
   function toggle<T extends string>(list: T[], value: T): T[] {
@@ -151,16 +152,17 @@ export function PortfolioQueuePage() {
   const firstPosition = groups.length ? groups[0].position : 0;
 
   return (
-    <AppLayout>
-    <div style={{ padding: 16 }} data-testid="portfolio-queue-page" aria-busy={loading}>
+    <div style={{ padding: embedded ? 0 : 16 }} data-testid={embedded ? 'portfolio-queue-embedded' : 'portfolio-queue-page'} aria-busy={loading}>
+      {!embedded && (<>
       <h2 style={{ marginTop: 0, marginBottom: 4 }}>Review queue</h2>
       <div style={{ fontSize: 13, color: '#57606a', marginBottom: 12 }}>
         Quotations and rental orders that need a check, why, and who would usually check it. Read-only: nothing is saved,
         no work is assigned and nothing changes in EasyLift. Open a record to act on it there.
       </div>
+      </>)}
 
       <div className="el-card" style={{ marginBottom: 12, display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        {!fixedType && (<fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ fontSize: 13, fontWeight: 600 }}>Record type</legend>
           {TYPES.map((t) => (
             <label key={t} style={{ marginRight: 12, fontSize: 13 }}>
@@ -168,7 +170,7 @@ export function PortfolioQueuePage() {
                 onChange={() => setDraft({ ...draft, anchorTypes: toggle(draft.anchorTypes, t) })} /> {TYPE_LABEL[t]}
             </label>
           ))}
-        </fieldset>
+        </fieldset>)}
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ fontSize: 13, fontWeight: 600 }}>Reviewer</legend>
           {FUNCTIONS.map((f) => (
@@ -286,8 +288,12 @@ export function PortfolioQueuePage() {
         </>
       )}
     </div>
-    </AppLayout>
   );
+}
+
+/** P06 route page (kept unchanged as the P07-D1 fallback). */
+export function PortfolioQueuePage() {
+  return <AppLayout><PortfolioQueueView /></AppLayout>;
 }
 
 export default PortfolioQueuePage;

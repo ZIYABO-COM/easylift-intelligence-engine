@@ -204,6 +204,13 @@ function ResultView({ result }: { result: OrderPerformanceResult }) {
         ))}
       </div>
 
+      {/* P07 §3.3: nothing to check -> one plain sentence, no warning colour. */}
+      {!result.obligations.some((o) => o.segments.some((s) => s.nextCheck !== 'none' && s.nextCheck !== 'await_period_end')) && (
+        <div style={{ fontSize: 13, color: '#57606a', marginBottom: 12 }} data-testid="insight-empty">
+          No actionable insights identified for this order based on the currently available evidence.
+        </div>
+      )}
+
       {result.obligations.map((o) => (
         <div key={o.obligationId} style={{ marginBottom: 12 }}>
           <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>

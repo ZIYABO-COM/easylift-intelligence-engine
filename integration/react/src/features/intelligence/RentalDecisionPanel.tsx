@@ -420,6 +420,13 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
 
       <ToConfirm result={result} refs={refs} />
 
+      {/* P07 §3.3: a supported option means there is no issue to act on; say so plainly, without warning colours. */}
+      {(!result.nextAction || result.nextAction.code === 'review_supported_plan') && (
+        <div style={{ fontSize: 13, color: '#57606a', margin: '12px 0 0' }} data-testid="insight-empty">
+          No actionable issue identified for this quotation based on the currently available evidence.
+        </div>
+      )}
+
       {result.nextAction && (
         <>
           <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7785', margin: '12px 0 4px' }}>NEXT STEP</div>

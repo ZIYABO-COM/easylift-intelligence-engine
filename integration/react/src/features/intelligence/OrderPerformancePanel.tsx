@@ -204,8 +204,11 @@ function ResultView({ result }: { result: OrderPerformanceResult }) {
         ))}
       </div>
 
-      {/* P07 §3.3: nothing to check -> one plain sentence, no warning colour. */}
-      {!result.obligations.some((o) => o.segments.some((s) => s.nextCheck !== 'none' && s.nextCheck !== 'await_period_end')) && (
+      {/* P07 §3.3 / VA-04, VA-06: the sentence appears only when EVERY period of EVERY line is confirmed as billed or is
+          still open. Any not-assessed, needs-review, draft, alternate-coverage or unbilled period suppresses it. */}
+      {result.obligations.length > 0
+        && result.obligations.every((o) => o.segments.length > 0
+          && o.segments.every((s) => s.state === 'covered_confirmed' || s.state === 'period_open')) && (
         <div style={{ fontSize: 13, color: '#57606a', marginBottom: 12 }} data-testid="insight-empty">
           No actionable insights identified for this order based on the currently available evidence.
         </div>

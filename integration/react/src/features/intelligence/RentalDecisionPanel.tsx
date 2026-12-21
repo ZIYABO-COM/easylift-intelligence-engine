@@ -420,8 +420,9 @@ function AssessmentView({ result }: { result: AssessmentResult }) {
 
       <ToConfirm result={result} refs={refs} />
 
-      {/* P07 §3.3: a supported option means there is no issue to act on; say so plainly, without warning colours. */}
-      {(!result.nextAction || result.nextAction.code === 'review_supported_plan') && (
+      {/* P07 §3.3 / VA-04, VA-06: only a COMPLETE assessment whose next step is "review the supported option" is stated as
+          having nothing to act on. An incomplete result or a missing next step never shows this sentence. */}
+      {result.assessmentState === 'assessed' && result.nextAction?.code === 'review_supported_plan' && (
         <div style={{ fontSize: 13, color: '#57606a', margin: '12px 0 0' }} data-testid="insight-empty">
           No actionable issue identified for this quotation based on the currently available evidence.
         </div>
